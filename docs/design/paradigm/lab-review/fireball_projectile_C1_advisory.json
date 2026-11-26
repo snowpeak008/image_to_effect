@@ -1,0 +1,141 @@
+{
+  "reviewVersion": "v1",
+  "candidateId": "C1",
+  "contractHash": "sha256:4e1415065e1a3829439928a4ad7302fdefa56927361a1bf7e9b48ba5250fa815",
+  "buildHash": "pending:formal-build",
+  "captureProfileHash": "pending:formal-build",
+  "evidenceHashes": [
+    "sha256:e25d2b5b98780e4a0130e2379e6234f77218c242ed594bf822df43a06b86e193",
+    "sha256:1e831fd35fd6e5343f22d9d87a17bf8d8256fe29bc06b8f63bb7382e76c23c99",
+    "sha256:bee9e3a5e046399e99fa7fee9eac6b978dc801f0817db8b50f00d8a289352caf",
+    "sha256:ff75fcfa8dd40453445583644165d786b7ff66c4acd810eccae6fbdbc9a832a4"
+  ],
+  "imageInputRead": true,
+  "evidenceStatus": "invalid",
+  "contractStatus": "unambiguous",
+  "s0aTerminalStatus": "S0A_ADVISORY_ONLY",
+  "qaGateAuthority": "advisory-only",
+  "topLevelRoute": "EVIDENCE_INVALID",
+  "perRequirement": [
+    {
+      "designRequirementId": "fb.travel.head.whitehot",
+      "state": "pass",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "travel",
+      "frameNumbers": [60],
+      "imageRegion": "travel_side_bloom_off / seq_00 t=1.00s; head disc x≈819–868 versus mid-body band x∈[35%,60%] of effect bbox",
+      "observation": "Subject is head_core versus flame_body mid-band on the Bloom-off travel still (1024x768). The right-hand filled disc is the unique clipped-white region (Ymax=1.0). An 8-bit sRGB-linear estimate of the rightmost head band versus the mid-wake band is about 12x, above the stated 2.5x. No formal HDR diagnostic pair was supplied. Advisory only; not countable; non-gating."
+    },
+    {
+      "designRequirementId": "fb.travel.head.attached",
+      "state": "fail",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "travel",
+      "frameNumbers": [60],
+      "imageRegion": "bloom-off and bloom-on; right-hand head disc and head-to-bundle junction (x≈760–868, y≈388–446)",
+      "observation": "Subject is head_core joined to flame_body. Bloom-off shows one filled near-white disc/pill about 50x59 px at the flight-axis front (x≈819–868, y≈388–446), ~93 percent near-white, not a thin ring. Column maxima stay high from the yellow pinch into the disc (no dark gap). The disc still reads as a smooth circular capsule / mesh hemisphere, not a short convex cap that is only a flame-attached hull. Bloom-on keeps that same disc and adds a rightward halo to x≈983. Advisory only; not countable."
+    },
+    {
+      "designRequirementId": "fb.travel.body.emissive",
+      "state": "pass",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "travel",
+      "frameNumbers": [60],
+      "imageRegion": "travel_side_bloom_on; mid-body band x∈[35%,60%] plus 4px exterior ring versus corner background",
+      "observation": "Subject is flame_body head/mid on the Bloom-on still. A 4 px ring outside the Bloom-off mid-silhouette is brighter than corner background on the Bloom-on plate (ring mean above background). The mid-band is sparse yellow-to-red filaments, not a flat filled slab. Formal additive-bleed / stddev diagnostic was not supplied. Advisory only; not countable; non-gating."
+    },
+    {
+      "designRequirementId": "fb.travel.body.fourstep",
+      "state": "pass",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "travel",
+      "frameNumbers": [60],
+      "imageRegion": "full wake band, head-right tail-left, Bloom-off travel still",
+      "observation": "Subject is head_core and flame_body along the flight axis. Four hue/brightness steps are distinguishable: clipped white disc, bright yellow pinch at the head, orange-red mid filaments, deep-red filament tips plus the rear glow. The tail step stays deep red, not black and not lifted orange. These steps sit on a sparse body. Advisory only; not countable; non-gating."
+    },
+    {
+      "designRequirementId": "fb.travel.body.ribbons",
+      "state": "fail",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "travel",
+      "frameNumbers": [60],
+      "imageRegion": "Bloom-off; front band x∈[65%,100%] excluding the white disc, and tail band x∈[0%,35%]",
+      "observation": "Subject is flame_body. Front third is one joined yellow pinch against the disc. Rear third shows several still-separate thin filaments (about nine countable tips). The density family is a sparse hairline stand-in, not the approved multi-tongue bundle. The whole body is not an ellipse and not a single water-drop. Advisory only; not countable."
+    },
+    {
+      "designRequirementId": "fb.travel.smoke.weight",
+      "state": "fail",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "travel",
+      "frameNumbers": [60],
+      "imageRegion": "lower/rear wake on Bloom-off travel still",
+      "observation": "Subject is smoke_veil versus flame_body. A dim deep-red glow sits under/behind the wake, darker than the filament steps, and does not read as a second head. It is a compact soft blob, not a half-composition leaf wider than the flame body as on the approved sheet. Advisory only; not countable."
+    },
+    {
+      "designRequirementId": "fb.travel.sparks.restraint",
+      "state": "fail",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "travel",
+      "frameNumbers": [60, 67, 74],
+      "imageRegion": "full frame outside the main tongue bundle on Bloom-off side still and seq_00–02",
+      "observation": "Subject is sparks. No field of 6 to 14 detached motes in the top two brightness steps is visible. Near-white pixels form one head disc; isolated 1 px hits on later seq frames are not a spark set. No spark ring. CPU-versus-GPU carrier is not decided from pixels. Advisory only; not countable."
+    },
+    {
+      "designRequirementId": "fb.travel.anisotropy",
+      "state": "pass",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "travel",
+      "frameNumbers": [60],
+      "imageRegion": "effect bbox on Bloom-off travel still (Y>0.02 mask)",
+      "observation": "Subject is the whole effect. Composition is head-right, tail-left. Bloom-off bbox is about 667x228 px (aspect ≈2.93 ≥ 2.8) along the flight axis. The head disc edge is hard; the tail is scattered thin filaments. World-meter box was not measured. Advisory only; not countable; non-gating."
+    },
+    {
+      "designRequirementId": "fb.travel.beat.alive",
+      "state": "pass",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "travel",
+      "frameNumbers": [60, 67, 74],
+      "imageRegion": "full frame, travel_seq_00 t=1.00s / seq_01 t=1.12s / seq_02 t=1.24s Bloom-off",
+      "observation": "Subject is flame_body morphology across the submitted 3-frame travel series. Filament paths, vertical spread, and rear pinch change from t=1.00 to 1.12 to 1.24 (thousands of pixels differ above a 0.05 luma delta). The head disc stays a clipped-white capsule; a beat pulse on head_core / head_light is not readable on these Bloom-off plates. The series is not a frozen stamp or a repeated flipbook cell. Advisory only; not countable; non-gating."
+    },
+    {
+      "designRequirementId": "fb.travel.bloomoff.comet",
+      "state": "pass",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "travel",
+      "frameNumbers": [60],
+      "imageRegion": "Bloom-off pass; full effect bbox",
+      "observation": "Subject is the whole effect with Bloom disabled. The Bloom-off still still shows a head disc, countable filaments, and a rear red mass; the body is not a missing plate and not a Bloom-only soft blob. Bloom-on adds halo around the same subjects, especially to the right of the disc. Family identity is judged on fb.travel.silhouette.comet. Advisory only; not countable; non-gating."
+    },
+    {
+      "designRequirementId": "fb.travel.silhouette.comet",
+      "state": "fail",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "travel",
+      "frameNumbers": [60],
+      "imageRegion": "Bloom-off filled silhouette of the effect bbox",
+      "observation": "Subject is the whole-effect filled silhouette. Bloom-off fills as a smooth circular/pill head plus sparse hairline strokes plus a dim rear glow — not the frozen comet-beam (short convex cap, dense multi-tongue bundle, wide rear-lower leaf). Hairlines keep it from being only a water-drop or a thin ring, but the head reads as a circle/bean and the hard front edge of that disc is a sphere outline, not only a tongue/junction edge. Advisory only; not countable."
+    }
+  ],
+  "conflicts": [
+    "Package fireball_projectile_3d_C1_advisory is advisory. Schema candidateId field is C1 only.",
+    "captureBindingStatus=PENDING_FIRST_FORMAL_BUILD; sceneHash and prefabManifestHash are pending:formal-build and do not equal frozen sha256 Capture Profile binds.",
+    "S0a is not calibrated. qaGateAuthority is advisory-only. No per-item pass is an ordinary L3 gate. VISUAL_PASS is not the top-level route.",
+    "travel_seq_00_t1.00s_bloom_off.png is byte-identical to travel_side_bloom_off__fireball_projectile_APPROVED.png. seq_01 and seq_02 are distinct. The 3-frame beat series was reviewed; it is not treated as missing.",
+    "Impact is not drafted. Travel plates were not used to judge a burst. Launch and end are unlocked and were not judged from travel.",
+    "Behavioral, structural, budget, and user-signoff requirements were not judged.",
+    "Any advisory pass on this report is non-gating and must not be presented as a QA gate pass. This report does not grant L4 and does not write 质感过."
+  ],
+  "sealedReportHash": "sha256:7ac414985afc29aa53f62bec6268f4929efffb1dfb73b358c6909fcfd79fdb49"
+}

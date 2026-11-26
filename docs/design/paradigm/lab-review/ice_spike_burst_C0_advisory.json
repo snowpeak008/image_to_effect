@@ -1,0 +1,298 @@
+{
+  "reviewVersion": "v1",
+  "candidateId": "C0",
+  "contractHash": "sha256:ca471e510a69184d0d91614c58fd24488dae591690c1595ad9a6ce2c560dc84f",
+  "buildHash": "pending:formal-build",
+  "captureProfileHash": "pending:formal-build",
+  "evidenceHashes": [
+    "sha256:043212daa5e40ba86bed26418790ab2ae6a707fff24e90fe7978b5ee42b149df",
+    "sha256:47215b180ec5cf11237b2b08f171420760f519866273a8a788ceb3dfa01ee7ea"
+  ],
+  "imageInputRead": true,
+  "evidenceStatus": "invalid",
+  "contractStatus": "unambiguous",
+  "s0aTerminalStatus": "S0A_ADVISORY_ONLY",
+  "qaGateAuthority": "advisory-only",
+  "topLevelRoute": "EVIDENCE_INVALID",
+  "perRequirement": [
+    {
+      "designRequirementId": "ice.spike.silhouette.omni_anchor",
+      "state": "fail",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "onPeak",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "onPeak_bloom_off.png effect bbox excluding lowest 12 percent; crystal_body + protruding shafts",
+      "observation": "Subject is the filled silhouette of crystal_body plus anchor_spikes. The Bloom-off still reads an omnidirectional faceted spike-ball from one point and is not a smooth sphere, hemisphere, or glowing bean. A distinct extra-long spear-anchor class is not countable to eight members clearly longer than the medium fill: shaft lengths stay in one crowded mid band, and the visible prisms read as irregular low-poly pyramids more than hexagonal columns. The volume is therefore not pinned by that spear set. Advisory only; not countable."
+    },
+    {
+      "designRequirementId": "ice.spike.silhouette.grounded",
+      "state": "fail",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "onPeak",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "onPeak_bloom_off.png lowest 28 percent of the effect bbox / implied ground",
+      "observation": "Subject is planted anchor_spikes plus frost_pool. Downward shafts end in black; a faint circular light disc sits under the mass rather than a small frost / freeze-mark patch. No crack network and no minority of extra-long anchors intersecting a readable ground plane. The spike-ball hovers above the disc; it is not a rejected-A wide frost crown, but the planted-pool relationship is absent. Advisory only; not countable."
+    },
+    {
+      "designRequirementId": "ice.spike.needles.scale_density",
+      "state": "fail",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "onPeak",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "onPeak_bloom_off.png annular band 18-72 percent of spike-ball radius",
+      "observation": "Subject is needles versus crystal_body on the Bloom-off plate (needles_occlusion=A_MESH, judged from pixels only). Hair-thin lines radiate 360 degrees from the white core and remain visible with Bloom off, denser than the jewelry-static approved still. They do not read as thin faceted prisms that depth-occlude and emerge from crystal gaps: many lines continue across solid near faces without those faces hiding them, which is the overlay-without-occlusion pattern. Gap-pierce versus core-origin overlay is the failed relationship, not a shader-name check. Advisory only; not countable."
+    },
+    {
+      "designRequirementId": "ice.spike.scatter.internal",
+      "state": "fail",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "onPeak",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "onPeak_bloom_off.png central 40 percent of the spike-ball",
+      "observation": "Subject is crystal_body interiors. The central mass is opaque pale-cyan faces around a white core. Facet interiors do not leak a brighter inner scatter than the outer cool faces at the 5.png / 6.png / 9.png scale. The shop-window opaque-gem / painted-face condition is what is visible. Advisory only; not countable."
+    },
+    {
+      "designRequirementId": "ice.spike.hardsoft.split",
+      "state": "fail",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "onPeak",
+      "frameNumbers": [
+        0,
+        1
+      ],
+      "imageRegion": "onPeak_bloom_off.png and onPeak_bloom_on.png full effect bounding box",
+      "observation": "Subject is hard crystal/anchor edges versus a frost_pool soft skirt. Prism and tip edges stay hard on Bloom-off. Soft energy is a circular under-glow (stronger on Bloom-on), not a ground frost patch or low fog. Allowed soft is missing; the under-disc glow is soft energy off the frost_pool seat. No second glowing core replaces the body, but the hard/soft split is not the contracted relationship. Advisory only; not countable."
+    },
+    {
+      "designRequirementId": "ice.spike.bloomoff.hard_edge",
+      "state": "pass",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "onPeak",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "onPeak_bloom_off.png effect bounding box",
+      "observation": "Subject is crystal_body plus anchor_spikes on the Bloom-off beauty plate. Turning Bloom off does not collapse the body into a Gaussian blob: facet and tip edges remain hard and countable, and the mass still reads as a spike-ball. Advisory only; not countable; non-gating."
+    },
+    {
+      "designRequirementId": "ice.spike.brightness.four_steps",
+      "state": "fail",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "onPeak",
+      "frameNumbers": [
+        0,
+        1
+      ],
+      "imageRegion": "onPeak_bloom_off.png and onPeak_bloom_on.png full effect bounding box",
+      "observation": "Subject is flash plus crystal_body plus frost_pool brightness steps. A white-hot core and a pale icy body are visible. Saturated cyan primary, navy cool interiors/sides, and pale frost residue cannot be pointed at as separate bands. The still is a two-step hot-plus-pale wash, not the four contracted steps. Advisory only; not countable."
+    },
+    {
+      "designRequirementId": "ice.spike.cartoon.steps",
+      "state": "pass",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "onPeak",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "onPeak_bloom_off.png two longest visible shafts (rightward and upward)",
+      "observation": "Subject is crystal_body facet shading. The two longest shafts show hard-threshold face planes with at most a few brightness values, not a continuous jewelry-shop facet gradient from the approved still. Cartoon hard steps are readable; this is not a photoreal gem. Advisory only; not countable; non-gating."
+    },
+    {
+      "designRequirementId": "ice.spike.fog.grounded_sink",
+      "state": "fail",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "onPeak",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "onPeak_bloom_off.png ground ring 0-0.8 m around the origin, below mid-ball",
+      "observation": "Subject is frost_pool soft skirt / ground fog. The ground ring is near-black void plus the faint under-disc glow. That glow is not a low, darker-than-core fog hugging a small pool at the 5.png / 9.png grounding scale. Jewelry-like clean cutout with no ground fog is what is visible. Rising smoke is not present; sink motion cannot be tested on a still. Advisory only; not countable."
+    },
+    {
+      "designRequirementId": "ice.spike.forbid.hemisphere_bean",
+      "state": "pass",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "onPeak",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "onPeak_bloom_off.png effect bounding box",
+      "observation": "Subject is the whole-effect filled silhouette. Black-white fill is a spiked urchin of hard shafts, not a smooth hemisphere dome or a glowing bean. Planted-spear grounding is a separate finding. Advisory only; not countable; non-gating."
+    },
+    {
+      "designRequirementId": "ice.spike.forbid.alt_a_crown",
+      "state": "pass",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "onPeak",
+      "frameNumbers": [
+        0,
+        1
+      ],
+      "imageRegion": "onPeak_bloom_off.png and onPeak_bloom_on.png effect bounding box",
+      "observation": "Subject is whole-effect silhouette versus rejected A. Skyline is a 360-degree star, not an upward saw-crown growing from a wide frost plate. Advisory only; not countable; non-gating."
+    },
+    {
+      "designRequirementId": "ice.spike.forbid.alt_c_wedge",
+      "state": "pass",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "onPeak",
+      "frameNumbers": [
+        0,
+        1
+      ],
+      "imageRegion": "onPeak_bloom_off.png and onPeak_bloom_on.png effect bounding box",
+      "observation": "Subject is whole-effect silhouette versus rejected C. No single dominant diagonal shaft family; the mass stays a full-sphere star. Advisory only; not countable; non-gating."
+    },
+    {
+      "designRequirementId": "ice.spike.forbid.lightning_disc",
+      "state": "pass",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "onPeak",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "onPeak_bloom_off.png effect bounding box",
+      "observation": "Subject is whole-effect silhouette versus lightning plates. No thin hoop as the outer read and no Lichtenberg polyline tree as the body; the mass reads as a crystal cluster. Advisory only; not countable; non-gating."
+    },
+    {
+      "designRequirementId": "ice.spike.shards.faceted_fall",
+      "state": "uncertain",
+      "countable": false,
+      "reasonCode": "EVIDENCE_INVALID",
+      "stateRef": "onPeak",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "peak stills only; contract ROI is full frame outside the inner 15 percent core on onPeak through early end",
+      "observation": "Subject is shards. Contract evidence is onPeak through early end so that radial pop then gravity fall can be seen. Only one onPeak still per Bloom pass exists. Independent faceted chips versus needles versus body shards cannot be counted as 6-14, and fall is not visible. An end or shard-birth plate was not invented from the peak still."
+    },
+    {
+      "designRequirementId": "ice.spike.light.no_strobe",
+      "state": "uncertain",
+      "countable": false,
+      "reasonCode": "EVIDENCE_INVALID",
+      "stateRef": "onPeak",
+      "frameNumbers": [
+        0,
+        1
+      ],
+      "imageRegion": "onPeak_bloom_off.png and onPeak_bloom_on.png central 50 percent; two peak stills only",
+      "observation": "Subject is needles plus flash plus local_light perceived pulse. Contract asks for onPeak frames 5-9 as a three-frame series. Only one still per Bloom pass exists; Bloom on/off is not a time series. Strobe versus steady or shallow breathe cannot be distinguished. Frames were not invented."
+    },
+    {
+      "designRequirementId": "ice.spike.launch.not_peak",
+      "state": "uncertain",
+      "countable": false,
+      "reasonCode": "EVIDENCE_INVALID",
+      "stateRef": "launch",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "no launch plate; peak stills only",
+      "observation": "Subject is anchor_spikes plus frost_pool at launch versus same-seed onPeak. Contract evidence is launch frames 0-2. None were submitted. This review does not invent a launch still from the peak plate, and therefore cannot test short anchors or an unfilled frost_pool."
+    },
+    {
+      "designRequirementId": "ice.spike.end.not_peak",
+      "state": "uncertain",
+      "countable": false,
+      "reasonCode": "EVIDENCE_INVALID",
+      "stateRef": "end",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "no end plate; peak stills only",
+      "observation": "Subject is the whole effect at unpublished end. Contract evidence is end frames 30-54. None were submitted. This review does not invent an end still from the peak plate, and therefore cannot test a uniformly scaled peak copy or sinking air."
+    },
+    {
+      "designRequirementId": "ice.spike.flash.hdr",
+      "state": "uncertain",
+      "countable": false,
+      "reasonCode": "VISUAL_UNCERTAIN",
+      "stateRef": "onPeak",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "onPeak_bloom_off.png center circle r=8 percent versus annulus 30-55 percent",
+      "observation": "Subject is flash versus crystal_body mid-shafts. On the 8-bit Bloom-off beauty plate the origin is the brightest clipped region, but mid-crystal faces are also very pale, and linear HDR luminance > 1.0 plus a 2.0x center-versus-mid mean cannot be measured from this PNG. Diagnostic pair was not supplied. Advisory only; not countable."
+    },
+    {
+      "designRequirementId": "ice.spike.anchor.length_ratio",
+      "state": "uncertain",
+      "countable": false,
+      "reasonCode": "VISUAL_UNCERTAIN",
+      "stateRef": "onPeak",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "onPeak_bloom_off.png effect bounding box",
+      "observation": "Subject is anchor_spikes versus crystal_body spike lengths. A distinct extra-long set is not stably separable from the medium fill on this still, so a median 1.6x ratio cannot be distinguished. No diagnostic length measurement was supplied. Advisory only; not countable."
+    },
+    {
+      "designRequirementId": "ice.spike.bbox.near_isotropic",
+      "state": "uncertain",
+      "countable": false,
+      "reasonCode": "VISUAL_UNCERTAIN",
+      "stateRef": "onPeak",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "onPeak_bloom_off.png effect bounding box",
+      "observation": "Subject is the whole-effect bounding box. The oblique still reads as a spike-ball rather than a tall crown or a long wedge, but width/height and depth/height inside [0.70, 1.40] cannot be measured from one plate. Advisory only; not countable."
+    },
+    {
+      "designRequirementId": "ice.spike.bloomoff.edge_gradient",
+      "state": "uncertain",
+      "countable": false,
+      "reasonCode": "VISUAL_UNCERTAIN",
+      "stateRef": "onPeak",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "onPeak_bloom_off.png outer 6 px of crystal/anchor silhouette versus frost_pool skirt ring",
+      "observation": "Subject is crystal/anchor silhouette versus frost_pool skirt. Crystal and tip edges look hard on Bloom-off; the frost_pool skirt is not a locatable band, so a 2.5x mean-gradient ratio cannot be distinguished. No diagnostic measurement was supplied. Advisory only; not countable."
+    },
+    {
+      "designRequirementId": "ice.spike.light.receiver",
+      "state": "uncertain",
+      "countable": false,
+      "reasonCode": "EVIDENCE_INVALID",
+      "stateRef": "onPeak",
+      "frameNumbers": [
+        0,
+        1
+      ],
+      "imageRegion": "no ground-receiver patch outside the effect mask; Bloom on/off is not a local_light toggle",
+      "observation": "Subject is a ground receiver plane outside the effect mask. Contract requires a frozen-sim pair toggling only local_light. Submitted plates are Bloom on versus Bloom off. No separate ground receiver is visible; brightness change stays on the effect body (additive-brightness-as-light image pattern). Receiver delta cannot be judged. This is not a component diagnosis."
+    }
+  ],
+  "conflicts": [
+    "Package ice_spike_burst_3d_C0_advisory is advisory. Schema candidateId field is C0 only.",
+    "captureBindingStatus=PENDING_FIRST_FORMAL_BUILD; sceneHash and prefabManifestHash are pending:formal-build and do not equal frozen sha256 Capture Profile binds.",
+    "S0a is not calibrated. qaGateAuthority is advisory-only. No per-item pass is an ordinary L3 gate. VISUAL_PASS is not the top-level route.",
+    "Only two peak stills were submitted (onPeak_bloom_off.png, onPeak_bloom_on.png). Missing contract intervals: launch 0-2, onPeak 5-9 series, end 30-54, shard fall, strobe 3-frame span, and local_light on/off receiver pair.",
+    "Behavioral, structural, budget, and user-signoff requirements were not judged.",
+    "Any advisory pass on this report is non-gating and must not be presented as a QA gate pass. This report does not grant L4."
+  ],
+  "sealedReportHash": "sha256:86f405ab8bc57fb73bd8b43d722fef7d189d81b24e799dcacf12a71fef7a086d"
+}

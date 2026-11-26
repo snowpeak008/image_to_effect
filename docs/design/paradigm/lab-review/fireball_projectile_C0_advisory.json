@@ -1,0 +1,164 @@
+{
+  "reviewVersion": "v1",
+  "candidateId": "C0",
+  "contractHash": "sha256:4e1415065e1a3829439928a4ad7302fdefa56927361a1bf7e9b48ba5250fa815",
+  "buildHash": "pending:formal-build",
+  "captureProfileHash": "pending:formal-build",
+  "evidenceHashes": [
+    "sha256:08c2d144c35837cb295f1c996f09257ab559978f407494ce22d46bf2df444b5e",
+    "sha256:c385b0ff6589ef37e8efb88b4e3bd6b9fde4226f0c2e08da3ec4055a8ff11133"
+  ],
+  "imageInputRead": true,
+  "evidenceStatus": "invalid",
+  "contractStatus": "unambiguous",
+  "s0aTerminalStatus": "S0A_ADVISORY_ONLY",
+  "qaGateAuthority": "advisory-only",
+  "topLevelRoute": "EVIDENCE_INVALID",
+  "perRequirement": [
+    {
+      "designRequirementId": "fb.travel.head.whitehot",
+      "state": "uncertain",
+      "countable": false,
+      "reasonCode": "VISUAL_UNCERTAIN",
+      "stateRef": "travel",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "travel_side_bloom_off__fireball_projectile_APPROVED.png; head circle r≈12% of effect-bbox width at the white disc versus mid-body band x∈[35%,60%]",
+      "observation": "Subject is head_core versus flame_body mid-band on the Bloom-off travel still. The clipped white disc is the brightest region on this 8-bit plate. A linear-average luminance ≥2.5× the mid-band cannot be distinguished: no diagnostic pair was supplied, the PNG is clipped, and an 8-bit proxy of the specified head circle versus the mid-band sits near the threshold. Advisory only; not countable."
+    },
+    {
+      "designRequirementId": "fb.travel.head.attached",
+      "state": "fail",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "travel",
+      "frameNumbers": [
+        0,
+        1
+      ],
+      "imageRegion": "bloom-off and bloom-on; head-to-body junction at the right-hand head of the side view",
+      "observation": "Subject is head_core joined to flame_body. Both travel stills show a filled circular white disc pinned at the right-hand end of the streak with no dark gap to the orange bundle. The disc reads as a smooth circular orb / hemisphere, not a short convex cap. It is not a floating ring or a thin halo. Advisory only; not countable."
+    },
+    {
+      "designRequirementId": "fb.travel.body.emissive",
+      "state": "fail",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "travel",
+      "frameNumbers": [
+        1
+      ],
+      "imageRegion": "travel_side_bloom_on__fireball_projectile_APPROVED.png; mid-body band x∈[35%,60%] plus a 4px exterior ring",
+      "observation": "Subject is flame_body head/mid on the Bloom-on travel still. The mid-band interiors read as posterized orange slabs, not a continuous luminance gradient. Bloom-on adds a circular halo around the white disc; tongue interiors stay flat. A 4px ring around the body is slightly above the near-black void, concentrated at the disc halo rather than along the tongues. Advisory only; not countable."
+    },
+    {
+      "designRequirementId": "fb.travel.body.fourstep",
+      "state": "fail",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "travel",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "bloom-off full wake band, head-right tail-left",
+      "observation": "Subject is head_core and flame_body along the flight axis. Bloom-off shows three readable bands: a clipped white disc, a flat orange-red slab through head/mid, and darker red filament tips. Bright orange and orange-red are not separable as two steps. The tail step reads dark red, not black and not lifted orange. Four distinguishable head-to-tail steps are not present. Advisory only; not countable."
+    },
+    {
+      "designRequirementId": "fb.travel.body.ribbons",
+      "state": "fail",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "travel",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "bloom-off tail band x∈[0%,35%] and front band x∈[65%,100%]",
+      "observation": "Subject is flame_body silhouette authority. The front third stays joined to the circular disc. The rear third tears into more than four still-connected filament tips that remain countable and do not collapse into one ellipse or one water-drop. Density is a sparse ribbon bundle with large dark gaps, not the approved multi-tongue sheet. Advisory only; not countable."
+    },
+    {
+      "designRequirementId": "fb.travel.smoke.weight",
+      "state": "fail",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "travel",
+      "frameNumbers": [
+        0,
+        1
+      ],
+      "imageRegion": "lower/rear half of wake extent on both travel stills",
+      "observation": "Subject is smoke_veil versus flame_body. Approved sheet holds a deep-red leaf about half the composition, below/behind the wake and wider than the tongues. Both travel stills show only a faint near-void wash under the streak; no clearly visible deep-red mass occupies half the frame, and no leaf wider than flame_body remains in the silhouette. It does not swell into a second head. Advisory only; not countable."
+    },
+    {
+      "designRequirementId": "fb.travel.sparks.restraint",
+      "state": "fail",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "travel",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "bloom-off full frame outside the main tongue bundle",
+      "observation": "Subject is sparks. The Bloom-off travel still does not show 6 to 14 detached motes in the top two brightness steps. The only clipped-white mass is one connected circular disc at the head. Isolated 1–4 px orange specks along tongue edges are not detached top-bright motes and do not form a ring or a second head. Steady particle count is not read from pixels. Advisory only; not countable."
+    },
+    {
+      "designRequirementId": "fb.travel.anisotropy",
+      "state": "uncertain",
+      "countable": false,
+      "reasonCode": "VISUAL_UNCERTAIN",
+      "stateRef": "travel",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "effect bbox on the Bloom-off pass",
+      "observation": "Subject is the whole-effect bounding box. Composition is head-right, tail-left. The bright streak is elongated along that axis, with a sharp circular head edge and a more scattered tail. World-space aspect ≥2.8 and a head-edge versus tail-edge gradient ratio cannot be distinguished from this 8-bit still. Advisory only; not countable."
+    },
+    {
+      "designRequirementId": "fb.travel.beat.alive",
+      "state": "uncertain",
+      "countable": false,
+      "reasonCode": "EVIDENCE_INVALID",
+      "stateRef": "travel",
+      "frameNumbers": [
+        0,
+        1
+      ],
+      "imageRegion": "full frame; two Bloom stills only, not a 3-frame series",
+      "observation": "Subject is flame_body morphology with head_core and head_light on a consecutive 3-frame travel series. Contract evidence is travel frames 55–85 as a series. Only one travel pose exists, captured as Bloom-off and Bloom-on. Bloom on/off is not time. A frame-to-frame morphological difference was not invented."
+    },
+    {
+      "designRequirementId": "fb.travel.bloomoff.comet",
+      "state": "pass",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "travel",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "bloom-off pass; full effect bbox",
+      "observation": "Subject is the whole effect on Bloom-off. Turning Bloom off does not collapse the body into a soft blob or leave only a glow: a right-hand head and countable trailing tongues remain. Full-screen Bloom is not the body. The missing rear leaf and the circular-orb head are recorded on other items. Advisory only; not countable; non-gating."
+    },
+    {
+      "designRequirementId": "fb.travel.silhouette.comet",
+      "state": "fail",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "travel",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "bloom-off filled silhouette of the effect bbox",
+      "observation": "Subject is the whole-effect filled silhouette. The bright mass is a closed circular disc plus sparse hard ribbons. It is not a thin ring and not a single water-drop, but the head is a circle and the rear-lower soft leaf is absent from the filled mass. Hard edges run around the disc and along every tongue, not only at tongue outlines and the head-body junction. Advisory only; not countable."
+    }
+  ],
+  "conflicts": [
+    "Package fireball_projectile_3d_C0_advisory is advisory. Schema candidateId field is C0 only.",
+    "captureBindingStatus=PENDING_FIRST_FORMAL_BUILD; sceneHash and prefabManifestHash are pending:formal-build and do not equal frozen sha256 Capture Profile binds.",
+    "S0a is not calibrated. qaGateAuthority is advisory-only. No per-item pass is an ordinary L3 gate. VISUAL_PASS is not the top-level route.",
+    "Only two travel side stills were submitted (travel_side_bloom_off__fireball_projectile_APPROVED.png, travel_side_bloom_on__fireball_projectile_APPROVED.png). Missing contract interval: travel frames 55-65 as a numbered series, and the 3-frame morphological series 55-85.",
+    "Impact is unpublished. Travel stills were not used as a burst. Launch and end plates were not submitted and were not invented.",
+    "Behavioral, structural, budget, and user-signoff requirements were not judged.",
+    "Any advisory pass on this report is non-gating and must not be presented as a QA gate pass. This report does not grant L4 and does not write 质感过."
+  ],
+  "sealedReportHash": "sha256:7e7f98292144d534031fabb1e0d9278f1f7add0af4553647cf201c16b8e48b65"
+}

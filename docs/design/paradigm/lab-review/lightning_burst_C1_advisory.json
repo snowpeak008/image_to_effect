@@ -1,0 +1,224 @@
+{
+  "reviewVersion": "v1",
+  "candidateId": "C1",
+  "contractHash": "sha256:6c94699068cf7489b9b87eabba872e313589dbc63463ecba6e1d77363896ea1a",
+  "buildHash": "pending:formal-build",
+  "captureProfileHash": "pending:formal-build",
+  "evidenceHashes": [
+    "sha256:e8abdbac7fd087c3bc5ed4d0bb29df4e9e62ca715072a01ae54b020ef1037efa",
+    "sha256:2533ee35d34fc90e1f43bab08df027c7df131571b9260fa79becdbf63ab65262"
+  ],
+  "imageInputRead": true,
+  "evidenceStatus": "invalid",
+  "contractStatus": "unambiguous",
+  "s0aTerminalStatus": "S0A_ADVISORY_ONLY",
+  "qaGateAuthority": "advisory-only",
+  "topLevelRoute": "EVIDENCE_INVALID",
+  "perRequirement": [
+    {
+      "designRequirementId": "lb.silhouette.grounded_disc",
+      "state": "fail",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "impact",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "peak_bloom_off.png whole-effect bbox: perspective ellipse, interior field, central core",
+      "observation": "Subject is the filled silhouette of flash + ground_arcs + complete-closed ground_ring + ground_veil. Bloom-off peak still (1920x1080 elevated side) reads a wide, flat, grounded hoop; screen bbox height is much smaller than width. A dark-blue ground falloff sits under the hoop. The contractual filled rupture disc is not what the still shows: hoop interior stays a dark field crossed by hair-thin forks, and the brightness core is a circular white point at the origin with no visible crack or rupture seat. Not a vertical column and not a hovering ball-tree. Advisory only; not countable."
+    },
+    {
+      "designRequirementId": "lb.core.no_solid_orb",
+      "state": "fail",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "impact",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "peak_bloom_off.png central ~12 percent at the origin (circular white core)",
+      "observation": "Subject is flash. Bloom-off peak still shows an overexposed white pinpoint at the origin that reads as a small circular white core. Hue is not purple or pink. No crack mouth, dark rupture, or seated flash-in-crack is visible around it; the core sits on empty dark ground. That is a circular white core / catalog-style core-sphere read, not a crack-seated white-hot flash. Advisory only; not countable."
+    },
+    {
+      "designRequirementId": "lb.arcs.ground_fork",
+      "state": "pass",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "impact",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "peak_bloom_off.png ground band between core and hoop, excluding volume above the disc",
+      "observation": "Subject is ground_arcs. Bloom-off peak still shows countable jagged polylines with recursive forks lying in the hoop ground plane. Some filaments continue past the hoop on the same plane. They do not stand up as a strike column and do not wrap into a hovering spatial ball-tree. Filaments are hair-thin and sparser than the approved plate; pixel-identical fork placement is not required. Expansion interval was not submitted. Advisory only; not countable; non-gating."
+    },
+    {
+      "designRequirementId": "lb.ring.thin_ellipse",
+      "state": "pass",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "impact",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "peak_bloom_off.png thin annular band of the ground ellipse",
+      "observation": "Subject is ground_ring. Bloom-off peak still shows a complete-closed thin lying elliptical hoop on the ground plane. Hoop thickness is much smaller than the major axis. No crack bites; not a thick ring face; not a filled solid disc. Material-versus-mesh carrier is not decided from pixels. Advisory only; not countable; non-gating."
+    },
+    {
+      "designRequirementId": "lb.bloomoff.hard_filaments",
+      "state": "pass",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "impact",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "peak_bloom_off.png effect bounding box",
+      "observation": "Subject is ground_arcs + ground_ring + whole disc on the Bloom-off pass. Turning Bloom off does not collapse the body into a Gaussian blob or leave only a glow: hard filaments and the complete-closed thin hoop remain readable, and the mass still reads wide-flat-grounded. Bloom-on adds glow around the same subjects. Advisory only; not countable; non-gating."
+    },
+    {
+      "designRequirementId": "lb.light.strobe_visible",
+      "state": "uncertain",
+      "countable": false,
+      "reasonCode": "EVIDENCE_INVALID",
+      "stateRef": "impact",
+      "frameNumbers": [
+        0,
+        1
+      ],
+      "imageRegion": "peak_bloom_off.png and peak_bloom_on.png central 20 percent plus any ground receiver; two peak stills only",
+      "observation": "Subject is flash + local_light perceived pulse. Contract asks for impact frames 4-9 as a six-frame series. Only one peak still per Bloom pass exists; Bloom on/off is not a time series. Strobe / step flicker versus ice-style steady or shallow breathe cannot be distinguished. Frames were not invented."
+    },
+    {
+      "designRequirementId": "lb.veil.under_disc",
+      "state": "pass",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "impact",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "peak_bloom_off.png ground plane inside and just outside the hoop, excluding the inner core",
+      "observation": "Subject is ground_veil versus flash. Bloom-off peak still shows a large dark cyan-blue ground falloff under and around the hoop, larger than the ring, darker than the flash, not an opaque plate, and not a second core. Flash is not washed. Interior of the hoop is a smooth dark-blue field rather than a textured filled plate, but the oversized ground-hugging veil relationship is visible. Advisory only; not countable; non-gating."
+    },
+    {
+      "designRequirementId": "lb.sparks.restraint",
+      "state": "uncertain",
+      "countable": false,
+      "reasonCode": "EVIDENCE_INVALID",
+      "stateRef": "expansion",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "peak stills only; contract ROI is volume above the crack on expansion frames 10-20",
+      "observation": "Subject is sparks. Contract evidence is expansion frames 10-20. Those frames were not submitted. Peak stills are not that interval; a hop-and-die 4-12 field above the crack cannot be counted from a single peak pose. CPU-versus-GPU carrier is not decided from pixels. Expansion was not invented from the peak plate."
+    },
+    {
+      "designRequirementId": "lb.forbid.alt_a",
+      "state": "pass",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "impact",
+      "frameNumbers": [
+        0,
+        1
+      ],
+      "imageRegion": "peak_bloom_off.png and peak_bloom_on.png effect bounding box",
+      "observation": "Subject is whole-effect silhouette versus rejected A. Both peak stills keep mass as a grounded flat disc of hoop plus planar forks; they do not read as a hovering white-hot ball with a symmetric airborne Lichtenberg tree. The circular core sits in the hoop plane, not as an airborne ball-tree. Advisory only; not countable; non-gating."
+    },
+    {
+      "designRequirementId": "lb.forbid.alt_c",
+      "state": "pass",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "impact",
+      "frameNumbers": [
+        0,
+        1
+      ],
+      "imageRegion": "peak_bloom_off.png and peak_bloom_on.png effect bounding box",
+      "observation": "Subject is whole-effect silhouette versus rejected C. No dominant world-up strike column is visible; the mass stays wide and flat on the ground plane. Advisory only; not countable; non-gating."
+    },
+    {
+      "designRequirementId": "lb.forbid.ice_cluster",
+      "state": "pass",
+      "countable": false,
+      "reasonCode": "OBSERVED",
+      "stateRef": "impact",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "peak_bloom_off.png effect bounding box",
+      "observation": "Subject is whole-effect silhouette versus 9.png ice. No hard ice-needle crown is present. The body reads as a white core plus ground filaments plus a thin hoop, not a crystal cluster. Advisory only; not countable; non-gating."
+    },
+    {
+      "designRequirementId": "lb.end.not_peak",
+      "state": "uncertain",
+      "countable": false,
+      "reasonCode": "EVIDENCE_INVALID",
+      "stateRef": "end",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "no end plate; peak stills only",
+      "observation": "Subject is the whole effect at unpublished end. Contract evidence is end frames 30-54. None were submitted. This review does not invent an end still from the peak plate, and therefore cannot test whether an end plate is a uniformly scaled impact copy."
+    },
+    {
+      "designRequirementId": "lb.flash.hdr",
+      "state": "uncertain",
+      "countable": false,
+      "reasonCode": "VISUAL_UNCERTAIN",
+      "stateRef": "impact",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "peak_bloom_off.png center circle at the origin versus interior veil band",
+      "observation": "Subject is flash versus ground_veil luminance. On the 8-bit Bloom-off beauty plate the origin is the brightest clipped region and the interior veil band is much darker, but linear HDR luminance > 1.0 and a 2.5x crack-versus-veil mean cannot be measured from this PNG. Diagnostic pair was not supplied. Advisory only; not countable."
+    },
+    {
+      "designRequirementId": "lb.bbox.wide_flat",
+      "state": "uncertain",
+      "countable": false,
+      "reasonCode": "VISUAL_UNCERTAIN",
+      "stateRef": "impact",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "peak_bloom_off.png effect bounding box / ground ellipse",
+      "observation": "Subject is the whole-effect bounding box. The elevated side plate reads wide and flat (perspective hoop, height much smaller than width). World-space width/height >= 4.0 and depth/height >= 2.8 cannot be measured from two stills. Advisory only; not countable."
+    },
+    {
+      "designRequirementId": "lb.bloomoff.filament_gradient",
+      "state": "uncertain",
+      "countable": false,
+      "reasonCode": "VISUAL_UNCERTAIN",
+      "stateRef": "impact",
+      "frameNumbers": [
+        0
+      ],
+      "imageRegion": "peak_bloom_off.png outer filament and hoop edges versus a veil-skirt ring",
+      "observation": "Subject is ground_arcs and ground_ring versus ground_veil edge gradient. Filament and hoop edges look hard on Bloom-off; the veil is a smooth falloff, so a 2.5x mean-gradient ratio cannot be distinguished as a measurement. No diagnostic measurement was supplied. Advisory only; not countable."
+    },
+    {
+      "designRequirementId": "lb.light.receiver",
+      "state": "uncertain",
+      "countable": false,
+      "reasonCode": "EVIDENCE_INVALID",
+      "stateRef": "impact",
+      "frameNumbers": [
+        0,
+        1
+      ],
+      "imageRegion": "no ground-receiver patch outside the effect mask; Bloom on/off is not a local_light toggle",
+      "observation": "Subject is a ground receiver plane outside the effect mask. Contract requires a frozen-sim pair toggling only local_light. Submitted plates are Bloom on versus Bloom off. Brightness change stays on the effect body, especially the core halo. No separate ground-receiver lighting change is visible. Receiver delta cannot be judged. Additive-brightness-as-light is noted as an image-level pattern, not as a component diagnosis."
+    }
+  ],
+  "conflicts": [
+    "Package lightning_burst_3d_C1_advisory is advisory. Schema candidateId field is C1 only.",
+    "captureBindingStatus=PENDING_FIRST_FORMAL_BUILD; sceneHash and prefabManifestHash are pending:formal-build and do not equal frozen sha256 Capture Profile binds.",
+    "S0a is not calibrated. qaGateAuthority is advisory-only. No per-item pass is an ordinary L3 gate. VISUAL_PASS is not the top-level route.",
+    "Only two peak stills were submitted (peak_bloom_off.png, peak_bloom_on.png). Missing contract intervals: impact 4-7 series, strobe 4-9, expansion 10-20, end 30-54, and local_light on/off receiver pair.",
+    "Behavioral, structural, budget, and user-signoff requirements were not judged.",
+    "Any advisory pass on this report is non-gating and must not be presented as a QA gate pass. This report does not grant L4 and does not write 质感过."
+  ],
+  "sealedReportHash": "sha256:0505d8fde7a3ac1ce347f037503e1f315903b57c534df83ec88c3c1b8c568471"
+}

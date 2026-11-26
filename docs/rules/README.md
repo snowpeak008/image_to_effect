@@ -30,10 +30,12 @@
 13. [ADR-007：受控项目写入（Accepted，v1.2）](ADR-007_CONTROLLED_PROJECT_MUTATION.md)
 14. [ADR-008：Desktop 构建闭环（PROPOSED，F8c 规范输入）](ADR-008_DESKTOP_BUILD_CLOSED_LOOP.md)
 15. [ADR-009：模板视觉质量标准（ACCEPTED，按 kind 谓词闭集 + EditMode 强制；谓词族随旧 kind 闭集退役，方法论由 ADR-010 继承）](ADR-009_TEMPLATE_VISUAL_QUALITY.md)
-16. [**ADR-010：内容范式——路线宪法**（ACCEPTED，原型×元素×风格三轴 + 5 技术族闭集 + 资产边界 + 素材纪律 + 防偏离机制）](ADR-010_CONTENT_PARADIGM.md)
-17. [机器门禁实现](50_MACHINE_ENFORCEMENT.md)
-18. [全项目开发经验库](60_ENGINEERING_LESSONS.md)
-19. [视觉迭代、证据与经验递归](70_ITERATION_EVIDENCE_AND_LEARNING.md)
+16. [ADR-010：内容范式（ACCEPTED；**生产方法已被取代**——三轴目录与资产边界仍有效，「程序化从零生成／禁止序列帧」作废，见下一条）](ADR-010_CONTENT_PARADIGM.md)
+17. [**ASSET_ROUTE：素材改装路线**（ACCEPTED，2026-11-26；现行生产方法——找现成素材→拆零件→改参数/换贴图→拼装；A 先行、B 同步登记；EULA 分层；AI 素材输入限制）](ASSET_ROUTE.md)
+18. [**工作闸：设计稿先行**（ACCEPTED，2026-09-15；全部原型×元素×风格×维度的开工四件套 + 独立眼睛过闸；不交付特效）](WORKING_GATE_DESIGN_FIRST.md)
+19. [机器门禁实现](50_MACHINE_ENFORCEMENT.md)
+20. [全项目开发经验库](60_ENGINEERING_LESSONS.md)
+21. [视觉迭代、证据与经验递归](70_ITERATION_EVIDENCE_AND_LEARNING.md)
 
 ## 规则层级
 
@@ -66,6 +68,6 @@
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
-| `1.0-draft` | 2026-08-23 | 初稿；同日修订：预算表归类补全、Gate 顺序对齐、Projectile v1/Slash v2 权威来源拆分、Runtime Entry 抽象、Manifest 最小字段、性能指标可测性、Local/Shared 命名区分、ADR-001 草案、链接统一 2022.3；用户批准后接入机器配置、统一产物审计、外置所有权 Manifest 与 v1/v2 编译门禁，旧三项保留 legacy audit；新增跨 Archetype 的视觉模块拆解、ArtSource/Runtime 边界、Family Atlas、变体复用、裁边定尺、平台压缩和 Gate 0/1/3/5/6 规则；新增可选择的 `preview/compact/balanced/high/custom` 导出规格，强制区分视觉世界尺寸、源码文件、Build 磁盘和 GPU 驻留成本；新增“最大合理拆解”原则；根据 Frost Impact Revision 2–3 复盘新增全项目经验库，明确逻辑拆分与视觉连续性分离、环形资源几何/着色双重闭合、Compiler 行为失效、序列化残留依赖、视觉优化 A/B 和已知失败机器化规则。2026-08-24 追加能力层经验：保护测试使用子集语义、历史隔离 ID 显式规则代际、非法组合使用完整合法 fixture、Manifest 范围优先、Preview Scene 只依赖自有稳定标识。 |
+| `1.0-draft` | 2026-08-23 | 初稿；同日修订：预算表归类补全、Gate 顺序对齐、Projectile v1/Slash v2 权威来源拆分、Runtime Entry 抽象、Manifest 最小字段、性能指标可测性、Local/Shared 命名区分、ADR-001 草案、链接统一 2022.3；用户批准后接入机器配置、统一产物审计、外置所有权 Manifest 与 v1/v2 编译门禁，旧三项保留 legacy audit；新增跨 Archetype 的视觉模块拆解、ArtSource/Runtime 边界、Family Atlas、变体复用、裁边定尺、平台压缩和 Gate 0/1/3/5/6 规则；新增可选择的 `preview/compact/balanced/high/custom` 导出规格，强制区分视觉世界尺寸、源码文件、Build 磁盘和 GPU 驻留成本；新增“最大合理拆解”原则；根据 Frost Impact Revision 2–3 复盘新增全项目经验库，明确逻辑拆分与视觉连续性分离、环形资源几何/着色双重闭合、Compiler 行为失效、序列化残留依赖、视觉优化 A/B 和已知失败机器化规则。2026-08-24 追加能力层经验：保护测试使用子集语义、历史隔离 ID 显式规则代际、非法组合使用完整合法 fixture、Manifest 范围优先、Preview Scene 只依赖自有稳定标识。2026-09-15 增补阅读顺序第 17 项 `WORKING_GATE_DESIGN_FIRST.md`（设计稿先行开工闸 + 独立眼睛过闸）；不改既有机器 MUST 条款，不升规则集版本。 |
 
 `40_CURRENT_PROJECT_MIGRATION.md` 是基于当日快照的迁移提案，不随规则版本长期维护；M1–M5 完成后应整体归档并从阅读顺序中移除。

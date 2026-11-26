@@ -69,5 +69,18 @@
 **/__pycache__/
 *.py[cod]
 
+# Isolated VFX sandbox. Only Library/Temp/Logs/obj are ignored; Assets,
+# Packages, ProjectSettings, and .meta stay versionable (same rule as project/).
+/vfx-lab/[Ll]ibrary/
+/vfx-lab/[Tt]emp/
+/vfx-lab/[Ll]ogs/
+/vfx-lab/[Oo]bj/
+
 # Assets/, Packages/, ProjectSettings/, and every .meta file are intentionally
 # not ignored. Run tools/audit-gitignore.bat after changing this file.
+
+# Asset-route VFX workspaces and raw asset downloads. Asset Store packages are
+# EULA-restricted (no redistribution) and must never enter the public repo.
+/vfx-lab/
+/vfx-lab-assets/
+/_asset_inbox/
