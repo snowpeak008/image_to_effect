@@ -1,7 +1,25 @@
-# VFX Composer — Unity 源码开发工作区（内部基线 0.1.0）
+# Image to Smart — Unity 6 无序列帧 VFX 开发管线
 
-VFX Composer 用受审核的 Unity 模板、严格 JSON Recipe、能力协议和事务式 Compiler/Patch 生成可管理的 2D/3D Runtime Entry。当前源码覆盖 Projectile、Impact、Slash、Aura、Area、Beam、Trail、Shield、Spawn、Environment、Screen/UI、新增 Archetype、元素族、14 种风格、30 个行为能力素体、组合大招和角色主题套装。
+本仓库面向 **Unity 6** 的 **无序列帧 VFX 管线**（粒子系统 + 模型 + 贴图变化），用于构建可复用、可参数化调控的实时特效生产与验证工作流。
 
-Projectile v1 与 Slash v2 保持各自权威 Validator/Compiler；AI 只生成受限 Recipe/Patch，不能直接编辑 Unity YAML。Composite 只引用既有 Runtime Entry 并在运行时复用固定池，不复制子特效资源。该仓库仍是内部源码阶段：不宣称外部发布、真机性能认证、Git tag、Package Registry、Unity 内嵌聊天、通用运行时 AI 或 Cocos/UE 适配已经完成。
+## 核心技术路线
 
-基线：**Unity 2022.3.62f3c1 + URP 14.0.12**，Windows PC Editor。正式操作入口见 [安装、打开与验证](docs/release/INSTALL_AND_VERIFY.md)；完整计划与状态见 [总索引](docs/allwork/00_INDEX_AND_ACCEPTANCE.md)；源码开发完成后的用户视觉签署顺序见 [最终验收清单](docs/stage-notes/FINAL_SOURCE_DELIVERY_AND_VISUAL_ACCEPTANCE.md)。
+- **引擎基线**：Unity 6（URP）
+- **无序列帧表现**：以 **粒子系统（ParticleSystem / VFX Graph）+ 3D Mesh 模型 + 程序化/单张贴图变化（UV 流动、溶解、遮罩、扭曲与色彩渐变）** 为核心，取代传统高开销序列帧（Flipbook）方案。
+- **资产与代码分离**：商业/第三方 Asset Store 资源与本地实验沙盒严格隔离在 git 仓库之外，仅将可复用的脚本、管线工具与规范文档纳入版本管理。
+
+## 本地工作区约定
+
+以下本地目录已配置在 `.gitignore` 中，不提交至公开 git 仓库：
+
+| 目录 | 用途 | 版本控制 |
+| --- | --- | --- |
+| `vfx-lab-u6/` | Unity 6 主开发与验证沙盒工程 | 忽略（含第三方/EULA 资源与 Unity 本地缓存） |
+| `_asset_inbox/` | 原始素材收件箱（如 CC0 素材包、AI 生成单张贴图） | 忽略 |
+| `vfx-lab-assets/` | 历史素材核验临时工作区（验收完成后移除） | 忽略 |
+
+> 后续抽离出的通用 Unity Editor 脚本与自动化工具将放入独立的可版本化目录（如 `unity-tools/`），不将包含 EULA 素材的整个沙盒工程入仓。
+
+## 仓库状态
+
+原 Unity 2022.3 旧路线代码、测试产物、构建缓存与旧沙盒已全面清理，仓库以此提交作为全新 Unity 6 无序列帧 VFX 管线的起点。
