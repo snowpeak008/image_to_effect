@@ -1,0 +1,19 @@
+{
+  "name": "com.local.vfx-core",
+  "version": "0.1.0",
+  "displayName": "Local VFX Core (URP 17 Flipbook-Free)",
+  "description": "Flipbook-free VFX core shader suite and authoring tools for Unity 6 (URP 17.x). Drives fire, smoke, energy shields, ribbons, and heat distortion via procedural UV flow, noise distortion, dissolve, Fresnel, and 256x4 LUT color remapping.",
+  "unity": "6000.0",
+  "keywords": [
+    "vfx",
+    "urp",
+    "urp17",
+    "shader",
+    "particles",
+    "flipbook-free",
+    "unity6"
+  ],
+  "dependencies": {
+    "com.unity.render-pipelines.universal": "17.0.0"
+  }
+}
