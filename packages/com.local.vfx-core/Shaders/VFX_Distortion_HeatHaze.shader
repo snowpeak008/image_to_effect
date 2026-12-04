@@ -93,6 +93,7 @@ Shader "VFXCore/Distortion Heat Haze"
             struct Attributes
             {
                 float4 positionOS : POSITION;
+                float3 normalOS   : NORMAL;
                 half4 color       : COLOR;
                 float2 uv         : TEXCOORD0;
                 #ifdef _USE_CUSTOM_STREAMS
@@ -106,7 +107,7 @@ Shader "VFXCore/Distortion Heat Haze"
                 float4 positionCS : SV_POSITION;
                 half4 color       : COLOR;
                 float4 uvDistMask : TEXCOORD0; // xy = distortUV, zw = maskUV
-                float3 uvRawEye   : TEXCOORD1; // xy = raw UV [0..1], z = eyeDepth
+                float4 uvRawEye   : TEXCOORD1; // xy = raw UV [0..1], z = eyeDepth, w = fresnelEdgeFade
                 #ifdef _USE_CUSTOM_STREAMS
                 float4 custom1    : TEXCOORD2;
                 #endif
@@ -133,8 +134,18 @@ Shader "VFXCore/Distortion Heat Haze"
                 output.custom1 = input.custom1;
                 #endif
 
+                float normLenSq = dot(input.normalOS, input.normalOS);
+                float fresnelEdgeFade = 1.0;
+                if (normLenSq > 1e-4)
+                {
+                    float3 normalWS = SafeNormalize(TransformObjectToWorldNormal(input.normalOS));
+                    float3 viewDirWS = GetWorldSpaceNormalizeViewDir(posInputs.positionWS);
+                    float ndotv = saturate(abs(dot(normalWS, viewDirWS)));
+                    fresnelEdgeFade = smoothstep(0.08, 0.55, ndotv);
+                }
+
                 output.uvDistMask = float4(distortUV, maskUV);
-                output.uvRawEye = float3(input.uv, -posInputs.positionVS.z);
+                output.uvRawEye = float4(input.uv, -posInputs.positionVS.z, fresnelEdgeFade);
 
                 return output;
             }
@@ -179,7 +190,7 @@ Shader "VFXCore/Distortion Heat Haze"
                 float2 screenUV = GetNormalizedScreenSpaceUV(input.positionCS.xy);
                 half softFade = VFXComputeSoftParticleFade(screenUV, input.uvRawEye.z, _SoftParticleFade);
 
-                half finalWeight = saturate(maskAlpha * input.color.a * customFade * softFade);
+                half finalWeight = saturate(maskAlpha * input.color.a * customFade * softFade * (half)input.uvRawEye.w);
 
                 // Dual-layer scrolling distortion (Layer 2 activates when zw scroll is non-zero)
                 float2 uv1 = VFXScrollUV(input.uvDistMask.xy, _DistortScroll.xy);
@@ -201,8 +212,8 @@ Shader "VFXCore/Distortion Heat Haze"
 
                 #ifdef _DEPTH_AWARE_DISTORTION
                 float refractedDepth = VFXSampleSceneEyeDepth(refractedUV);
-                // If the refracted sample lies closer to camera than the distortion quad, attenuate offset
-                float depthValid = step(input.uvRawEye.z - 0.05, refractedDepth);
+                // Smooth depth fade prevents foreground bleeding without hard binary step aliasing along depth edges
+                float depthValid = smoothstep(input.uvRawEye.z - 0.35, input.uvRawEye.z + 0.45, refractedDepth);
                 refractedUV = lerp(screenUV, refractedUV, depthValid);
                 uvOffset *= depthValid;
                 #endif

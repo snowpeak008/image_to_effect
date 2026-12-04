@@ -1,0 +1,75 @@
+# Production 6-Way + MotionVector Fluid Shader (`packages/com.local.vfx-core/Shaders/Production/`)
+
+面向 **Unity 6 (`6000.3.24f1`) + URP 17 + SRP Batcher (`UnityPerMaterial`)** 的商业生产级体积流体爆炸着色器 `VFX_Production_6WayMotionVector.shader`（菜单路径：`VFXCore/Production 6-Way MotionVector`）。全部变体均采用 `shader_feature_local`，零 Built-in 管线遗留 API，完整适配暗室影棚、白昼户外与高对比实战关卡场景。
+
+---
+
+## 1. 4 张 2K 8×8 Atlas 通道与导入设置锁定约定
+
+所有贴图应保持 `Wrap Mode = Clamp`、`Filter Mode = Bilinear`（建议开启 `Mip Maps` 或视颗粒感按需关闭），并与 Blender 离线流体烘培输出 100% 通道对齐：
+
+| Shader 属性 | 建议分辨率 / 网格 | 颜色空间 (`sRGB`) | 通道定义 |
+| :--- | :---: | :---: | :--- |
+| `_Atlas6WayPos` | 2048×2048 (`8×8`) | **Linear** (`sRGB = Off`) | `R = +X Right`, `G = +Y Top`, `B = +Z Front (朝向相机)`, `A = Smoke Alpha` |
+| `_Atlas6WayNeg` | 2048×2048 (`8×8`) | **Linear** (`sRGB = Off`) | `R = -X Left`, `G = -Y Bottom`, `B = -Z Back`, `A = Fire Core Temperature Mask` |
+| `_AtlasEmission` | 2048×2048 (`8×8`) | **sRGB** (`sRGB = On`) | `RGB = 物理黑体火核自发光颜色`, `A = Fire Core Alpha` |
+| `_AtlasMotionVec` | 2048×2048 (`8×8`) | **Linear** (`sRGB = Off`, `Compression = None` 或高质量 `BC7`) | `RG = 2D 光流 [0..1]` (`0.5` 为零位移，`R > 0.5` 向右，`G > 0.5` 向上) |
+
+> **关键提示**：`_Atlas6WayPos`、`_Atlas6WayNeg` 与 `_AtlasMotionVec` **严禁**勾选 `sRGB (Color Texture)`，否则线性光流零点 `0.5` 与 6 轴散射系数会发生 Gamma 畸变导致帧间拉扯错位与暗部发死。
+
+---
+
+## 2. 双模式 Flipbook 驱动与 Shuriken Vertex Streams 配置
+
+### 模式 A：粒子系统驱动（默认开启 `_UseParticleFlipbook = 1`）
+
+在 Unity Shuriken `ParticleSystem` 上按以下顺序配置：
+1. 开启 **Texture Sheet Animation** 模块：
+   - `Mode = Grid`
+   - `Tiles`: `X = 8`, `Y = 8`（与材质 `_Cols = 8, _Rows = 8` 保持一致）
+   - `Animation = Whole Sheet`，按需配置 `Frame over Time` 曲线（支持慢动作、加速爆燃或定格）
+2. 开启 **Renderer → Custom Vertex Streams**，严格按以下顺序配置顶点流：
+
+| 顺序 | Shuriken Vertex Stream | Shader 绑定语义 | 说明 |
+| :---: | :--- | :--- | :--- |
+| 1 | `Position` | `POSITION` | 顶点位置 |
+| 2 | `Normal` | `NORMAL` | 顶点法线 |
+| 3 | `Color` | `COLOR` | 粒子整体颜色与生命周期淡出 (`Alpha`) |
+| 4 | `UV` (`TEXCOORD0.xy`) | `TEXCOORD0.xy` | 当前帧 Atlas 格坐标 `UV0` |
+| 5 | `UV2` (`TEXCOORD0.zw`) | `TEXCOORD0.zw` | 下一帧 Atlas 格坐标 `UV1` |
+| 6 | `AnimBlend` (`TEXCOORD1.x`) | `TEXCOORD1.x` | 帧间插值系数 `blend [0..1]` |
+| *(可选)* 7 | `Custom1.xyzw` (`TEXCOORD2.xyzw`) | `TEXCOORD2.xyzw` | 仅在材质勾选 `_UseCustomStreams` 时启用 |
+
+> **Anti-Atlas-Bleed 保护**：Shader 自动根据 `_Cols / _Rows` 与贴图 `_TexelSize * 0.5` 半纹素内缩边距，把光流偏移后的 `uv0Warped` 和 `uv1Warped` 严密钳位在各自图集格内，杜绝高速光流下跨格串采隔壁帧像素的边缘黑线或闪烁。
+
+### 模式 B：非粒子单 Quad / 材质球预览模式（关闭 `_UseParticleFlipbook = 0`）
+
+- 适用于普通 `MeshRenderer` Quad 展示台、Shader 测试台或脚本通过 `MaterialPropertyBlock` 逐帧控制进度。
+- Shader 自动依据 `_Cols = 8`、`_Rows = 8` 与 `_FrameProgress [0..1]` 计算左上角起始（行优先）的两帧 `UV0 / UV1 / blend`，同样享受完整的光流防渗漏插值与 6-Way 动态体积受光。
+
+### 可选 `Custom1` 粒子流通道约定（默认关闭 `_UseCustomStreams = 0`）
+
+| 通道 | 含义 | 默认值 |
+| :---: | :--- | :---: |
+| `Custom1.x` | 手动模式下的帧进度偏移（粒子模式不使用） | `0.0` |
+| `Custom1.y` | 火核与内部爆心反光衰减量 (`0 = 全亮, 1 = 完全冷却熄灭`) | `0.0` |
+| `Custom1.z` | 黑体自发光强度额外增量（叠加至 `_EmissionIntensity`） | `0.0` |
+| `Custom1.w` | 内部爆心反光强度额外增量（叠加至 `_InnerLightIntensity`） | `0.0` |
+
+---
+
+## 3. 核心参数推荐值（暗黑写实体积爆炎基准）
+
+| 分组 | 参数 | 推荐值 | 说明 |
+| :--- | :--- | :---: | :--- |
+| 光流插值 | `_Cols` / `_Rows` | `8` / `8` | 对应 64 帧 8×8 图集 |
+| 光流插值 | `_MotionStrength` | `0.65 ~ 0.90`（默认 `0.75`） | 数值越大帧间形变融合越柔顺；过大可能导致高速尖角拉丝，建议在慢动作 `0.25x` 下微调 |
+| 体积受光 | `_SmokeAlbedoTint` | `(0.34, 0.31, 0.29, 1.0)` | 暖炭灰烟雾本色，亮白昼厚重沉稳，暗室不发灰 |
+| 体积受光 | `_MainLightIntensity` | `1.0 ~ 1.2`（默认 `1.05`） | 自动读取 URP `GetMainLight()`；零主光暗室自动回退 `(0.45, 0.78, -0.42)` 3D 影棚主光防死黑 |
+| 半球环境 | `_AmbientTopColor` / `_AmbientBottomColor` | `(0.24, 0.28, 0.36)` / `(0.16, 0.12, 0.10)` | 冷天光 + 暖地反射，赋予浓烟清晰上下体积层次 |
+| 内部爆心 | `_InnerLightDir` | `(0.0, -0.65, 0.45, 0.0)` | 模拟爆心与灼热地裂从下方与内侧向上照亮浓烟底部褶皱 |
+| 内部爆心 | `_InnerLightColor` (HDR) | `(2.8, 0.78, 0.14, 1.0)` | 熔岩炽橙内照光 |
+| 内部爆心 | `_InnerLightIntensity` / `_InnerScatterPower` | `1.45` / `1.6` | 受 `_Atlas6WayNeg.a` 温度遮罩与 `_FireFade` 同步驱动，冷却后自然熄灭 |
+| 黑体火核 | `_EmissionIntensity` | `2.8 ~ 4.2`（默认 `3.2`） | 配合 URP Bloom 脉冲制造高动态爆心闪光 |
+| 深度混合 | `_SoftParticles` / `_SoftParticleFade` | 实战场景开启 `1` / `0.5 ~ 0.8` | 需在 URP Asset 开启 `Depth Texture`，消除浓烟穿过地面与石柱时的硬切交线 |
+| 渲染状态 | `_SrcBlend` / `_DstBlend` / `_Cull` / `_ZWrite` | `SrcAlpha (5)` / `OneMinusSrcAlpha (10)` / `Off (0)` / `Off (0)` | 标准透明混合，同时完美兼容黑烟遮挡与 HDR 火核高光 |
