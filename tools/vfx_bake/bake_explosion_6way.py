@@ -69,6 +69,11 @@ DEFAULT_BLENDER_CANDIDATES = [
 # 16 evenly representative frames from 1..64 for the 4x4 beauty contact sheet
 PREVIEW_16_FRAMES = [1, 3, 5, 8, 11, 14, 18, 22, 27, 32, 37, 42, 48, 54, 59, 64]
 DIAGNOSTIC_FRAME = 16
+VALID_PRESETS = ("hero_fireball", "billow_smoke")
+DEFAULT_SEED_BY_PRESET = {
+    "hero_fireball": 0,
+    "billow_smoke": 202612,
+}
 
 
 # =============================================================================
@@ -156,7 +161,16 @@ def _assign_material(obj, mat):
         obj.data.materials.append(mat)
 
 
-def _create_organic_emitter_mesh(name: str, radius: float, location: tuple[float, float, float], seed: int):
+def _create_organic_emitter_mesh(
+    name: str,
+    radius: float,
+    location: tuple[float, float, float],
+    seed: int,
+    scale_xyz: tuple[float, float, float] = (1.0, 1.0, 1.0),
+    rot_euler: tuple[float, float, float] = (0.0, 0.0, 0.0),
+    noise_amp1: float = 0.32,
+    noise_amp2: float = 0.14,
+):
     """Create a displaced organic rocky-blob emitter so flow NEVER produces a sterile round sphere."""
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=radius, location=location)
     obj = bpy.context.active_object
@@ -167,24 +181,39 @@ def _create_organic_emitter_mesh(name: str, radius: float, location: tuple[float
     for v in obj.data.vertices:
         n = mathutils.noise.noise(v.co * 2.4 + offset)
         n2 = mathutils.noise.noise(v.co * 5.2 - offset)
-        v.co *= 1.0 + 0.32 * n + 0.14 * n2
+        v.co *= 1.0 + noise_amp1 * n + noise_amp2 * n2
+    if scale_xyz != (1.0, 1.0, 1.0) or rot_euler != (0.0, 0.0, 0.0):
+        obj.scale = scale_xyz
+        obj.rotation_euler = rot_euler
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
     obj.data.update()
     return obj
 
 
-def _setup_and_bake_mantaflow(scene, cache_dir: Path, res: int = 96, frame_end: int = 64):
+def _setup_and_bake_mantaflow(
+    scene,
+    cache_dir: Path,
+    res: int = 96,
+    frame_end: int = 64,
+    preset: str = "hero_fireball",
+    seed: int = 0,
+):
     """
-    Build cinematic dark-fantasy explosion Mantaflow simulation:
-      - Frames 1..10: violent multi-lobe asymmetric radial+upward blast with short radial shock impulse
-        + large-scale curl turbulence => rapid billowing cauliflower fireball core.
-      - Frames 11..64: all inflows shut off; heat buoyancy & vorticity roll the dense dark smoke
-        outward and upward into a sculpted, full-bodied cinematic cauliflower/mushroom cloud while
-        internal fire cools from incandescent white-gold -> fiery orange -> deep crimson fissures.
+    Build cinematic dark-fantasy volumetric Mantaflow simulation:
+      - preset='hero_fireball' (default): multi-lobe asymmetric blast fireball -> rolling mushroom cloud.
+      - preset='billow_smoke': wider, strongly asymmetric rolling charcoal smoke + low ground-hugging
+        dust wave with stronger vorticity/turbulence, denser soot, and restrained early lower-crack embers.
     """
     scene.frame_start = 1
     scene.frame_end = frame_end
     scene.frame_set(1)
 
+    if preset == "billow_smoke":
+        return _setup_and_bake_mantaflow_billow_smoke(scene, cache_dir, res=res, frame_end=frame_end, seed=seed)
+
+    # ------------------------------------------------------------------
+    # PRESET: hero_fireball (100% backward-compatible with v5 baseline)
+    # ------------------------------------------------------------------
     # Generous fixed domain with wide safety buffer around the entire 64f expansion envelope
     # so smoke NEVER touches or flattens against any of the 6 walls (X,Y in [-3.4,3.4], Z in [-3.0,4.6])
     bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, 0.0, 0.80))
@@ -239,8 +268,9 @@ def _setup_and_bake_mantaflow(scene, cache_dir: Path, res: int = 96, frame_end: 
         ("BlastCrown",  0.38, ( 0.06, -0.06, emit_z0 + 0.48), 606, 3.20, 3.50, 1.55, 2.2, (-0.12, -0.08, 2.85), 7),
     ]
 
-    for name, rad, loc, seed, fuel, temp, dens, vnorm, vcoord, cutoff in emitter_configs:
-        em = _create_organic_emitter_mesh(name, rad, loc, seed)
+    for name, rad, loc, em_seed, fuel, temp, dens, vnorm, vcoord, cutoff in emitter_configs:
+        eff_seed = em_seed if seed == 0 else (em_seed + seed * 31)
+        em = _create_organic_emitter_mesh(name, rad, loc, eff_seed)
         mod = em.modifiers.new(name="Fluid", type="FLUID")
         mod.fluid_type = "FLOW"
         fs = mod.flow_settings
@@ -291,6 +321,8 @@ def _setup_and_bake_mantaflow(scene, cache_dir: Path, res: int = 96, frame_end: 
     turb.field.size = 1.35
     turb.field.flow = 0.65
     turb.field.noise = 0.12
+    if seed != 0 and hasattr(turb.field, "seed"):
+        turb.field.seed = abs(seed) % 10000
     turb.field.strength = 3.8
     turb.field.keyframe_insert(data_path="strength", frame=1)
     turb.field.strength = 2.6
@@ -313,7 +345,221 @@ def _setup_and_bake_mantaflow(scene, cache_dir: Path, res: int = 96, frame_end: 
     # Bake Mantaflow OpenVDB
     bpy.context.view_layer.objects.active = domain
     domain.select_set(True)
-    print(f"[bake] Baking Mantaflow res={res} (noise_scale=2 -> {res * 2} eff), frames 1..{frame_end}...")
+    print(f"[bake] Baking Mantaflow preset={preset} seed={seed} res={res} (noise_scale=2 -> {res * 2} eff), frames 1..{frame_end}...")
+    t0 = time.perf_counter()
+    with bpy.context.temp_override(active_object=domain, object=domain):
+        bpy.ops.fluid.bake_all()
+    bake_sec = time.perf_counter() - t0
+    vdb_count = len(list(cache_dir.rglob("*.vdb")))
+    print(f"[bake] Mantaflow bake finished in {bake_sec:.2f}s ({vdb_count} OpenVDB files).")
+    return domain, bake_sec, vdb_count
+
+
+def _setup_and_bake_mantaflow_billow_smoke(
+    scene,
+    cache_dir: Path,
+    res: int = 96,
+    frame_end: int = 64,
+    seed: int = 202612,
+):
+    """
+    Preset `billow_smoke`:
+      - Wide, strongly asymmetric billowing dark-charcoal smoke cloud + rolling lateral dust wave
+      - Higher vorticity, curl turbulence, and tilted vortex roll for tearing non-spherical cauliflower silhouettes
+      - Thick soot density with restrained early lower-crack embers that cool rapidly into pure heavy charcoal smoke
+      - Driven deterministically by `seed` so geometry, emitters, turbulence, and vortex roll differ completely from hero_fireball.
+    """
+    rng = random.Random(seed)
+
+    # Generous fixed domain for wide lateral billowing surge without ever touching any wall:
+    # X in [-4.4, 4.4], Y in [-4.0, 4.0], Z in [-3.45, 4.55]
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, 0.0, 0.55))
+    domain = bpy.context.active_object
+    domain.name = "MantaBillowSmokeDomain"
+    domain.scale = (8.8, 8.0, 8.0)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+
+    dom_mod = domain.modifiers.new(name="Fluid", type="FLUID")
+    dom_mod.fluid_type = "DOMAIN"
+    ds = dom_mod.domain_settings
+    ds.domain_type = "GAS"
+    ds.resolution_max = res
+    ds.use_adaptive_domain = False
+
+    # Sculptural dark-charcoal billowing smoke physics: chunky rolling vorticity + buoyant lateral billow
+    ds.time_scale = 0.60
+    ds.vorticity = 2.65
+    ds.alpha = 0.015
+    ds.beta = 0.92
+    ds.flame_smoke = 3.65
+    ds.flame_vorticity = 1.90
+    ds.burning_rate = 0.56
+    ds.flame_max_temp = 3.40
+    ds.flame_ignition = 0.98
+    ds.use_dissolve_smoke = False
+
+    # Plump, velvety sculptural cauliflower upres folds (avoid porous sponge carving!)
+    ds.use_noise = True
+    ds.noise_scale = 2
+    ds.noise_strength = 0.92
+    ds.noise_pos_scale = round(1.55 + rng.uniform(-0.06, 0.06), 3)
+    ds.noise_time_anim = 0.16
+
+    ds.cache_type = "ALL"
+    ds.cache_data_format = "OPENVDB"
+    ds.cache_directory = str(cache_dir)
+    ds.cache_frame_start = 1
+    ds.cache_frame_end = frame_end
+
+    # Wide asymmetric multi-lobe billowing emitters (elongated rocky blobs, staggered heights & speeds)
+    # Skewed diagonal-wide (low sweeping dust skirt on Left-Lower -> heavy billowing crest on Right-Upper)
+    # to strongly contrast against hero_fireball's compact upper-left silhouette!
+    emit_z0 = -0.35
+    # (name, radius, base_loc, scale_xyz, fuel, temp, density, vel_norm, vel_coord, cutoff, fuel_cutoff)
+    base_emitters = [
+        ("SmokeCoreEmber",   0.52, ( 0.06,  0.04, emit_z0 + 0.00), (1.30, 1.04, 0.82), 2.35, 2.95, 3.05, 2.4, ( 0.15, -0.18, 1.25), 10, 9),
+        ("SmokeDustWaveL",   0.54, (-1.02, -0.14, emit_z0 - 0.18), (1.48, 1.05, 0.72), 1.35, 2.10, 3.20, 2.5, (-2.65, -0.35, 0.78), 10, 8),
+        ("SmokeSurgeR",      0.56, ( 0.94,  0.12, emit_z0 + 0.20), (1.38, 1.06, 0.88), 1.45, 2.25, 3.20, 2.5, ( 2.45,  0.30, 1.62), 11, 9),
+        ("SmokeTornCrestUR", 0.44, ( 0.62,  0.22, emit_z0 + 0.70), (1.22, 0.96, 0.94), 0.00, 1.20, 2.85, 2.2, ( 1.45,  0.38, 2.05),  8, 1),
+        ("SmokeCurlUL",      0.40, (-0.56, -0.30, emit_z0 + 0.40), (1.26, 1.02, 0.80), 0.65, 1.60, 2.80, 2.2, (-1.65, -0.60, 1.55),  9, 7),
+        ("SmokeFrontShelf",  0.48, (-0.22, -0.54, emit_z0 - 0.08), (1.40, 0.94, 0.76), 1.00, 1.85, 3.10, 2.1, (-0.85, -1.38, 0.92),  8, 7),
+        ("SmokeRearPlume",   0.44, ( 0.34,  0.52, emit_z0 + 0.24), (1.28, 1.00, 0.84), 0.00, 1.15, 2.95, 2.1, ( 1.05,  1.28, 1.48),  8, 1),
+    ]
+
+    for idx, (name, rad, loc, sc, fuel, temp, dens, vnorm, vcoord, cutoff, fuel_cutoff) in enumerate(base_emitters):
+        jloc = (
+            loc[0] + rng.uniform(-0.12, 0.12),
+            loc[1] + rng.uniform(-0.10, 0.10),
+            loc[2] + rng.uniform(-0.08, 0.08),
+        )
+        jrad = rad * rng.uniform(0.93, 1.07)
+        jrot = (
+            rng.uniform(-0.30, 0.30),
+            rng.uniform(-0.40, 0.40),
+            rng.uniform(-0.60, 0.60),
+        )
+        jvcoord = (
+            vcoord[0] + rng.uniform(-0.22, 0.22),
+            vcoord[1] + rng.uniform(-0.18, 0.18),
+            vcoord[2] + rng.uniform(-0.15, 0.15),
+        )
+        em_seed = seed + (idx + 1) * 1009
+        em = _create_organic_emitter_mesh(
+            name,
+            jrad,
+            jloc,
+            em_seed,
+            scale_xyz=sc,
+            rot_euler=jrot,
+            noise_amp1=0.38,
+            noise_amp2=0.16,
+        )
+        mod = em.modifiers.new(name="Fluid", type="FLUID")
+        mod.fluid_type = "FLOW"
+        fs = mod.flow_settings
+        fs.flow_type = "BOTH" if fuel > 0.0 else "SMOKE"
+        fs.flow_behavior = "INFLOW"
+        fs.flow_source = "MESH"
+        fs.surface_distance = 1.20
+        fs.volume_density = 1.0
+        fs.density = dens
+        fs.fuel_amount = fuel
+        fs.temperature = temp
+        fs.smoke_color = (1.0, 1.0, 1.0)
+        fs.use_initial_velocity = True
+        fs.velocity_normal = vnorm
+        fs.velocity_coord = jvcoord
+
+        fs.use_inflow = True
+        fs.keyframe_insert(data_path="use_inflow", frame=1)
+        fs.keyframe_insert(data_path="use_inflow", frame=cutoff)
+        fs.use_inflow = False
+        fs.keyframe_insert(data_path="use_inflow", frame=cutoff + 1)
+
+        if fuel > 0.0:
+            fs.fuel_amount = fuel
+            fs.keyframe_insert(data_path="fuel_amount", frame=1)
+            fs.fuel_amount = fuel * 0.32
+            fs.keyframe_insert(data_path="fuel_amount", frame=max(2, fuel_cutoff - 1))
+            fs.fuel_amount = 0.0
+            fs.keyframe_insert(data_path="fuel_amount", frame=fuel_cutoff + 1)
+
+    # 1. Short asymmetric lateral shock push (frames 1..8) for crisp billowing punch without wall hit
+    bpy.ops.object.effector_add(
+        type="FORCE",
+        location=(rng.uniform(-0.18, 0.18), rng.uniform(-0.12, 0.12), emit_z0 - 0.05),
+    )
+    rad_force = bpy.context.active_object
+    rad_force.name = "SmokeLateralPulse"
+    rad_force.field.shape = "POINT"
+    rad_force.field.falloff_power = 2.0
+    rad_force.field.use_max_distance = True
+    rad_force.field.distance_max = 2.2
+    rad_force.field.strength = 10.5
+    rad_force.field.keyframe_insert(data_path="strength", frame=1)
+    rad_force.field.strength = 5.5
+    rad_force.field.keyframe_insert(data_path="strength", frame=4)
+    rad_force.field.strength = 0.0
+    rad_force.field.keyframe_insert(data_path="strength", frame=8)
+
+    # 2. Gentle cohesive tilted vortex roll (positive inflow keeps billows cohesive & rolling, never flinging speckles!)
+    bpy.ops.object.effector_add(
+        type="VORTEX",
+        location=(rng.uniform(-0.20, 0.20), rng.uniform(-0.12, 0.12), emit_z0 + 0.30),
+    )
+    vortex = bpy.context.active_object
+    vortex.name = "SmokeVortexRoll"
+    vortex.rotation_euler = (
+        math.radians(58.0 + rng.uniform(-10.0, 10.0)),
+        math.radians(-22.0 + rng.uniform(-10.0, 10.0)),
+        math.radians(rng.uniform(-25.0, 25.0)),
+    )
+    vortex.field.inflow = 0.04
+    vortex.field.use_max_distance = True
+    vortex.field.distance_max = 2.6
+    if hasattr(vortex.field, "seed"):
+        vortex.field.seed = abs(seed * 7 + 13) % 10000
+    vortex.field.strength = 1.25
+    vortex.field.keyframe_insert(data_path="strength", frame=1)
+    vortex.field.strength = 0.75
+    vortex.field.keyframe_insert(data_path="strength", frame=24)
+    vortex.field.strength = 0.20
+    vortex.field.keyframe_insert(data_path="strength", frame=64)
+
+    # 3. Large-scale smooth curl turbulence (seed-driven) for bold sculptural cauliflower billows
+    bpy.ops.object.effector_add(
+        type="TURBULENCE",
+        location=(rng.uniform(-0.30, 0.30), rng.uniform(-0.30, 0.30), 0.35 + rng.uniform(-0.18, 0.18)),
+    )
+    turb = bpy.context.active_object
+    turb.name = "SmokeCurlTurbulence"
+    turb.field.size = 1.55
+    turb.field.flow = 0.72
+    turb.field.noise = 0.08
+    if hasattr(turb.field, "seed"):
+        turb.field.seed = abs(seed) % 10000
+    turb.field.strength = 3.5
+    turb.field.keyframe_insert(data_path="strength", frame=1)
+    turb.field.strength = 2.3
+    turb.field.keyframe_insert(data_path="strength", frame=24)
+    turb.field.strength = 1.1
+    turb.field.keyframe_insert(data_path="strength", frame=64)
+
+    # 4. Progressive aerodynamic drag to keep rolling billows dynamic & safely bounded well inside domain walls
+    bpy.ops.object.effector_add(type="DRAG", location=(0.0, 0.0, 0.30))
+    drag = bpy.context.active_object
+    drag.name = "SmokeAeroDrag"
+    drag.field.linear_drag = 0.04
+    drag.field.quadratic_drag = 0.07
+    drag.field.keyframe_insert(data_path="linear_drag", frame=1)
+    drag.field.linear_drag = 0.24
+    drag.field.keyframe_insert(data_path="linear_drag", frame=18)
+    drag.field.linear_drag = 0.48
+    drag.field.keyframe_insert(data_path="linear_drag", frame=64)
+
+    bpy.context.view_layer.objects.active = domain
+    domain.select_set(True)
+    print(f"[bake] Baking Mantaflow preset=billow_smoke seed={seed} res={res} (noise_scale=2 -> {res * 2} eff), frames 1..{frame_end}...")
     t0 = time.perf_counter()
     with bpy.context.temp_override(active_object=domain, object=domain):
         bpy.ops.fluid.bake_all()
@@ -348,7 +594,12 @@ def _add_crisp_density_chain(nt, density_mul: float, cutoff_min: float = 0.075, 
     return mul_d.outputs["Value"]
 
 
-def _build_mat_6way_smoke(density_mul: float = 12.0, anisotropy: float = 0.24):
+def _build_mat_6way_smoke(
+    density_mul: float = 12.0,
+    anisotropy: float = 0.24,
+    cutoff_min: float = 0.075,
+    cutoff_max: float = 0.68,
+):
     """Pure white diffuse smoke for exact 6-Way directional lightmap baking (Linear)."""
     mat = bpy.data.materials.new("Mat_V5_6Way_Smoke")
     nt = mat.node_tree
@@ -356,7 +607,7 @@ def _build_mat_6way_smoke(density_mul: float = 12.0, anisotropy: float = 0.24):
 
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     pv = nt.nodes.new("ShaderNodeVolumePrincipled")
-    dens_sock = _add_crisp_density_chain(nt, density_mul=density_mul, cutoff_min=0.075, cutoff_max=0.68)
+    dens_sock = _add_crisp_density_chain(nt, density_mul=density_mul, cutoff_min=cutoff_min, cutoff_max=cutoff_max)
 
     pv.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
     pv.inputs["Anisotropy"].default_value = anisotropy
@@ -368,10 +619,11 @@ def _build_mat_6way_smoke(density_mul: float = 12.0, anisotropy: float = 0.24):
     return mat
 
 
-def _build_mat_emission_blackbody(density_mul: float = 7.5):
+def _build_mat_emission_blackbody(density_mul: float = 7.5, preset: str = "hero_fireball"):
     """
     Zero-external-light physical blackbody fire core with realistic smoke self-absorption.
-    Rich incandescent white-gold -> fiery orange -> deep volcanic blood-red without flat white clipping.
+    - hero_fireball: Rich incandescent white-gold -> fiery orange -> deep volcanic blood-red.
+    - billow_smoke:  Heavier charcoal smoke absorption + restrained dark ember cracks (early smolder, fades out).
     """
     mat = bpy.data.materials.new("Mat_V5_Emission_Fire")
     nt = mat.node_tree
@@ -379,7 +631,13 @@ def _build_mat_emission_blackbody(density_mul: float = 7.5):
 
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     pv = nt.nodes.new("ShaderNodeVolumePrincipled")
-    dens_sock = _add_crisp_density_chain(nt, density_mul=density_mul, cutoff_min=0.075, cutoff_max=0.68)
+    is_billow = preset == "billow_smoke"
+    dens_sock = _add_crisp_density_chain(
+        nt,
+        density_mul=density_mul,
+        cutoff_min=0.055 if is_billow else 0.075,
+        cutoff_max=0.62 if is_billow else 0.68,
+    )
 
     attr_f = nt.nodes.new("ShaderNodeAttribute")
     attr_f.attribute_name = "flame"
@@ -387,27 +645,37 @@ def _build_mat_emission_blackbody(density_mul: float = 7.5):
     mr_f = nt.nodes.new("ShaderNodeMapRange")
     mr_f.interpolation_type = "LINEAR"
     mr_f.clamp = True
-    mr_f.inputs["From Min"].default_value = 0.06
+    mr_f.inputs["From Min"].default_value = 0.05 if is_billow else 0.06
     mr_f.inputs["From Max"].default_value = 0.92
     mr_f.inputs["To Min"].default_value = 0.0
     mr_f.inputs["To Max"].default_value = 1.0
 
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     elts = ramp.color_ramp.elements
-    elts[0].position = 0.04
-    elts[0].color = (0.0, 0.0, 0.0, 1.0)
-    elts[1].position = 0.96
-    elts[1].color = (1.0, 0.95, 0.72, 1.0)     # incandescent white-gold core
-    e1 = ramp.color_ramp.elements.new(0.22)
-    e1.color = (0.62, 0.025, 0.002, 1.0)       # deep blood crimson ember
-    e2 = ramp.color_ramp.elements.new(0.46)
-    e2.color = (0.98, 0.18, 0.006, 1.0)        # intense volcanic orange-red
-    e3 = ramp.color_ramp.elements.new(0.74)
-    e3.color = (1.0, 0.58, 0.06, 1.0)          # blazing golden orange
+    if is_billow:
+        elts[0].position = 0.06
+        elts[0].color = (0.0, 0.0, 0.0, 1.0)
+        elts[1].position = 0.96
+        elts[1].color = (1.0, 0.42, 0.03, 1.0)     # restrained warm ember core (no blinding white-gold)
+        e1 = ramp.color_ramp.elements.new(0.28)
+        e1.color = (0.45, 0.014, 0.001, 1.0)       # deep smoldering charcoal crimson
+        e2 = ramp.color_ramp.elements.new(0.58)
+        e2.color = (0.88, 0.12, 0.004, 1.0)        # dark volcanic orange fissure
+    else:
+        elts[0].position = 0.04
+        elts[0].color = (0.0, 0.0, 0.0, 1.0)
+        elts[1].position = 0.96
+        elts[1].color = (1.0, 0.95, 0.72, 1.0)     # incandescent white-gold core
+        e1 = ramp.color_ramp.elements.new(0.22)
+        e1.color = (0.62, 0.025, 0.002, 1.0)       # deep blood crimson ember
+        e2 = ramp.color_ramp.elements.new(0.46)
+        e2.color = (0.98, 0.18, 0.006, 1.0)        # intense volcanic orange-red
+        e3 = ramp.color_ramp.elements.new(0.74)
+        e3.color = (1.0, 0.58, 0.06, 1.0)          # blazing golden orange
 
     mul_e = nt.nodes.new("ShaderNodeMath")
     mul_e.operation = "MULTIPLY"
-    mul_e.inputs[1].default_value = 4.6
+    mul_e.inputs[1].default_value = 2.6 if is_billow else 4.6
 
     # Pure dark absorbing smoke so billowing folds carve glowing volcanic fissures
     pv.inputs["Color"].default_value = (0.0, 0.0, 0.0, 1.0)
@@ -424,7 +692,7 @@ def _build_mat_emission_blackbody(density_mul: float = 7.5):
     return mat
 
 
-def _build_mat_beauty_dark_fantasy(density_mul: float = 12.0):
+def _build_mat_beauty_dark_fantasy(density_mul: float = 12.0, preset: str = "hero_fireball"):
     """Dark-fantasy soot smoke + blackbody fire preview material (Diablo 4 / Black Myth feel)."""
     mat = bpy.data.materials.new("Mat_V5_Beauty_Explosion")
     nt = mat.node_tree
@@ -432,7 +700,13 @@ def _build_mat_beauty_dark_fantasy(density_mul: float = 12.0):
 
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     pv = nt.nodes.new("ShaderNodeVolumePrincipled")
-    dens_sock = _add_crisp_density_chain(nt, density_mul=density_mul, cutoff_min=0.075, cutoff_max=0.68)
+    is_billow = preset == "billow_smoke"
+    dens_sock = _add_crisp_density_chain(
+        nt,
+        density_mul=density_mul,
+        cutoff_min=0.055 if is_billow else 0.075,
+        cutoff_max=0.62 if is_billow else 0.68,
+    )
 
     attr_f = nt.nodes.new("ShaderNodeAttribute")
     attr_f.attribute_name = "flame"
@@ -440,30 +714,40 @@ def _build_mat_beauty_dark_fantasy(density_mul: float = 12.0):
     mr_f = nt.nodes.new("ShaderNodeMapRange")
     mr_f.interpolation_type = "LINEAR"
     mr_f.clamp = True
-    mr_f.inputs["From Min"].default_value = 0.06
+    mr_f.inputs["From Min"].default_value = 0.05 if is_billow else 0.06
     mr_f.inputs["From Max"].default_value = 0.92
     mr_f.inputs["To Min"].default_value = 0.0
     mr_f.inputs["To Max"].default_value = 1.0
 
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     elts = ramp.color_ramp.elements
-    elts[0].position = 0.04
-    elts[0].color = (0.0, 0.0, 0.0, 1.0)
-    elts[1].position = 0.96
-    elts[1].color = (1.0, 0.96, 0.76, 1.0)
-    e1 = ramp.color_ramp.elements.new(0.22)
-    e1.color = (0.64, 0.028, 0.002, 1.0)
-    e2 = ramp.color_ramp.elements.new(0.46)
-    e2.color = (0.98, 0.20, 0.008, 1.0)
-    e3 = ramp.color_ramp.elements.new(0.74)
-    e3.color = (1.0, 0.60, 0.07, 1.0)
+    if is_billow:
+        elts[0].position = 0.06
+        elts[0].color = (0.0, 0.0, 0.0, 1.0)
+        elts[1].position = 0.96
+        elts[1].color = (1.0, 0.45, 0.04, 1.0)
+        e1 = ramp.color_ramp.elements.new(0.28)
+        e1.color = (0.48, 0.015, 0.001, 1.0)
+        e2 = ramp.color_ramp.elements.new(0.58)
+        e2.color = (0.90, 0.14, 0.005, 1.0)
+    else:
+        elts[0].position = 0.04
+        elts[0].color = (0.0, 0.0, 0.0, 1.0)
+        elts[1].position = 0.96
+        elts[1].color = (1.0, 0.96, 0.76, 1.0)
+        e1 = ramp.color_ramp.elements.new(0.22)
+        e1.color = (0.64, 0.028, 0.002, 1.0)
+        e2 = ramp.color_ramp.elements.new(0.46)
+        e2.color = (0.98, 0.20, 0.008, 1.0)
+        e3 = ramp.color_ramp.elements.new(0.74)
+        e3.color = (1.0, 0.60, 0.07, 1.0)
 
     mul_e = nt.nodes.new("ShaderNodeMath")
     mul_e.operation = "MULTIPLY"
-    mul_e.inputs[1].default_value = 11.5
+    mul_e.inputs[1].default_value = 6.2 if is_billow else 11.5
 
-    pv.inputs["Color"].default_value = (0.26, 0.24, 0.23, 1.0)
-    pv.inputs["Anisotropy"].default_value = 0.28
+    pv.inputs["Color"].default_value = (0.20, 0.19, 0.19, 1.0) if is_billow else (0.26, 0.24, 0.23, 1.0)
+    pv.inputs["Anisotropy"].default_value = 0.22 if is_billow else 0.28
     pv.inputs["Blackbody Intensity"].default_value = 0.0
 
     nt.links.new(dens_sock, pv.inputs["Density"])
@@ -523,8 +807,8 @@ def _auto_frame_camera_for_safety_margin(
     """
     import numpy as np
 
-    probe_center = (0.0, 0.80)
-    probe_scale = 8.2  # wider than domain (6.8 x 7.6) so nothing clips during probe
+    probe_center = (float(domain.location.x), float(domain.location.z))
+    probe_scale = max(8.2, float(max(domain.dimensions.x, domain.dimensions.z)) * 1.15)
     cam_obj.location = (probe_center[0], -10.0, probe_center[1])
     cam_obj.data.ortho_scale = probe_scale
 
@@ -534,7 +818,7 @@ def _auto_frame_camera_for_safety_margin(
     _clear_lights(scene)
     _add_sun(scene, "ProbeFront", (0.0, -1.0, 0.3), (1.0, 1.0, 1.0), 4.0)
 
-    probe_frames = sorted(set([2, 8, 16, 24, 32, 40, 48, 56, frame_end]))
+    probe_frames = sorted(set(list(range(1, frame_end + 1, 4)) + [frame_end]))
     probe_frames = [f for f in probe_frames if 1 <= f <= frame_end]
 
     min_x_w, max_x_w = 1e9, -1e9
@@ -553,7 +837,7 @@ def _auto_frame_camera_for_safety_margin(
         bpy.data.images.remove(img)
 
         alpha = arr[:, :, 3]
-        ys, xs = np.where(alpha > 0.025)
+        ys, xs = np.where(alpha > 0.015)
         if len(xs) == 0:
             continue
         # Convert pixel coords to world X (left->right) and Z (bottom->top in Blender image!)
@@ -604,8 +888,10 @@ def run_blender_worker(
     samples_6way: int,
     samples_emit: int,
     fast_check: bool,
+    preset: str = "hero_fireball",
+    seed: int = 0,
 ):
-    cache_dir = Path(tempfile.mkdtemp(prefix="v5_manta_expl_"))
+    cache_dir = Path(tempfile.mkdtemp(prefix=f"v5_manta_{preset}_"))
     t_total = time.perf_counter()
 
     try:
@@ -615,16 +901,25 @@ def run_blender_worker(
         cam_obj = _create_ortho_camera(scene, (0.0, 0.6), 5.6)
 
         # 1. Mantaflow Simulation Bake
-        domain, manta_sec, vdb_count = _setup_and_bake_mantaflow(scene, cache_dir, res=res, frame_end=frame_end)
+        domain, manta_sec, vdb_count = _setup_and_bake_mantaflow(
+            scene, cache_dir, res=res, frame_end=frame_end, preset=preset, seed=seed
+        )
 
-        # 2. Build Materials
-        mat_6way = _build_mat_6way_smoke(density_mul=12.0, anisotropy=0.24)
-        mat_emit = _build_mat_emission_blackbody(density_mul=7.5)
-        mat_beauty = _build_mat_beauty_dark_fantasy(density_mul=12.0)
+        # 2. Build Materials (preset-tuned density & emission restraint)
+        if preset == "billow_smoke":
+            mat_6way = _build_mat_6way_smoke(density_mul=16.0, anisotropy=0.18, cutoff_min=0.055, cutoff_max=0.62)
+            mat_emit = _build_mat_emission_blackbody(density_mul=8.5, preset=preset)
+            mat_beauty = _build_mat_beauty_dark_fantasy(density_mul=16.0, preset=preset)
+            target_margin = 0.125
+        else:
+            mat_6way = _build_mat_6way_smoke(density_mul=12.0, anisotropy=0.24, cutoff_min=0.075, cutoff_max=0.68)
+            mat_emit = _build_mat_emission_blackbody(density_mul=7.5, preset=preset)
+            mat_beauty = _build_mat_beauty_dark_fantasy(density_mul=12.0, preset=preset)
+            target_margin = 0.090
 
         # 3. Auto-frame camera so ALL frames sit safely inside with >= 8-9% margins
         frame_info = _auto_frame_camera_for_safety_margin(
-            scene, domain, mat_6way, cam_obj, work_dir, frame_end=frame_end, target_margin_frac=0.090
+            scene, domain, mat_6way, cam_obj, work_dir, frame_end=frame_end, target_margin_frac=target_margin
         )
 
         # Switch to Cycles CUDA GPU
@@ -711,16 +1006,18 @@ def run_blender_worker(
         _add_sun(scene, "BeautyRim",   (-0.80, 0.65, 0.35), (0.62, 0.78, 1.00), 2.4)
 
         t0 = time.perf_counter()
-        beauty_frames = [f for f in PREVIEW_16_FRAMES if f <= frame_end]
+        beauty_frames = sorted(set([f for f in PREVIEW_16_FRAMES if f <= frame_end] + ([DIAGNOSTIC_FRAME] if DIAGNOSTIC_FRAME <= frame_end else [])))
         for fr in beauty_frames:
             scene.frame_set(fr)
             scene.render.filepath = str(beauty_dir / f"f{fr:03d}.png")
             bpy.ops.render.render(write_still=True)
         t_beauty = time.perf_counter() - t0
-        print(f"[bake] Pass 4 (16f beauty preview) done in {t_beauty:.1f}s")
+        print(f"[bake] Pass 4 (beauty preview {len(beauty_frames)}f) done in {t_beauty:.1f}s")
 
         # Save worker telemetry
         meta = {
+            "preset": preset,
+            "seed": seed,
             "blender_version": bpy.app.version_string,
             "gpu_devices": gpu_devices,
             "domain_resolution": res,
@@ -902,13 +1199,18 @@ def _postprocess_and_pack(out_dir: Path, work_dir: Path, cols: int = 8, rows: in
 
     cell = int(meta["cell_size"])
     frame_count = int(meta["frame_count"])
+    preset = str(meta.get("preset", "hero_fireball"))
+    seed = int(meta.get("seed", 0))
+    is_billow = preset == "billow_smoke"
+    preview_16f_name = "preview_16f_smoke_alt_grid.png" if is_billow else "preview_16f_beauty_grid.png"
+    preview_diag_name = "preview_6way_smoke_alt_diagnostic.png" if is_billow else "preview_6way_diagnostic.png"
     pos_dir = work_dir / "pos"
     neg_dir = work_dir / "neg"
     emit_dir = work_dir / "emit"
     beauty_dir = work_dir / "beauty"
 
     # ------------------------------------------------------------------
-    # 1. Build 4x4 Beauty Evolution Preview (`preview_16f_beauty_grid.png`)
+    # 1. Build 4x4 Beauty Evolution Preview
     # ------------------------------------------------------------------
     def composite_on_dark(rgba):
         bg = np.array([0.055, 0.06, 0.075], dtype=np.float32)
@@ -922,9 +1224,14 @@ def _postprocess_and_pack(out_dir: Path, work_dir: Path, cols: int = 8, rows: in
     draw_b = ImageDraw.Draw(sheet_beauty)
     draw_b.rectangle([0, 0, tile_sz * 4, 34], fill=(24, 28, 36))
     mode_tag = "FAST-CHECK" if fast_check else f"PRODUCTION res={meta['domain_resolution']}x2={meta['effective_resolution']}"
+    title_prefix = (
+        f"v5.5 Billow Smoke Alt (preset={preset}, seed={seed})"
+        if is_billow
+        else "v5 Dark-Fantasy Explosion 16-Frame Evolution"
+    )
     draw_b.text(
         (12, 9),
-        f"v5 Dark-Fantasy Explosion 16-Frame Evolution ({mode_tag}, Ortho Scale={meta['auto_framing']['camera_ortho_scale']})",
+        f"{title_prefix} ({mode_tag}, Ortho Scale={meta['auto_framing']['camera_ortho_scale']})",
         fill=(242, 245, 250),
     )
 
@@ -956,12 +1263,12 @@ def _postprocess_and_pack(out_dir: Path, work_dir: Path, cols: int = 8, rows: in
         sheet_beauty.paste(composite_on_dark(b_rgba), (x0, y0 + hdr_h))
 
     if margin_stats:
-        sheet_beauty.save(out_dir / "preview_16f_beauty_grid.png")
-        print(f"[post] Saved preview_16f_beauty_grid.png (min margin across 16f = {min(m for _, m in margin_stats):.2f}%)")
+        sheet_beauty.save(out_dir / preview_16f_name)
+        print(f"[post] Saved {preview_16f_name} (min margin across 16f = {min(m for _, m in margin_stats):.2f}%)")
 
     if fast_check:
         # In fast-check mode, skip 64-frame atlas packing & print quick check summary
-        print("[post] Fast-check mode complete. Inspect preview_16f_beauty_grid.png before running full 64f bake.")
+        print(f"[post] Fast-check mode complete. Inspect {preview_16f_name} before running full 64f bake.")
         return
 
     # ------------------------------------------------------------------
@@ -1224,9 +1531,10 @@ def _postprocess_and_pack(out_dir: Path, work_dir: Path, cols: int = 8, rows: in
     )
     amb_lit = dp[:, :, 1][:, :, None] * np.array([0.22, 0.26, 0.34]) + dn[:, :, 1][:, :, None] * np.array([0.38, 0.14, 0.05])
     inner_bounce = dn[:, :, 1][:, :, None] * (dn[:, :, 3][:, :, None] ** 0.7) * np.array([1.25, 0.35, 0.06])
-    smoke_albedo = np.array([0.24, 0.22, 0.21], dtype=np.float32)
+    smoke_albedo = np.array([0.16, 0.15, 0.15], dtype=np.float32) if is_billow else np.array([0.24, 0.22, 0.21], dtype=np.float32)
     emit_lin_d = _srgb_to_linear(de[:, :, :3])
-    recon_lin = smoke_albedo * (dir_lit[:, :, None] * np.array([1.25, 1.18, 1.08]) + amb_lit + inner_bounce) + emit_lin_d * 1.15
+    emit_scale = 0.95 if is_billow else 1.15
+    recon_lin = smoke_albedo * (dir_lit[:, :, None] * np.array([1.25, 1.18, 1.08]) + amb_lit + inner_bounce) + emit_lin_d * emit_scale
     # Simple tonemap to sRGB for preview
     recon_tm = recon_lin / (1.0 + recon_lin * 0.55)
     recon_srgb = np.power(np.clip(recon_tm, 0.0, 1.0), 1.0 / 2.2)
@@ -1237,7 +1545,7 @@ def _postprocess_and_pack(out_dir: Path, work_dir: Path, cols: int = 8, rows: in
         u8 = np.clip(vis * 255.0, 0, 255).astype(np.uint8)
         return Image.fromarray(np.stack([u8, u8, u8], axis=-1))
 
-    # Build 3x4 Diagnostic Sheet (`preview_6way_diagnostic.png`)
+    # Build 3x4 Diagnostic Sheet
     mv_vis = Image.fromarray(np.clip(dm[:, :, :3] * 255.0, 0, 255).astype(np.uint8))
     diag_tiles = [
         ("pos.R: +X_cam (Right Light)", gray_vis(dp[:, :, 0])),
@@ -1257,9 +1565,10 @@ def _postprocess_and_pack(out_dir: Path, work_dir: Path, cols: int = 8, rows: in
     diag_sheet = Image.new("RGB", (tile_sz * 4, (tile_sz + hdr_h) * 3 + 38), (16, 18, 22))
     draw_d = ImageDraw.Draw(diag_sheet)
     draw_d.rectangle([0, 0, tile_sz * 4, 38], fill=(24, 28, 36))
+    diag_prefix = f"v5.5 Billow Smoke Alt ({preset}, seed={seed})" if is_billow else "v5 6-Way Camera-Space & Motion Vector Diagnostic"
     draw_d.text(
         (12, 10),
-        f"v5 6-Way Camera-Space & Motion Vector Diagnostic (Frame {DIAGNOSTIC_FRAME:02d}/64) | 6-Axis Check={'PASS' if dir_verify['all_6_axes_oriented_correctly'] else 'FAIL'} | OptFlow MAE -{mae_reduction_pct:.1f}%",
+        f"{diag_prefix} (Frame {DIAGNOSTIC_FRAME:02d}/64) | 6-Axis Check={'PASS' if dir_verify['all_6_axes_oriented_correctly'] else 'FAIL'} | OptFlow MAE -{mae_reduction_pct:.1f}%",
         fill=(242, 245, 250),
     )
     for idx, (label, im) in enumerate(diag_tiles):
@@ -1269,20 +1578,24 @@ def _postprocess_and_pack(out_dir: Path, work_dir: Path, cols: int = 8, rows: in
         draw_d.rectangle([x0, y0, x0 + tile_sz, y0 + hdr_h], fill=(28, 32, 42))
         draw_d.text((x0 + 8, y0 + 5), label, fill=(230, 236, 245))
         diag_sheet.paste(im.resize((tile_sz, tile_sz), Image.Resampling.LANCZOS), (x0, y0 + hdr_h))
-    diag_sheet.save(out_dir / "preview_6way_diagnostic.png")
-    print("[post] Saved preview_6way_diagnostic.png")
+    diag_sheet.save(out_dir / preview_diag_name)
+    print(f"[post] Saved {preview_diag_name}")
 
     # ------------------------------------------------------------------
     # 6. Write `bake_manifest.json`
     # ------------------------------------------------------------------
+    asset_name = out_dir.name if is_billow else "dark_fantasy_explosion"
     manifest = {
-        "asset": "dark_fantasy_explosion",
+        "asset": asset_name,
+        "preset": preset,
+        "seed": seed,
         "cols": cols,
         "rows": rows,
         "frameCount": frame_count,
         "cellSize": cell,
         "atlasSize": [atlas_w, atlas_h],
         "frameOrder": "row_major_top_left_to_bottom_right_unity_shuriken",
+        "previews": [preview_16f_name, preview_diag_name],
         "maxDispPx": round(max_disp_px, 4),
         "maxDispCellUv": round(max_disp_cell_uv, 6),
         "recommendedUnityMotionStrength": round(max_disp_cell_uv, 6),
@@ -1471,8 +1784,20 @@ def main():
     else:
         argv = argv[1:]
 
-    parser = argparse.ArgumentParser(description="v5 Production 64f 8x8 2K 6-Way Explosion Baker")
+    parser = argparse.ArgumentParser(description="v5 Production 64f 8x8 2K 6-Way Explosion / Billow Smoke Baker")
     parser.add_argument("--blender", default=None, help="Path to blender.exe")
+    parser.add_argument(
+        "--preset",
+        choices=VALID_PRESETS,
+        default="hero_fireball",
+        help="Simulation & shading preset: 'hero_fireball' (default) or 'billow_smoke'",
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help="Random seed driving Mantaflow emitters, turbulence & vortex fields (default: 0 for hero_fireball, 202612 for billow_smoke)",
+    )
     parser.add_argument(
         "--out",
         default="_asset_inbox/v5_blender_bakes/dark_fantasy_explosion",
@@ -1491,6 +1816,7 @@ def main():
         help="Re-run alpha speckle cleanup, optical flow, diagnostic sheet & manifest from existing 2K atlases",
     )
     args = parser.parse_args(argv)
+    seed = DEFAULT_SEED_BY_PRESET[args.preset] if args.seed is None else int(args.seed)
 
     out_dir = Path(args.out).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -1510,11 +1836,13 @@ def main():
             samples_6way=args.samples_6way,
             samples_emit=args.samples_emit,
             fast_check=args.fast_check,
+            preset=args.preset,
+            seed=seed,
         )
         return
 
     res = 56 if args.fast_check and args.res == 96 else args.res
-    work_dir = Path(tempfile.mkdtemp(prefix="v5_expl_frames_"))
+    work_dir = Path(tempfile.mkdtemp(prefix=f"v5_{args.preset}_frames_"))
     blender_exe = _find_blender(args.blender)
 
     try:
@@ -1527,6 +1855,10 @@ def main():
             "--python",
             str(Path(__file__).resolve()),
             "--",
+            "--preset",
+            str(args.preset),
+            "--seed",
+            str(seed),
             "--out",
             str(out_dir),
             "--work-dir",
@@ -1545,7 +1877,10 @@ def main():
         if args.fast_check:
             cmd.append("--fast-check")
 
-        print(f"[orchestrator] Launching Blender 5.3 headless ({'FAST-CHECK' if args.fast_check else 'PRODUCTION'} res={res}):")
+        print(
+            f"[orchestrator] Launching Blender 5.3 headless "
+            f"({'FAST-CHECK' if args.fast_check else 'PRODUCTION'} preset={args.preset} seed={seed} res={res}):"
+        )
         print("  " + " ".join(cmd))
         t0 = time.perf_counter()
         proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")

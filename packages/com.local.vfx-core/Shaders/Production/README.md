@@ -70,6 +70,9 @@
 | 内部爆心 | `_InnerLightDir` | `(0.0, -0.65, 0.45, 0.0)` | 模拟爆心与灼热地裂从下方与内侧向上照亮浓烟底部褶皱 |
 | 内部爆心 | `_InnerLightColor` (HDR) | `(2.8, 0.78, 0.14, 1.0)` | 熔岩炽橙内照光 |
 | 内部爆心 | `_InnerLightIntensity` / `_InnerScatterPower` | `1.45` / `1.6` | 受 `_Atlas6WayNeg.a` 温度遮罩与 `_FireFade` 同步驱动，冷却后自然熄灭 |
+| 真径向爆心光 | `_UseRadialBlastLight` | `0.0`（向后兼容默认关，多团实战建议 `0.85 ~ 1.0`） | 开启后按片元世界坐标指向 `_BlastCenterWS` 的真实 3D 方向动态投影至相机 6-Way 基底，使周边各方位云团面向爆心一侧烟褶精准吃上橙红内透光 |
+| 真径向爆心光 | `_BlastCenterWS` / `_BlastInnerRadius` | `(0, 0.65, 0, 0)` / `6.5` | 爆心世界坐标与距离线性衰减半径（米） |
+| 黄昏月光轮廓 | `_MoonRimColor` / `_MoonRimIntensity` | `(0.32, 0.45, 0.72, 1)` / `0.0`（夜战建议 `0.25 ~ 0.45`） | 利用 6-Way `+Y` 顶光通道与低发光遮罩为冷却后的厚重黑炭烟顶叠加克制冷月蓝轮廓光，增强黄昏/夜空剪影层次 |
 | 黑体火核 | `_EmissionIntensity` | `2.8 ~ 4.2`（默认 `3.2`） | 配合 URP Bloom 脉冲制造高动态爆心闪光 |
 | 深度混合 | `_SoftParticles` / `_SoftParticleFade` | 实战场景开启 `1` / `0.5 ~ 0.8` | 需在 URP Asset 开启 `Depth Texture`，消除浓烟穿过地面与石柱时的硬切交线 |
 | 渲染状态 | `_SrcBlend` / `_DstBlend` / `_Cull` / `_ZWrite` | `SrcAlpha (5)` / `OneMinusSrcAlpha (10)` / `Off (0)` / `Off (0)` | 标准透明混合，同时完美兼容黑烟遮挡与 HDR 火核高光 |

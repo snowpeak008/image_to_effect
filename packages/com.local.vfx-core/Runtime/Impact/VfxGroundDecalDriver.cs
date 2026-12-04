@@ -19,6 +19,7 @@ namespace Local.VfxCore.Runtime
         private static readonly int FadeAmountId = Shader.PropertyToID("_FadeAmount");
         private static readonly int EmissiveIntensityId = Shader.PropertyToID("_EmissiveIntensity");
         private static readonly int RadialRadiusId = Shader.PropertyToID("_RadialRadius");
+        private static readonly int RadialCooldownStrengthId = Shader.PropertyToID("_RadialCooldownStrength");
 
         [SerializeField, Min(0f)] private float startDelay = 0.0f;
         [SerializeField, Min(0.2f)] private float duration = 2.4f;
@@ -28,6 +29,7 @@ namespace Local.VfxCore.Runtime
         [SerializeField, Min(0f)] private float revealDuration = 0.0f;
         [SerializeField, Range(0.02f, 1.0f)] private float minRadialRadius = 0.08f;
         [SerializeField, Range(0.10f, 1.0f)] private float maxRadialRadius = 0.94f;
+        [SerializeField, Range(-1.0f, 1.5f)] private float radialCooldownStrength = -1.0f;
         [SerializeField] private bool playOnEnable = true;
 
         private MeshRenderer cachedRenderer;
@@ -45,8 +47,18 @@ namespace Local.VfxCore.Runtime
         public float RevealDuration => revealDuration;
         public float MinRadialRadius => minRadialRadius;
         public float MaxRadialRadius => maxRadialRadius;
+        public float RadialCooldownStrength => radialCooldownStrength;
         public float ElapsedTime => elapsedTime;
         public bool IsVisible => cachedRenderer != null && cachedRenderer.enabled;
+
+        /// <summary>
+        /// Optional override for _RadialCooldownStrength on the ground impact decal shader.
+        /// Pass a negative value (default -1) to inherit the material asset value without overriding.
+        /// </summary>
+        public void ConfigureRadialCooldown(float strength)
+        {
+            radialCooldownStrength = strength < 0f ? -1f : Mathf.Clamp(strength, 0f, 1.5f);
+        }
 
         /// <summary>
         /// Programmatically configures all serialized decal animation parameters (invoked by OpenVfxBundleCompiler).
@@ -162,6 +174,10 @@ namespace Local.VfxCore.Runtime
                 propBlock.SetFloat(CoolDownId, 1.0f);
                 propBlock.SetFloat(FadeAmountId, 1.0f);
                 propBlock.SetFloat(EmissiveIntensityId, 0.0f);
+                if (radialCooldownStrength >= 0f)
+                {
+                    propBlock.SetFloat(RadialCooldownStrengthId, radialCooldownStrength);
+                }
                 if (revealDuration > 0.001f)
                 {
                     propBlock.SetFloat(RadialRadiusId, minRadialRadius);
@@ -190,6 +206,12 @@ namespace Local.VfxCore.Runtime
                 ? 0.0f
                 : Mathf.SmoothStep(0.0f, 1.0f, (localT - fadeStartSec) / Mathf.Max(0.05f, safeDur - fadeStartSec));
 
+            // Smoothly finish residual pit cooldown during the dissolve tail so radial cooldown reaches full ash cleanly
+            if (fade > 0.001f)
+            {
+                cooldown = Mathf.Lerp(cooldown, 1.0f, fade * 0.85f);
+            }
+
             // Fade emissive down to 0 during the dissolve tail so cracks never linger bright at loop end
             emissive *= (1.0f - fade * 0.88f);
 
@@ -197,6 +219,10 @@ namespace Local.VfxCore.Runtime
             propBlock.SetFloat(CoolDownId, cooldown);
             propBlock.SetFloat(FadeAmountId, fade);
             propBlock.SetFloat(EmissiveIntensityId, emissive);
+            if (radialCooldownStrength >= 0f)
+            {
+                propBlock.SetFloat(RadialCooldownStrengthId, radialCooldownStrength);
+            }
 
             if (revealDuration > 0.001f)
             {

@@ -31,6 +31,13 @@ Shader "VFXCore/Production 6-Way MotionVector"
         _InnerLightIntensity ("Inner Blast Bounce Intensity", Range(0.0, 5.0)) = 1.45
         _InnerScatterPower ("Inner Temperature Scatter Power", Range(0.25, 6.0)) = 1.6
 
+        [Header(World Radial Blast And Moonlight Rim)]
+        _UseRadialBlastLight ("Use World Radial Blast Inner Light", Range(0.0, 1.0)) = 0.0
+        _BlastCenterWS ("Blast Center World Position", Vector) = (0.0, 0.65, 0.0, 0.0)
+        _BlastInnerRadius ("Blast Inner Light Falloff Radius", Range(0.5, 20.0)) = 6.5
+        _MoonRimColor ("Sky Moonlight Rim Color", Color) = (0.32, 0.45, 0.72, 1.0)
+        _MoonRimIntensity ("Sky Moonlight Rim Intensity", Range(0.0, 2.0)) = 0.0
+
         [Header(Blackbody Fire Core Emission)]
         [HDR] _EmissionTint ("Blackbody Emission Tint", Color) = (1.0, 1.0, 1.0, 1.0)
         _EmissionIntensity ("Blackbody Emission Intensity", Range(0.0, 12.0)) = 3.2
@@ -113,6 +120,12 @@ Shader "VFXCore/Production 6-Way MotionVector"
                 half _InnerLightIntensity;
                 half _InnerScatterPower;
 
+                float _UseRadialBlastLight;
+                float4 _BlastCenterWS;
+                float _BlastInnerRadius;
+                half4 _MoonRimColor;
+                half _MoonRimIntensity;
+
                 half4 _EmissionTint;
                 half _EmissionIntensity;
                 half _FireFade;
@@ -155,8 +168,9 @@ Shader "VFXCore/Production 6-Way MotionVector"
                 half4 color       : COLOR;
                 float4 uv01       : TEXCOORD0;
                 float3 blendEyeFog : TEXCOORD1; // x = animBlend, y = surfaceEyeDepth, z = fogFactor
+                float3 positionWS : TEXCOORD2;
                 #ifdef _USE_CUSTOM_STREAMS
-                    float4 custom1 : TEXCOORD2;
+                    float4 custom1 : TEXCOORD3;
                 #endif
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
@@ -204,6 +218,7 @@ Shader "VFXCore/Production 6-Way MotionVector"
 
                 VertexPositionInputs posInputs = GetVertexPositionInputs(input.positionOS.xyz);
                 output.positionCS = posInputs.positionCS;
+                output.positionWS = posInputs.positionWS;
                 output.color = input.color;
                 output.uv01 = input.uv01;
 
@@ -355,16 +370,47 @@ Shader "VFXCore/Production 6-Way MotionVector"
                     ? half3(innerDirRaw * rsqrt(innerLenSq))
                     : half3(0.0, -0.8222, 0.5692); // normalize(0, -0.65, 0.45)
 
+                // Optional true world-space radial blast inner bounce: each puff illuminates its blast-facing folds
+                float radialWeight = saturate(_UseRadialBlastLight);
+                half radialAtten = (half)1.0;
+                half effectiveTempScatter = tempScatter;
+                if (radialWeight > 0.001)
+                {
+                    float3 toBlastVec = _BlastCenterWS.xyz - input.positionWS;
+                    float distToBlast = length(toBlastVec);
+                    float3 toBlastWS = (distToBlast > 1e-4) ? (toBlastVec / distToBlast) : float3(0.0, -1.0, 0.0);
+                    float3 radialDirCam = float3(
+                        dot(toBlastWS, camRightWS),
+                        dot(toBlastWS, camUpWS),
+                        dot(toBlastWS, camFrontWS)
+                    );
+                    float3 blendedDir = lerp(float3(innerDirCam), radialDirCam, radialWeight);
+                    float blendedLenSq = dot(blendedDir, blendedDir);
+                    innerDirCam = (blendedLenSq > 1e-6)
+                        ? half3(blendedDir * rsqrt(blendedLenSq))
+                        : half3(radialDirCam);
+
+                    float distAtten = saturate(1.0 - distToBlast / max(_BlastInnerRadius, 0.001));
+                    radialAtten = (half)lerp(1.0, distAtten, radialWeight);
+                    effectiveTempScatter = lerp(tempScatter, lerp(tempScatter, (half)1.0, (half)0.35), (half)radialWeight);
+                }
+
                 half inner6Way = Evaluate6WayDot(pos6.rgb, neg6.rgb, innerDirCam);
                 half effectiveInnerIntensity = max((half)0.0, _InnerLightIntensity + customInnerBoost);
-                half3 innerBounce = _InnerLightColor.rgb * (inner6Way * tempScatter * effectiveInnerIntensity * fireFade);
+                half3 innerBounce = _InnerLightColor.rgb * (inner6Way * effectiveTempScatter * effectiveInnerIntensity * fireFade * radialAtten);
+
+                // Optional subtle sky moonlight rim along +Y top ridge for crisp dusk/night silhouette readability
+                half emissionLuma = saturate(dot(emission.rgb, half3(0.299, 0.587, 0.114)) * fireFade);
+                half lowEmissionMask = (half)1.0 - smoothstep((half)0.08, (half)0.45, emissionLuma);
+                half topRimChannel = pos6.g * ((half)1.0 - neg6.g * (half)0.65);
+                half3 moonRim = _MoonRimColor.rgb * (topRimChannel * lowEmissionMask * max((half)0.0, _MoonRimIntensity));
 
                 // 6. Combine Volumetric Smoke + Blackbody Fire Emission
                 half3 smokeColor = _SmokeAlbedoTint.rgb * (
                     dirLit * mainLightColor * _MainLightIntensity
                     + ambientLit
                     + innerBounce
-                );
+                ) + moonRim * lerp(half3(1.0, 1.0, 1.0), _SmokeAlbedoTint.rgb, (half)0.35);
 
                 half effectiveEmissionIntensity = max((half)0.0, _EmissionIntensity + customEmissionBoost);
                 half3 fireColor = emission.rgb * _EmissionTint.rgb * (effectiveEmissionIntensity * fireFade);

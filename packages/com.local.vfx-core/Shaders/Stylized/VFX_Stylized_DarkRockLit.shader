@@ -25,6 +25,12 @@ Shader "VFXCore/Stylized Dark Rock Lit"
         _EmberCoolProgress ("Ember Cooling Progress", Range(0.0, 1.0)) = 0.0
         _EmberCoolSpeed ("Ember Rapid Cooldown Exponent", Range(0.5, 6.0)) = 2.2
 
+        [Header(Blast Backlight Rim Glow)]
+        [HDR] _BlastRimColor ("Blast Backlight Rim Color", Color) = (1.0, 0.45, 0.08, 1.0)
+        _BlastRimIntensity ("Blast Backlight Rim Intensity", Range(0.0, 8.0)) = 0.0
+        _BlastRimPower ("Blast Backlight Rim Power", Range(1.0, 6.0)) = 2.4
+        _BlastRimLifeFade ("Blast Rim Fade With Particle Alpha", Range(0.0, 1.0)) = 1.0
+
         [Header(Particle Custom Streams TEXCOORD1)]
         [Toggle(_USE_CUSTOM_STREAMS)] _UseCustomStreams ("Use Custom1 (x:EmberCool y:EmberMult z:CharDarken w:UVOffset)", Float) = 0
 
@@ -86,6 +92,11 @@ Shader "VFXCore/Stylized Dark Rock Lit"
                 half _EmberUndersideWeight;
                 half _EmberCoolProgress;
                 half _EmberCoolSpeed;
+
+                half4 _BlastRimColor;
+                half _BlastRimIntensity;
+                half _BlastRimPower;
+                half _BlastRimLifeFade;
 
                 float _Cull;
             CBUFFER_END
@@ -229,7 +240,14 @@ Shader "VFXCore/Stylized Dark Rock Lit"
                 half emberCooldown = (coolRemaining > (half)1e-4) ? pow(coolRemaining, max(_EmberCoolSpeed, (half)0.25)) : (half)0.0;
                 half3 emberRGB = _EmberGlowColor.rgb * (emberSpatialMask * emberCooldown * _EmberAmount * emberMult);
 
-                half3 finalRGB = diffuseRGB + specRGB + emberRGB;
+                // Fresnel blast backlight rim glow: searing orange-gold edge catch on debris silhouettes in front of fire core
+                half rimBase = (half)1.0 - saturate(dot(shadedNormalWS, viewDirWS));
+                half rim = (rimBase > (half)1e-5) ? pow(rimBase, max(_BlastRimPower, (half)0.25)) : (half)0.0;
+                half blastLifeFactor = saturate(input.color.a) * emberCooldown;
+                half blastFadeMult = lerp((half)1.0, blastLifeFactor, saturate(_BlastRimLifeFade));
+                half3 blastRimRGB = _BlastRimColor.rgb * (rim * _BlastRimIntensity * blastFadeMult);
+
+                half3 finalRGB = diffuseRGB + specRGB + emberRGB + blastRimRGB;
                 finalRGB = MixFog(finalRGB, input.fogFactor);
 
                 return half4(finalRGB, (half)1.0);

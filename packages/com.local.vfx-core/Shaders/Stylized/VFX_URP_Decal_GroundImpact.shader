@@ -19,6 +19,12 @@ Shader "VFXCore/URP Decal Ground Impact"
         _PulseAmplitude ("Crack Heat Pulse Amplitude", Range(0.0, 0.8)) = 0.25
         _CoolDownProgress ("Crack Cooldown To Ash", Range(0.0, 1.0)) = 0.0
 
+        [Header(Charred Scorch And Radial Cooldown)]
+        _RadialCooldownStrength ("Radial Outside-In Cooldown", Range(0.0, 1.5)) = 0.0
+        _ScorchDarkness ("Charred Soot Darkness", Range(0.0, 1.5)) = 0.0
+        _ScorchRadius ("Charred Soot Radius", Range(0.2, 1.5)) = 0.88
+        _ScorchSoftness ("Charred Soot Edge Softness", Range(0.05, 0.8)) = 0.35
+
         [Header(Radial Footprint and Volume Falloff)]
         _RadialRadius ("Radial Footprint Radius", Range(0.1, 1.0)) = 0.92
         _RadialSoftness ("Radial Edge Softness", Range(0.02, 0.8)) = 0.28
@@ -108,6 +114,11 @@ Shader "VFXCore/URP Decal Ground Impact"
                 float _PulseSpeed;
                 half _PulseAmplitude;
                 half _CoolDownProgress;
+
+                half _RadialCooldownStrength;
+                half _ScorchDarkness;
+                half _ScorchRadius;
+                half _ScorchSoftness;
 
                 half _RadialRadius;
                 half _RadialSoftness;
@@ -237,7 +248,7 @@ Shader "VFXCore/URP Decal Ground Impact"
                 float2 mainUV = TRANSFORM_TEX(decalUV, _MainTex);
                 half4 mainSample = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, mainUV);
                 half rawCraterAlpha = lerp(mainSample.a, mainSample.r, saturate(_UseMainRAsAlpha));
-                half craterMask = (rawCraterAlpha > (half)1e-5) ? pow(rawCraterAlpha, _CraterContrast) : (half)0.0;
+                half craterMask = (rawCraterAlpha > (half)1e-5) ? pow(max(rawCraterAlpha, (half)1e-5), _CraterContrast) : (half)0.0;
 
                 // Sample fissure crack mask with pulsing heat & cooldown curve (respects alpha for straight-alpha RGBA crack textures)
                 float2 crackUV = VFXScrollUV(TRANSFORM_TEX(decalUV, _CrackTex), _CrackScroll.xy) + float2(uvShift, 0.0);
@@ -250,7 +261,20 @@ Shader "VFXCore/URP Decal Ground Impact"
                 half scorchPresence = smoothstep((half)0.015, (half)0.20, max(rawCraterAlpha, crackSample));
                 craterMask = saturate(max(craterMask, pitCoreMask * scorchPresence));
 
-                half cooldown = saturate(_CoolDownProgress + coolAdd);
+                // Sample dissolve noise once so both charred soot breakup and final dissolve share the tap
+                float2 dissUV = TRANSFORM_TEX(decalUV, _DissolveTex);
+                half dissolveNoise = SAMPLE_TEXTURE2D(_DissolveTex, sampler_DissolveTex, dissUV).r;
+
+                // Optional radial outside-in cooldown: outer fissure tips cool to charcoal first while inner pit stays glowing
+                float baseCooldown = saturate((float)_CoolDownProgress + (float)coolAdd);
+                float radialCoolStrength = max(0.0, (float)_RadialCooldownStrength);
+                float localCooldown = saturate(
+                    baseCooldown * (1.0 + radialCoolStrength * 0.45)
+                    + (float)radialDist * radialCoolStrength
+                    - radialCoolStrength * 0.22
+                );
+                half cooldown = (half)localCooldown;
+
                 half pulse = (half)(1.0 + sin(_Time.y * _PulseSpeed) * (float)_PulseAmplitude);
                 half crackHeat = saturate((half)1.0 - cooldown) * max(pulse, (half)0.0);
 
@@ -265,17 +289,39 @@ Shader "VFXCore/URP Decal Ground Impact"
 
                 // Keep charred crater strictly dark charcoal rather than washed out by bright texture RGB
                 half3 craterRGB = _CraterTint.rgb * lerp(half3(1.0, 1.0, 1.0), mainSample.rgb, (half)0.25) * input.color.rgb;
+
+                // Optional heavy charred soot halo between cracks (0 when _ScorchDarkness == 0 for 100% backward compatibility)
+                half scorchDark = max((half)0.0, _ScorchDarkness);
+                half scorchAlpha = (half)0.0;
+                if (scorchDark > (half)1e-4)
+                {
+                    float sootAngle = atan2(centeredUV.y, centeredUV.x + 1e-5);
+                    half angularBreakup = (half)(0.5 + 0.28 * sin(sootAngle * 5.0 + (float)radialDist * 6.0) + 0.22 * cos(sootAngle * 11.0 - (float)radialDist * 9.0));
+                    half sootNoise = saturate(lerp(angularBreakup, dissolveNoise, (half)0.65) * (half)0.6 + rawCraterAlpha * (half)0.4);
+                    half scorchSoft = max(_ScorchSoftness, (half)0.02);
+                    half scorchRadial = (half)1.0 - smoothstep(max(_ScorchRadius - scorchSoft, (half)0.0), _ScorchRadius, radialDist);
+                    half scorchCore = (half)1.0 - smoothstep((half)0.08, max(_ScorchRadius * (half)0.62, (half)0.12), radialDist);
+                    half scorchShape = saturate(max(scorchCore, scorchRadial * lerp((half)0.42, (half)1.18, sootNoise)));
+                    half scorchWeight = saturate(scorchShape * scorchDark);
+                    half3 sootCharColor = half3(0.025, 0.020, 0.018) * input.color.rgb;
+                    craterRGB = lerp(craterRGB, sootCharColor, scorchWeight * (half)0.92);
+                    scorchAlpha = saturate(scorchWeight * (half)0.88);
+                }
+
+                // Cooled outer fissures darken into deep charred stone cracks once radial cooldown extinguishes them
+                half cooledCrackChar = crackMask * cooldown * saturate((half)radialCoolStrength);
+                craterRGB = lerp(craterRGB, half3(0.015, 0.012, 0.012) * input.color.rgb, cooledCrackChar * (half)0.85);
+
                 half3 fissureGlow = crackColor * (crackMask * crackHeat * glowMult) * input.color.rgb;
 
                 half3 finalRGB = craterRGB + fissureGlow;
-                half combinedFootprint = saturate(max(craterMask * _CraterTint.a, crackMask * max(crackHeat, (half)0.88)));
+                half craterAlpha = max(craterMask * _CraterTint.a, scorchAlpha);
+                half combinedFootprint = saturate(max(craterAlpha, crackMask * max(crackHeat, (half)0.88)));
                 half finalAlpha = combinedFootprint * radialMask * verticalMask * slopeMask * input.color.a;
 
                 // Natural dissolve & dissipation over time
                 half fadeProgress = saturate(_FadeAmount + fadeAdd);
                 #ifdef _USE_DISSOLVE
-                float2 dissUV = TRANSFORM_TEX(decalUV, _DissolveTex);
-                half dissolveNoise = SAMPLE_TEXTURE2D(_DissolveTex, sampler_DissolveTex, dissUV).r;
                 half edgeMask = (half)0.0;
                 half dissolveAlpha = VFXComputeDissolve(
                     dissolveNoise,
