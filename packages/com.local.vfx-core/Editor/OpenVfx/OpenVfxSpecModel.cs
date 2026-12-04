@@ -748,6 +748,7 @@ namespace Local.VfxCore.Editor.OpenVfx
             var m = new OpenVfxMotionSpec();
             if (obj.TryGetProperty("speed", out var sp)) m.Speed = OpenVfxRange.FromJson(sp, 0f);
             if (obj.TryGetProperty("gravity", out var g)) m.Gravity = g.AsFloat(0f);
+            else if (obj.TryGetProperty("gravityModifier", out var gm)) m.Gravity = gm.AsFloat(0f);
             if (obj.TryGetProperty("angularVelocity", out var av)) m.AngularVelocity = OpenVfxRange.FromJson(av, 0f);
             if (obj.TryGetProperty("drag", out var dr)) m.Drag = dr.AsFloat(0f);
             if (obj.TryGetProperty("startSize", out var ss)) m.StartSize = OpenVfxRange.FromJson(ss, 1f);
@@ -961,20 +962,164 @@ namespace Local.VfxCore.Editor.OpenVfx
         }
     }
 
+    public sealed class OpenVfxImpactFrameHint
+    {
+        public bool Enabled { get; set; }
+        public string Style { get; set; } = "None";
+        public float TriggerDelay { get; set; }
+        public float FlashDuration { get; set; } = 0.07f;
+        public float FlashIntensity { get; set; } = 0.72f;
+        public float ShakeAmplitude { get; set; } = 0.08f;
+        public float ShakeDuration { get; set; } = 0.14f;
+
+        public OpenVfxImpactFrameHint DeepClone()
+        {
+            return new OpenVfxImpactFrameHint
+            {
+                Enabled = Enabled,
+                Style = Style,
+                TriggerDelay = TriggerDelay,
+                FlashDuration = FlashDuration,
+                FlashIntensity = FlashIntensity,
+                ShakeAmplitude = ShakeAmplitude,
+                ShakeDuration = ShakeDuration
+            };
+        }
+
+        public JsonValue ToJson()
+        {
+            var obj = JsonValue.CreateObject();
+            obj["enabled"] = JsonValue.FromBool(Enabled);
+            obj["style"] = JsonValue.FromString(string.IsNullOrEmpty(Style) ? "None" : Style);
+            obj["triggerDelay"] = JsonValue.FromFloat(Math.Max(0f, TriggerDelay));
+            obj["flashDuration"] = JsonValue.FromFloat(Math.Max(0f, FlashDuration));
+            obj["flashIntensity"] = JsonValue.FromFloat(Math.Max(0f, FlashIntensity));
+            obj["shakeAmplitude"] = JsonValue.FromFloat(Math.Max(0f, ShakeAmplitude));
+            obj["shakeDuration"] = JsonValue.FromFloat(Math.Max(0f, ShakeDuration));
+            return obj;
+        }
+
+        public static OpenVfxImpactFrameHint FromJson(JsonValue obj)
+        {
+            if (obj == null || obj.Kind != JsonValueKind.Object) return null;
+            var h = new OpenVfxImpactFrameHint();
+            if (obj.TryGetProperty("enabled", out var en)) h.Enabled = en.AsBool(false);
+            if (obj.TryGetProperty("style", out var st)) h.Style = st.AsString("None");
+            if (obj.TryGetProperty("triggerDelay", out var td)) h.TriggerDelay = td.AsFloat(0f);
+            if (obj.TryGetProperty("flashDuration", out var fd)) h.FlashDuration = fd.AsFloat(0.07f);
+            if (obj.TryGetProperty("flashIntensity", out var fi)) h.FlashIntensity = fi.AsFloat(0.72f);
+            else if (obj.TryGetProperty("intensity", out var inten)) h.FlashIntensity = inten.AsFloat(0.72f);
+            if (obj.TryGetProperty("shakeAmplitude", out var sa)) h.ShakeAmplitude = sa.AsFloat(0.08f);
+            if (obj.TryGetProperty("shakeDuration", out var sd)) h.ShakeDuration = sd.AsFloat(0.14f);
+            return h;
+        }
+    }
+
+    public sealed class OpenVfxLayerRenderOverrideHint
+    {
+        public string RenderMode { get; set; }
+        public string RenderAlignment { get; set; }
+        public float? StretchedLengthScale { get; set; }
+        public float? StretchedVelocityScale { get; set; }
+        public float? StartDelay { get; set; }
+        public float? GravityModifier { get; set; }
+        public float? SortingFudge { get; set; }
+        public float[] Pivot { get; set; }
+        public float[] DecalScale { get; set; }
+        public float[] StartRotation3D { get; set; }
+        public float[] AngularVelocity3D { get; set; }
+        public string RotationAxes { get; set; }
+        public bool? SeparateRotationAxes { get; set; }
+        public float[] ShapeRotation { get; set; }
+
+        public OpenVfxLayerRenderOverrideHint DeepClone()
+        {
+            return new OpenVfxLayerRenderOverrideHint
+            {
+                RenderMode = RenderMode,
+                RenderAlignment = RenderAlignment,
+                StretchedLengthScale = StretchedLengthScale,
+                StretchedVelocityScale = StretchedVelocityScale,
+                StartDelay = StartDelay,
+                GravityModifier = GravityModifier,
+                SortingFudge = SortingFudge,
+                Pivot = Pivot != null ? (float[])Pivot.Clone() : null,
+                DecalScale = DecalScale != null ? (float[])DecalScale.Clone() : null,
+                StartRotation3D = StartRotation3D != null ? (float[])StartRotation3D.Clone() : null,
+                AngularVelocity3D = AngularVelocity3D != null ? (float[])AngularVelocity3D.Clone() : null,
+                RotationAxes = RotationAxes,
+                SeparateRotationAxes = SeparateRotationAxes,
+                ShapeRotation = ShapeRotation != null ? (float[])ShapeRotation.Clone() : null
+            };
+        }
+
+        public JsonValue ToJson()
+        {
+            var obj = JsonValue.CreateObject();
+            if (!string.IsNullOrEmpty(RenderMode)) obj["renderMode"] = JsonValue.FromString(RenderMode);
+            if (!string.IsNullOrEmpty(RenderAlignment)) obj["renderAlignment"] = JsonValue.FromString(RenderAlignment);
+            if (StretchedLengthScale.HasValue) obj["stretchedLengthScale"] = JsonValue.FromFloat(StretchedLengthScale.Value);
+            if (StretchedVelocityScale.HasValue) obj["stretchedVelocityScale"] = JsonValue.FromFloat(StretchedVelocityScale.Value);
+            if (StartDelay.HasValue) obj["startDelay"] = JsonValue.FromFloat(StartDelay.Value);
+            if (GravityModifier.HasValue) obj["gravityModifier"] = JsonValue.FromFloat(GravityModifier.Value);
+            if (SortingFudge.HasValue) obj["sortingFudge"] = JsonValue.FromFloat(SortingFudge.Value);
+            if (Pivot != null && Pivot.Length == 3) obj["pivot"] = OpenVfxJsonHelpers.FloatArrayToJson(Pivot);
+            if (DecalScale != null && DecalScale.Length == 3) obj["decalScale"] = OpenVfxJsonHelpers.FloatArrayToJson(DecalScale);
+            if (StartRotation3D != null && StartRotation3D.Length == 3) obj["startRotation3D"] = OpenVfxJsonHelpers.FloatArrayToJson(StartRotation3D);
+            if (AngularVelocity3D != null && AngularVelocity3D.Length == 3) obj["angularVelocity3D"] = OpenVfxJsonHelpers.FloatArrayToJson(AngularVelocity3D);
+            if (!string.IsNullOrEmpty(RotationAxes)) obj["rotationAxes"] = JsonValue.FromString(RotationAxes);
+            if (SeparateRotationAxes.HasValue) obj["separateRotationAxes"] = JsonValue.FromBool(SeparateRotationAxes.Value);
+            if (ShapeRotation != null && ShapeRotation.Length == 3) obj["shapeRotation"] = OpenVfxJsonHelpers.FloatArrayToJson(ShapeRotation);
+            return obj;
+        }
+
+        public static OpenVfxLayerRenderOverrideHint FromJson(JsonValue obj)
+        {
+            if (obj == null || obj.Kind != JsonValueKind.Object) return null;
+            var o = new OpenVfxLayerRenderOverrideHint();
+            if (obj.TryGetProperty("renderMode", out var rm)) o.RenderMode = rm.AsString(null);
+            if (obj.TryGetProperty("renderAlignment", out var ra)) o.RenderAlignment = ra.AsString(null);
+            else if (obj.TryGetProperty("alignment", out var al)) o.RenderAlignment = al.AsString(null);
+            if (obj.TryGetProperty("stretchedLengthScale", out var sls)) o.StretchedLengthScale = sls.AsFloat(2.0f);
+            else if (obj.TryGetProperty("lengthScale", out var ls)) o.StretchedLengthScale = ls.AsFloat(2.0f);
+            if (obj.TryGetProperty("stretchedVelocityScale", out var svs)) o.StretchedVelocityScale = svs.AsFloat(0.1f);
+            else if (obj.TryGetProperty("velocityScale", out var vs)) o.StretchedVelocityScale = vs.AsFloat(0.1f);
+            if (obj.TryGetProperty("startDelay", out var sd)) o.StartDelay = sd.AsFloat(0f);
+            if (obj.TryGetProperty("gravityModifier", out var gm)) o.GravityModifier = gm.AsFloat(0f);
+            if (obj.TryGetProperty("sortingFudge", out var sf)) o.SortingFudge = sf.AsFloat(0f);
+            if (obj.TryGetProperty("pivot", out var pv)) o.Pivot = OpenVfxJsonHelpers.JsonToFloatArray(pv, 3);
+            if (obj.TryGetProperty("decalScale", out var ds)) o.DecalScale = OpenVfxJsonHelpers.JsonToFloatArray(ds, 3);
+            if (obj.TryGetProperty("startRotation3D", out var sr3)) o.StartRotation3D = OpenVfxJsonHelpers.JsonToFloatArray(sr3, 3);
+            if (obj.TryGetProperty("angularVelocity3D", out var av3)) o.AngularVelocity3D = OpenVfxJsonHelpers.JsonToFloatArray(av3, 3);
+            if (obj.TryGetProperty("rotationAxes", out var rax)) o.RotationAxes = rax.AsString(null);
+            if (obj.TryGetProperty("separateRotationAxes", out var sra) && sra.Kind == JsonValueKind.Bool) o.SeparateRotationAxes = sra.BoolValue;
+            if (obj.TryGetProperty("shapeRotation", out var shr)) o.ShapeRotation = OpenVfxJsonHelpers.JsonToFloatArray(shr, 3);
+            return o;
+        }
+    }
+
     public sealed class OpenVfxUnityHints
     {
         public string RenderPipeline { get; set; } = "URP17";
         public SortedDictionary<string, string> ShaderMapOverride { get; set; } = new SortedDictionary<string, string>(StringComparer.Ordinal);
         public bool? UseVfxGraph { get; set; }
+        public OpenVfxImpactFrameHint ImpactFrame { get; set; }
+        public SortedDictionary<string, OpenVfxLayerRenderOverrideHint> LayerRenderOverrides { get; set; } =
+            new SortedDictionary<string, OpenVfxLayerRenderOverrideHint>(StringComparer.Ordinal);
 
         public OpenVfxUnityHints DeepClone()
         {
             var copy = new OpenVfxUnityHints
             {
                 RenderPipeline = RenderPipeline,
-                UseVfxGraph = UseVfxGraph
+                UseVfxGraph = UseVfxGraph,
+                ImpactFrame = ImpactFrame != null ? ImpactFrame.DeepClone() : null
             };
             foreach (var kv in ShaderMapOverride) copy.ShaderMapOverride[kv.Key] = kv.Value;
+            foreach (var kv in LayerRenderOverrides)
+            {
+                if (kv.Value != null) copy.LayerRenderOverrides[kv.Key] = kv.Value.DeepClone();
+            }
             return copy;
         }
 
@@ -986,6 +1131,16 @@ namespace Local.VfxCore.Editor.OpenVfx
             foreach (var kv in ShaderMapOverride) mapObj[kv.Key] = JsonValue.FromString(kv.Value ?? string.Empty);
             obj["shaderMapOverride"] = mapObj;
             if (UseVfxGraph.HasValue) obj["useVfxGraph"] = JsonValue.FromBool(UseVfxGraph.Value);
+            if (ImpactFrame != null) obj["impactFrame"] = ImpactFrame.ToJson();
+            if (LayerRenderOverrides != null && LayerRenderOverrides.Count > 0)
+            {
+                var ovObj = JsonValue.CreateObject();
+                foreach (var kv in LayerRenderOverrides)
+                {
+                    if (kv.Value != null) ovObj[kv.Key] = kv.Value.ToJson();
+                }
+                if (ovObj.ObjectItems.Count > 0) obj["layerRenderOverrides"] = ovObj;
+            }
             return obj;
         }
 
@@ -1001,6 +1156,18 @@ namespace Local.VfxCore.Editor.OpenVfx
                 {
                     string v = kv.Value.AsString(string.Empty);
                     if (!string.IsNullOrEmpty(v)) h.ShaderMapOverride[kv.Key] = v;
+                }
+            }
+            if (obj.TryGetProperty("impactFrame", out var imp) && imp.Kind == JsonValueKind.Object)
+            {
+                h.ImpactFrame = OpenVfxImpactFrameHint.FromJson(imp);
+            }
+            if (obj.TryGetProperty("layerRenderOverrides", out var lro) && lro.Kind == JsonValueKind.Object)
+            {
+                foreach (var kv in lro.ObjectItems)
+                {
+                    var item = OpenVfxLayerRenderOverrideHint.FromJson(kv.Value);
+                    if (item != null) h.LayerRenderOverrides[kv.Key] = item;
                 }
             }
             return h;

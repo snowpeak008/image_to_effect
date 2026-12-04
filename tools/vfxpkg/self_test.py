@@ -2,7 +2,7 @@
 """OpenVFX v1.0 end-to-end self-test suite.
 
 Tests:
-1. Generates all 6 stylized 3D VFX meshes (.obj + .glb) via mesh_sculptor.py
+1. Generates all registered stylized 3D VFX meshes (.obj + .glb) via mesh_sculptor.py
 2. Deep-validates every .obj and glTF 2.0 .glb (header, JSON/BIN chunks, zero NaN,
    unit normals, valid triangle indices, non-degenerate faces, outward/upward orientation)
 3. Runs bundle_validator.py on:
@@ -94,10 +94,13 @@ def run_self_test(mesh_out_dir: Path, write_summary: bool = True) -> int:
     failures: List[str] = []
     mesh_out_dir = Path(mesh_out_dir).resolve()
 
-    print("=== [1/4] Generating 6 Stylized 3D VFX Meshes (.obj + .glb) ===")
+    expected_mesh_count = len(MESH_BUILDERS)
+    print(f"=== [1/4] Generating {expected_mesh_count} Stylized 3D VFX Meshes (.obj + .glb) ===")
     mesh_summary = generate_all_meshes(mesh_out_dir)
-    if len(mesh_summary) != 6:
-        failures.append(f"Expected 6 meshes, generated {len(mesh_summary)}")
+    if expected_mesh_count < 6 or len(mesh_summary) != expected_mesh_count:
+        failures.append(
+            f"Expected {expected_mesh_count} meshes (>= 6), generated {len(mesh_summary)}"
+        )
 
     manifest_path = mesh_out_dir / "mesh_manifest.json"
     manifest_path.write_text(
@@ -116,7 +119,7 @@ def run_self_test(mesh_out_dir: Path, write_summary: bool = True) -> int:
         encoding="utf-8",
     )
 
-    print("=== [2/4] Deep-Validating All 6 .obj + 6 .glb Assets ===")
+    print(f"=== [2/4] Deep-Validating All {len(mesh_summary)} .obj + {len(mesh_summary)} .glb Assets ===")
     asset_checks: Dict[str, Dict[str, object]] = {}
     for item in mesh_summary:
         name = str(item["name"])
@@ -415,7 +418,9 @@ def run_self_test(mesh_out_dir: Path, write_summary: bool = True) -> int:
 
     print("============================================================")
     if overall_pass:
-        print(f"[SELF-TEST PASS] All 6 stylized 3D meshes (.obj/.glb) and validator tests passed!")
+        print(
+            f"[SELF-TEST PASS] All {len(mesh_summary)} stylized 3D meshes (.obj/.glb) and validator tests passed!"
+        )
         return 0
     print(f"[SELF-TEST FAIL] {len(failures)} failure(s):")
     for f in failures:
@@ -429,7 +434,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         "--out",
         type=Path,
         default=Path("_asset_inbox/vfx-meshes-glb"),
-        help="Output directory for the 6 generated meshes and verification summary",
+        help="Output directory for generated stylized 3D meshes and verification summary",
     )
     parser.add_argument(
         "--no-summary",

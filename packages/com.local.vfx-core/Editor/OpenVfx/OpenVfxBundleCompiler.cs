@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using System.Text;
 using Local.VfxCore.Editor.ParamTool;
 using UnityEditor;
@@ -135,6 +136,7 @@ namespace Local.VfxCore.Editor.OpenVfx
 
             // 3. Build Materials
             var materialsById = new Dictionary<string, Material>(StringComparer.Ordinal);
+            var materialSpecsById = new Dictionary<string, OpenVfxMaterialSpec>(StringComparer.Ordinal);
             var materialContractsById = new Dictionary<string, OpenVfxShaderContractInfo>(StringComparer.Ordinal);
             for (int i = 0; i < effectiveSpec.Materials.Count; i++)
             {
@@ -153,6 +155,7 @@ namespace Local.VfxCore.Editor.OpenVfx
                 if (mat != null && !string.IsNullOrEmpty(matSpec.Id))
                 {
                     materialsById[matSpec.Id] = mat;
+                    materialSpecsById[matSpec.Id] = matSpec;
                     materialContractsById[matSpec.Id] = contractInfo;
                 }
             }
@@ -168,6 +171,9 @@ namespace Local.VfxCore.Editor.OpenVfx
 
             try
             {
+                // Attach & configure VfxImpactFrameDriver when engineHints.unity.impactFrame is enabled
+                ConfigureImpactFrameDriver(root, effectiveSpec.EngineHints?.Unity?.ImpactFrame, result);
+
                 for (int i = 0; i < effectiveSpec.Layers.Count; i++)
                 {
                     OpenVfxLayerSpec layer = effectiveSpec.Layers[i];
@@ -177,6 +183,7 @@ namespace Local.VfxCore.Editor.OpenVfx
                         effectiveSpec,
                         meshesById,
                         materialsById,
+                        materialSpecsById,
                         materialContractsById,
                         meshDir,
                         options.DeterministicRandomSeed,
@@ -371,7 +378,18 @@ namespace Local.VfxCore.Editor.OpenVfx
             }
             else
             {
-                mat.shader = shader;
+                // Reset to shader defaults cleanly so stale properties/keywords never leak across recompiles
+                var fresh = new Material(shader);
+                try
+                {
+                    mat.shader = shader;
+                    mat.CopyPropertiesFromMaterial(fresh);
+                    mat.shaderKeywords = Array.Empty<string>();
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(fresh);
+                }
             }
 
             // 1. Render states: Blend & Cull
@@ -425,6 +443,18 @@ namespace Local.VfxCore.Editor.OpenVfx
                             mat.EnableKeyword(slot.Keyword);
                         }
                     }
+                    else
+                    {
+                        // Disable optional feature toggle if texture slot was not provided (unless explicitly turned on later via params)
+                        if (!string.IsNullOrEmpty(slot.ToggleProperty) && mat.HasProperty(slot.ToggleProperty))
+                        {
+                            mat.SetFloat(slot.ToggleProperty, 0f);
+                        }
+                        if (!string.IsNullOrEmpty(slot.Keyword))
+                        {
+                            mat.DisableKeyword(slot.Keyword);
+                        }
+                    }
                 }
             }
 
@@ -441,6 +471,22 @@ namespace Local.VfxCore.Editor.OpenVfx
             foreach (var kv in matSpec.Params)
             {
                 if (kv.Key.EndsWith("TilingOffset", StringComparison.Ordinal)) continue;
+
+                if (string.Equals(kv.Key, "zWrite", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (mat.HasProperty("_ZWrite"))
+                    {
+                        float zw = kv.Value.Kind == JsonValueKind.Bool ? (kv.Value.BoolValue ? 1f : 0f) : kv.Value.AsFloat(0f);
+                        mat.SetFloat("_ZWrite", zw);
+                    }
+                    continue;
+                }
+
+                if (string.Equals(kv.Key, "renderQueue", StringComparison.OrdinalIgnoreCase))
+                {
+                    mat.renderQueue = kv.Value.AsInt(mat.renderQueue);
+                    continue;
+                }
 
                 if (bindingMap.TryGetValue(kv.Key, out OpenVfxParamBinding binding))
                 {
@@ -490,6 +536,7 @@ namespace Local.VfxCore.Editor.OpenVfx
             OpenVfxSpec spec,
             Dictionary<string, Mesh> meshesById,
             Dictionary<string, Material> materialsById,
+            Dictionary<string, OpenVfxMaterialSpec> materialSpecsById,
             Dictionary<string, OpenVfxShaderContractInfo> materialContractsById,
             string meshAssetDir,
             uint seed,
@@ -508,7 +555,14 @@ namespace Local.VfxCore.Editor.OpenVfx
 
             Mesh resolvedMesh = !string.IsNullOrEmpty(layer.MeshId) && meshesById.TryGetValue(layer.MeshId, out Mesh m) ? m : null;
             Material resolvedMat = !string.IsNullOrEmpty(layer.MaterialId) && materialsById.TryGetValue(layer.MaterialId, out Material mat) ? mat : null;
+            OpenVfxMaterialSpec resolvedMatSpec = !string.IsNullOrEmpty(layer.MaterialId) && materialSpecsById.TryGetValue(layer.MaterialId, out var ms) ? ms : null;
             OpenVfxShaderContractInfo contractInfo = !string.IsNullOrEmpty(layer.MaterialId) && materialContractsById.TryGetValue(layer.MaterialId, out var ci) ? ci : null;
+
+            OpenVfxLayerRenderOverrideHint layerOverride = null;
+            if (spec.EngineHints?.Unity?.LayerRenderOverrides != null && !string.IsNullOrEmpty(layer.Id))
+            {
+                spec.EngineHints.Unity.LayerRenderOverrides.TryGetValue(layer.Id, out layerOverride);
+            }
 
             string role = (layer.Role ?? "mesh_emitter").ToLowerInvariant();
             switch (role)
@@ -518,11 +572,25 @@ namespace Local.VfxCore.Editor.OpenVfx
                     break;
 
                 case "static_mesh":
-                    ConfigureStaticMesh(go, resolvedMesh, resolvedMat, isDecal: false, decalSpec: null, meshAssetDir, ref cachedUnitCube);
+                {
+                    bool hasDynamicBehavior = resolvedMesh != null && (
+                        (layer.Curves != null && layer.Curves.Count > 0) ||
+                        (layer.Timing != null && (layer.Timing.Delay > 0.0001f || (layer.Timing.Lifetime != null && layer.Timing.Lifetime.Max > 0.001f))) ||
+                        (layerOverride != null && layerOverride.StartDelay.HasValue && layerOverride.StartDelay.Value > 0.0001f));
+
+                    if (hasDynamicBehavior)
+                    {
+                        ConfigureParticleLayer(go, layer, spec, resolvedMesh, resolvedMat, contractInfo, layerOverride, role, seed, isStaticMeshAnimated: true, result);
+                    }
+                    else
+                    {
+                        ConfigureStaticMesh(go, layer, spec, resolvedMesh, resolvedMat, resolvedMatSpec, layerOverride, isDecal: false, decalSpec: null, meshAssetDir, ref cachedUnitCube, result);
+                    }
                     break;
+                }
 
                 case "decal_projector":
-                    ConfigureStaticMesh(go, resolvedMesh, resolvedMat, isDecal: true, decalSpec: layer.Decal, meshAssetDir, ref cachedUnitCube);
+                    ConfigureStaticMesh(go, layer, spec, resolvedMesh, resolvedMat, resolvedMatSpec, layerOverride, isDecal: true, decalSpec: layer.Decal, meshAssetDir, ref cachedUnitCube, result);
                     break;
 
                 case "mesh_emitter":
@@ -532,9 +600,99 @@ namespace Local.VfxCore.Editor.OpenVfx
                 case "gpu_swarm":
                 case "sprite_2d":
                 default:
-                    ConfigureParticleLayer(go, layer, spec, resolvedMesh, resolvedMat, contractInfo, role, seed, result);
+                    ConfigureParticleLayer(go, layer, spec, resolvedMesh, resolvedMat, contractInfo, layerOverride, role, seed, isStaticMeshAnimated: false, result);
                     break;
             }
+        }
+
+        private static void ConfigureImpactFrameDriver(
+            GameObject root,
+            OpenVfxImpactFrameHint impactHint,
+            OpenVfxCompileResult result)
+        {
+            if (root == null || impactHint == null || !impactHint.Enabled)
+            {
+                return;
+            }
+
+            string styleStr = (impactHint.Style ?? "None").Trim();
+            if (string.IsNullOrEmpty(styleStr) || string.Equals(styleStr, "None", StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            Type driverType = FindRuntimeType("Local.VfxCore.Runtime.Impact.VfxImpactFrameDriver");
+            if (driverType == null)
+            {
+                result.Warnings.Add("Could not locate runtime type Local.VfxCore.Runtime.Impact.VfxImpactFrameDriver; skipped impactFrame mount.");
+                return;
+            }
+
+            Type styleEnumType = FindRuntimeType("Local.VfxCore.Runtime.Impact.VfxImpactStyle");
+            if (styleEnumType == null)
+            {
+                result.Warnings.Add("Could not locate runtime enum Local.VfxCore.Runtime.Impact.VfxImpactStyle; skipped impactFrame mount.");
+                return;
+            }
+
+            object parsedStyle;
+            try
+            {
+                parsedStyle = Enum.Parse(styleEnumType, styleStr, ignoreCase: true);
+            }
+            catch
+            {
+                result.Warnings.Add($"Unknown VfxImpactStyle '{styleStr}'; defaulting to InvertedMonoFlash.");
+                parsedStyle = Enum.ToObject(styleEnumType, 0);
+            }
+
+            Component driver = root.AddComponent(driverType);
+            MethodInfo configure = driverType.GetMethod(
+                "Configure",
+                BindingFlags.Instance | BindingFlags.Public,
+                null,
+                new[] { typeof(float), typeof(float), styleEnumType, typeof(float), typeof(float), typeof(float) },
+                null);
+
+            if (configure != null)
+            {
+                configure.Invoke(driver, new object[]
+                {
+                    Mathf.Max(0f, impactHint.TriggerDelay),
+                    Mathf.Clamp(impactHint.FlashDuration, 0.016f, 0.25f),
+                    parsedStyle,
+                    Mathf.Clamp01(impactHint.FlashIntensity),
+                    Mathf.Max(0f, impactHint.ShakeAmplitude),
+                    Mathf.Max(0f, impactHint.ShakeDuration)
+                });
+            }
+
+            Type overlayEnumType = FindRuntimeType("Local.VfxCore.Runtime.Impact.VfxImpactOverlayMode");
+            PropertyInfo overlayProp = driverType.GetProperty("OverlayMode", BindingFlags.Instance | BindingFlags.Public);
+            if (overlayEnumType != null && overlayProp != null && overlayProp.CanWrite)
+            {
+                overlayProp.SetValue(driver, Enum.ToObject(overlayEnumType, 0)); // CameraSpaceQuad
+            }
+
+            PropertyInfo allowProp = driverType.GetProperty("AllowScreenEffects", BindingFlags.Instance | BindingFlags.Public);
+            if (allowProp != null && allowProp.CanWrite)
+            {
+                allowProp.SetValue(driver, true);
+            }
+        }
+
+        private static Type FindRuntimeType(string fullTypeName)
+        {
+            Type direct = Type.GetType(fullTypeName + ", Local.VfxCore.Runtime", throwOnError: false);
+            if (direct != null) return direct;
+
+            var assemblies = AppDomain.CurrentDomain.GetAssemblies();
+            for (int i = 0; i < assemblies.Length; i++)
+            {
+                Type found = assemblies[i].GetType(fullTypeName, throwOnError: false);
+                if (found != null) return found;
+            }
+            return null;
         }
 
         private static void ConfigurePointLight(GameObject go, OpenVfxLightSpec lightSpec)
@@ -562,12 +720,17 @@ namespace Local.VfxCore.Editor.OpenVfx
 
         private static void ConfigureStaticMesh(
             GameObject go,
+            OpenVfxLayerSpec layer,
+            OpenVfxSpec spec,
             Mesh mesh,
             Material mat,
+            OpenVfxMaterialSpec matSpec,
+            OpenVfxLayerRenderOverrideHint layerOverride,
             bool isDecal,
             OpenVfxDecalSpec decalSpec,
             string meshAssetDir,
-            ref Mesh cachedUnitCube)
+            ref Mesh cachedUnitCube,
+            OpenVfxCompileResult result)
         {
             if (isDecal && mesh == null)
             {
@@ -589,15 +752,15 @@ namespace Local.VfxCore.Editor.OpenVfx
                 mesh = cachedUnitCube;
             }
 
-            if (isDecal && decalSpec != null && decalSpec.Size != null && decalSpec.Size.Length == 3)
+            if (isDecal)
             {
-                Vector3 currentScale = go.transform.localScale;
-                bool isUnitScale = Math.Abs(currentScale.x - 1f) < 1e-4f &&
-                                   Math.Abs(currentScale.y - 1f) < 1e-4f &&
-                                   Math.Abs(currentScale.z - 1f) < 1e-4f;
-                if (isUnitScale)
+                float[] targetScale = (layerOverride != null && layerOverride.DecalScale != null && layerOverride.DecalScale.Length == 3)
+                    ? layerOverride.DecalScale
+                    : (decalSpec != null && decalSpec.Size != null && decalSpec.Size.Length == 3 ? decalSpec.Size : null);
+
+                if (targetScale != null)
                 {
-                    go.transform.localScale = new Vector3(decalSpec.Size[0], decalSpec.Size[1], decalSpec.Size[2]);
+                    go.transform.localScale = new Vector3(targetScale[0], targetScale[1], targetScale[2]);
                 }
             }
 
@@ -608,6 +771,38 @@ namespace Local.VfxCore.Editor.OpenVfx
             mr.sharedMaterial = mat;
             mr.shadowCastingMode = ShadowCastingMode.Off;
             mr.receiveShadows = false;
+
+            if (isDecal)
+            {
+                Type decalDriverType = FindRuntimeType("Local.VfxCore.Runtime.VfxGroundDecalDriver");
+                if (decalDriverType != null)
+                {
+                    Component drv = go.AddComponent(decalDriverType);
+                    float lifetime = layer.Timing != null && layer.Timing.Lifetime != null && layer.Timing.Lifetime.Max > 0.1f
+                        ? layer.Timing.Lifetime.Max
+                        : (spec.Timing != null && spec.Timing.Duration > 0.1f ? spec.Timing.Duration : 2.4f);
+                    float delay = layerOverride != null && layerOverride.StartDelay.HasValue
+                        ? Math.Max(0f, layerOverride.StartDelay.Value)
+                        : (layer.Timing != null ? Math.Max(0f, layer.Timing.Delay) : 0f);
+                    float peakEmissive = matSpec != null && matSpec.EmissionIntensity.HasValue
+                        ? Math.Max(0f, matSpec.EmissionIntensity.Value)
+                        : 3.4f;
+                    float cooledEmissive = Mathf.Clamp(peakEmissive * 0.16f, 0.25f, peakEmissive);
+                    float fadeDur = decalSpec != null && decalSpec.FadeDuration.HasValue ? decalSpec.FadeDuration.Value : -1f;
+
+                    MethodInfo cfg = decalDriverType.GetMethod(
+                        "Configure",
+                        BindingFlags.Instance | BindingFlags.Public,
+                        null,
+                        new[] { typeof(float), typeof(float), typeof(float), typeof(float), typeof(float) },
+                        null);
+                    cfg?.Invoke(drv, new object[] { lifetime, peakEmissive, cooledEmissive, delay, fadeDur });
+                }
+                else
+                {
+                    result.Warnings.Add($"Could not locate Local.VfxCore.Runtime.VfxGroundDecalDriver for decal layer '{layer.Id}'.");
+                }
+            }
         }
 
         private static void ConfigureParticleLayer(
@@ -617,8 +812,10 @@ namespace Local.VfxCore.Editor.OpenVfx
             Mesh resolvedMesh,
             Material resolvedMat,
             OpenVfxShaderContractInfo contractInfo,
+            OpenVfxLayerRenderOverrideHint layerOverride,
             string role,
             uint seed,
+            bool isStaticMeshAnimated,
             OpenVfxCompileResult result)
         {
             ParticleSystem ps = go.AddComponent<ParticleSystem>();
@@ -627,38 +824,122 @@ namespace Local.VfxCore.Editor.OpenVfx
             ps.useAutoRandomSeed = false;
             ps.randomSeed = seed;
 
+            // Resolve effective render mode first so rotation & alignment rules match Mesh vs Billboard accurately
+            string overrideMode = layerOverride != null && !string.IsNullOrWhiteSpace(layerOverride.RenderMode)
+                ? layerOverride.RenderMode.Trim().ToLowerInvariant()
+                : null;
+
+            bool useMeshMode;
+            ParticleSystemRenderMode resolvedRenderMode;
+            if (!string.IsNullOrEmpty(overrideMode))
+            {
+                switch (overrideMode)
+                {
+                    case "mesh":
+                        useMeshMode = resolvedMesh != null;
+                        resolvedRenderMode = useMeshMode ? ParticleSystemRenderMode.Mesh : ParticleSystemRenderMode.Billboard;
+                        break;
+                    case "stretched_billboard":
+                    case "stretch":
+                    case "stretched":
+                        useMeshMode = false;
+                        resolvedRenderMode = ParticleSystemRenderMode.Stretch;
+                        break;
+                    case "horizontal_billboard":
+                    case "horizontal":
+                        useMeshMode = false;
+                        resolvedRenderMode = ParticleSystemRenderMode.HorizontalBillboard;
+                        break;
+                    case "vertical_billboard":
+                    case "vertical":
+                        useMeshMode = false;
+                        resolvedRenderMode = ParticleSystemRenderMode.VerticalBillboard;
+                        break;
+                    case "none":
+                        useMeshMode = false;
+                        resolvedRenderMode = ParticleSystemRenderMode.None;
+                        break;
+                    case "billboard":
+                    default:
+                        useMeshMode = false;
+                        resolvedRenderMode = ParticleSystemRenderMode.Billboard;
+                        break;
+                }
+            }
+            else
+            {
+                useMeshMode = (role == "mesh_emitter" || role == "distortion_shell" || role == "static_mesh" || resolvedMesh != null) && resolvedMesh != null;
+                resolvedRenderMode = useMeshMode ? ParticleSystemRenderMode.Mesh : ParticleSystemRenderMode.Billboard;
+            }
+
             // Main module
             var main = ps.main;
             float specDuration = spec.Timing != null && spec.Timing.Duration > 0.05f ? spec.Timing.Duration : 2.0f;
-            main.duration = layer.Timing != null && layer.Timing.Duration.HasValue && layer.Timing.Duration.Value > 0.01f
+            float layerDuration = layer.Timing != null && layer.Timing.Duration.HasValue && layer.Timing.Duration.Value > 0.01f
                 ? layer.Timing.Duration.Value
                 : specDuration;
+            main.duration = layerDuration;
             main.loop = spec.Timing != null && spec.Timing.Loop;
             main.prewarm = main.loop && spec.Timing != null && spec.Timing.Warmup > 0f;
             main.playOnAwake = true;
-            main.startDelay = new ParticleSystem.MinMaxCurve(layer.Timing != null ? Math.Max(0f, layer.Timing.Delay) : 0f);
-            main.startLifetime = ToMinMaxCurve(layer.Timing != null ? layer.Timing.Lifetime : null, 1.0f);
-            main.startSpeed = ToMinMaxCurve(layer.Motion != null ? layer.Motion.Speed : null, 0f);
-            main.startSize = ToMinMaxCurve(layer.Motion != null ? layer.Motion.StartSize : null, 1.0f);
+            main.scalingMode = ParticleSystemScalingMode.Hierarchy;
 
-            if (layer.Motion != null && layer.Motion.StartRotation != null)
+            float effectiveDelay = layerOverride != null && layerOverride.StartDelay.HasValue
+                ? Math.Max(0f, layerOverride.StartDelay.Value)
+                : (layer.Timing != null ? Math.Max(0f, layer.Timing.Delay) : 0f);
+            main.startDelay = new ParticleSystem.MinMaxCurve(effectiveDelay);
+
+            main.startLifetime = ToMinMaxCurve(layer.Timing != null ? layer.Timing.Lifetime : null, specDuration);
+            main.startSpeed = isStaticMeshAnimated
+                ? new ParticleSystem.MinMaxCurve(0f)
+                : ToMinMaxCurve(layer.Motion != null ? layer.Motion.Speed : null, 0f);
+            main.startSize = isStaticMeshAnimated
+                ? new ParticleSystem.MinMaxCurve(1f)
+                : ToMinMaxCurve(layer.Motion != null ? layer.Motion.StartSize : null, 1.0f);
+
+            // 3D vs 2D Start Rotation (Mesh particles default to Y-axis spin to prevent sideways tipping)
+            if (layerOverride != null && layerOverride.StartRotation3D != null && layerOverride.StartRotation3D.Length == 3)
             {
-                main.startRotation = ToMinMaxCurveRadians(layer.Motion.StartRotation);
+                main.startRotation3D = true;
+                main.startRotationX = new ParticleSystem.MinMaxCurve(layerOverride.StartRotation3D[0] * Mathf.Deg2Rad);
+                main.startRotationY = new ParticleSystem.MinMaxCurve(layerOverride.StartRotation3D[1] * Mathf.Deg2Rad);
+                main.startRotationZ = new ParticleSystem.MinMaxCurve(layerOverride.StartRotation3D[2] * Mathf.Deg2Rad);
+            }
+            else if (layer.Motion != null && layer.Motion.StartRotation != null)
+            {
+                if (useMeshMode)
+                {
+                    main.startRotation3D = true;
+                    main.startRotationX = new ParticleSystem.MinMaxCurve(0f);
+                    main.startRotationY = ToMinMaxCurveRadians(layer.Motion.StartRotation);
+                    main.startRotationZ = new ParticleSystem.MinMaxCurve(0f);
+                }
+                else
+                {
+                    main.startRotation = ToMinMaxCurveRadians(layer.Motion.StartRotation);
+                }
             }
 
-            main.gravityModifier = new ParticleSystem.MinMaxCurve(layer.Motion != null && layer.Motion.Gravity.HasValue ? layer.Motion.Gravity.Value : 0f);
-            main.maxParticles = layer.Emission != null && layer.Emission.MaxParticles.HasValue
-                ? Math.Max(1, layer.Emission.MaxParticles.Value)
-                : 128;
+            float effectiveGravity = layerOverride != null && layerOverride.GravityModifier.HasValue
+                ? layerOverride.GravityModifier.Value
+                : (layer.Motion != null && layer.Motion.Gravity.HasValue ? layer.Motion.Gravity.Value : 0f);
+            main.gravityModifier = new ParticleSystem.MinMaxCurve(effectiveGravity);
 
-            bool useWorldSim = layer.Motion != null &&
+            main.maxParticles = isStaticMeshAnimated
+                ? 2
+                : (layer.Emission != null && layer.Emission.MaxParticles.HasValue
+                    ? Math.Max(1, layer.Emission.MaxParticles.Value)
+                    : 128);
+
+            bool useWorldSim = !isStaticMeshAnimated &&
+                               layer.Motion != null &&
                                string.Equals(layer.Motion.SimulationSpace, "world", StringComparison.OrdinalIgnoreCase);
             main.simulationSpace = useWorldSim ? ParticleSystemSimulationSpace.World : ParticleSystemSimulationSpace.Local;
 
             // Emission module
             var emission = ps.emission;
             emission.enabled = true;
-            if (layer.Emission != null)
+            if (!isStaticMeshAnimated && layer.Emission != null)
             {
                 emission.rateOverTime = new ParticleSystem.MinMaxCurve(layer.Emission.RateOverTime ?? 0f);
                 if (layer.Emission.RateOverDistance.HasValue)
@@ -697,39 +978,110 @@ namespace Local.VfxCore.Editor.OpenVfx
                 emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 1) });
             }
 
-            // Shape module
+            // Shape module (align Unity's +Z Cone/Hemisphere/Circle shapes to Y-up unless overridden)
             var shape = ps.shape;
-            if (layer.Motion != null && !string.IsNullOrEmpty(layer.Motion.Shape) &&
+            if (!isStaticMeshAnimated && layer.Motion != null && !string.IsNullOrEmpty(layer.Motion.Shape) &&
                 !string.Equals(layer.Motion.Shape, "point", StringComparison.OrdinalIgnoreCase))
             {
                 shape.enabled = true;
-                shape.shapeType = ParseShapeType(layer.Motion.Shape);
+                ParticleSystemShapeType shapeType = ParseShapeType(layer.Motion.Shape);
+                shape.shapeType = shapeType;
                 if (layer.Motion.ShapeRadius.HasValue) shape.radius = Math.Max(0.001f, layer.Motion.ShapeRadius.Value);
                 if (layer.Motion.ShapeAngle.HasValue) shape.angle = Mathf.Clamp(layer.Motion.ShapeAngle.Value, 0f, 180f);
+
+                if (layerOverride != null && layerOverride.ShapeRotation != null && layerOverride.ShapeRotation.Length == 3)
+                {
+                    shape.rotation = new Vector3(layerOverride.ShapeRotation[0], layerOverride.ShapeRotation[1], layerOverride.ShapeRotation[2]);
+                }
+                else if (shapeType == ParticleSystemShapeType.Cone ||
+                         shapeType == ParticleSystemShapeType.Hemisphere ||
+                         shapeType == ParticleSystemShapeType.Circle)
+                {
+                    shape.rotation = new Vector3(-90f, 0f, 0f);
+                }
             }
             else
             {
                 shape.enabled = false;
             }
 
-            // Rotation Over Lifetime
-            if (layer.Motion != null && layer.Motion.AngularVelocity != null)
+            // Rotation Over Lifetime (separateAxes=true on 3D Mesh particles to prevent sideways tipping)
+            if (layerOverride != null && layerOverride.AngularVelocity3D != null && layerOverride.AngularVelocity3D.Length == 3)
             {
                 var rot = ps.rotationOverLifetime;
                 rot.enabled = true;
-                rot.z = ToMinMaxCurveRadians(layer.Motion.AngularVelocity);
+                rot.separateAxes = true;
+                rot.x = new ParticleSystem.MinMaxCurve(layerOverride.AngularVelocity3D[0] * Mathf.Deg2Rad);
+                rot.y = new ParticleSystem.MinMaxCurve(layerOverride.AngularVelocity3D[1] * Mathf.Deg2Rad);
+                rot.z = new ParticleSystem.MinMaxCurve(layerOverride.AngularVelocity3D[2] * Mathf.Deg2Rad);
+            }
+            else if (layer.Motion != null && layer.Motion.AngularVelocity != null)
+            {
+                var rot = ps.rotationOverLifetime;
+                rot.enabled = true;
+                string rotAxes = layerOverride != null && !string.IsNullOrWhiteSpace(layerOverride.RotationAxes)
+                    ? layerOverride.RotationAxes.Trim().ToLowerInvariant()
+                    : (useMeshMode ? "y" : "z");
+
+                bool wantSeparate = (layerOverride != null && layerOverride.SeparateRotationAxes.HasValue)
+                    ? layerOverride.SeparateRotationAxes.Value
+                    : (useMeshMode || rotAxes != "z");
+
+                if (wantSeparate)
+                {
+                    rot.separateAxes = true;
+                    ParticleSystem.MinMaxCurve angCurve = ToMinMaxCurveRadians(layer.Motion.AngularVelocity);
+                    ParticleSystem.MinMaxCurve zeroCurve = new ParticleSystem.MinMaxCurve(0f);
+                    switch (rotAxes)
+                    {
+                        case "xyz":
+                            rot.x = angCurve;
+                            rot.y = angCurve;
+                            rot.z = angCurve;
+                            break;
+                        case "x":
+                            rot.x = angCurve;
+                            rot.y = zeroCurve;
+                            rot.z = zeroCurve;
+                            break;
+                        case "z":
+                            rot.x = zeroCurve;
+                            rot.y = zeroCurve;
+                            rot.z = angCurve;
+                            break;
+                        case "none":
+                            rot.enabled = false;
+                            break;
+                        case "y":
+                        default:
+                            rot.x = zeroCurve;
+                            rot.y = angCurve;
+                            rot.z = zeroCurve;
+                            break;
+                    }
+                }
+                else
+                {
+                    rot.separateAxes = false;
+                    rot.z = ToMinMaxCurveRadians(layer.Motion.AngularVelocity);
+                }
             }
 
-            // Drag (Limit Velocity Over Lifetime)
-            if (layer.Motion != null && layer.Motion.Drag.HasValue && layer.Motion.Drag.Value > 0f)
+            // Drag (Limit Velocity Over Lifetime — deterministic linear brake drag)
+            if (!isStaticMeshAnimated && layer.Motion != null && layer.Motion.Drag.HasValue && layer.Motion.Drag.Value > 0f)
             {
                 var lim = ps.limitVelocityOverLifetime;
                 lim.enabled = true;
+                lim.separateAxes = false;
+                lim.limit = 0f;
+                lim.dampen = 0f;
                 lim.drag = new ParticleSystem.MinMaxCurve(layer.Motion.Drag.Value);
+                lim.multiplyDragByParticleSize = false;
+                lim.multiplyDragByParticleVelocity = false;
             }
 
             // Noise module
-            if (layer.Motion != null && layer.Motion.NoiseStrength.HasValue && layer.Motion.NoiseStrength.Value > 0f)
+            if (!isStaticMeshAnimated && layer.Motion != null && layer.Motion.NoiseStrength.HasValue && layer.Motion.NoiseStrength.Value > 0f)
             {
                 var noise = ps.noise;
                 noise.enabled = true;
@@ -791,22 +1143,47 @@ namespace Local.VfxCore.Editor.OpenVfx
             // Unity 6 iron rule #1: disable GPU Instancing on Shuriken mesh/custom-stream particles
             psr.enableGPUInstancing = false;
 
-            bool useMeshMode = (role == "mesh_emitter" || resolvedMesh != null) && resolvedMesh != null;
-            if (useMeshMode)
+            string effectiveAlignStr = layerOverride != null && !string.IsNullOrWhiteSpace(layerOverride.RenderAlignment)
+                ? layerOverride.RenderAlignment
+                : (layer.Motion != null ? layer.Motion.Alignment : null);
+
+            psr.renderMode = resolvedRenderMode;
+            if (resolvedRenderMode == ParticleSystemRenderMode.Mesh && resolvedMesh != null)
             {
-                psr.renderMode = ParticleSystemRenderMode.Mesh;
                 psr.mesh = resolvedMesh;
                 // Unity 6 iron rule #2: default Local alignment for 3D meshes
-                psr.alignment = ParseAlignment(layer.Motion != null ? layer.Motion.Alignment : null, ParticleSystemRenderSpace.Local);
+                psr.alignment = ParseAlignment(effectiveAlignStr, ParticleSystemRenderSpace.Local);
+            }
+            else if (resolvedRenderMode == ParticleSystemRenderMode.Stretch)
+            {
+                psr.lengthScale = layerOverride != null && layerOverride.StretchedLengthScale.HasValue
+                    ? layerOverride.StretchedLengthScale.Value
+                    : 2.0f;
+                psr.velocityScale = layerOverride != null && layerOverride.StretchedVelocityScale.HasValue
+                    ? layerOverride.StretchedVelocityScale.Value
+                    : 0.1f;
+                psr.alignment = ParseAlignment(effectiveAlignStr, ParticleSystemRenderSpace.Velocity);
+            }
+            else if (resolvedRenderMode == ParticleSystemRenderMode.HorizontalBillboard)
+            {
+                psr.alignment = ParseAlignment(effectiveAlignStr, ParticleSystemRenderSpace.World);
             }
             else
             {
-                psr.renderMode = ParticleSystemRenderMode.Billboard;
-                psr.alignment = ParseAlignment(layer.Motion != null ? layer.Motion.Alignment : null, ParticleSystemRenderSpace.View);
+                psr.alignment = ParseAlignment(effectiveAlignStr, ParticleSystemRenderSpace.View);
                 if (role == "mesh_emitter" && resolvedMesh == null)
                 {
                     result.Warnings.Add($"Layer '{layer.Id}' has role='mesh_emitter' without a resolved Mesh; fell back to Billboard.");
                 }
+            }
+
+            if (layerOverride != null && layerOverride.SortingFudge.HasValue)
+            {
+                psr.sortingFudge = layerOverride.SortingFudge.Value;
+            }
+            if (layerOverride != null && layerOverride.Pivot != null && layerOverride.Pivot.Length == 3)
+            {
+                psr.pivot = new Vector3(layerOverride.Pivot[0], layerOverride.Pivot[1], layerOverride.Pivot[2]);
             }
 
             // Unity 6 iron rule #3: align Custom1XYZW to TEXCOORD1.xyzw by explicitly including UV2 before Custom1XYZW
@@ -904,15 +1281,34 @@ namespace Local.VfxCore.Editor.OpenVfx
                     queue = 2000;
                     break;
                 case "alpha_clip":
-                    src = BlendMode.One;
-                    dst = BlendMode.Zero;
-                    zWrite = 1f;
-                    queue = 2450;
-                    mat.EnableKeyword("_ALPHATEST_ON");
+                    if (mat.HasProperty("_AlphaClip"))
+                    {
+                        src = BlendMode.One;
+                        dst = BlendMode.Zero;
+                        zWrite = 1f;
+                        queue = 2450;
+                        mat.SetFloat("_AlphaClip", 1f);
+                        mat.EnableKeyword("_ALPHACLIP_ON");
+                        mat.EnableKeyword("_ALPHATEST_ON");
+                    }
+                    else
+                    {
+                        // Shader has no alpha-clip pass; use depth-writing alpha blend so dissolve alpha still fades cleanly
+                        src = BlendMode.SrcAlpha;
+                        dst = BlendMode.OneMinusSrcAlpha;
+                        zWrite = 1f;
+                        queue = 3004;
+                    }
                     break;
                 default:
                     src = BlendMode.SrcAlpha;
                     dst = BlendMode.OneMinusSrcAlpha;
+                    if (string.Equals(info.ContractId, OpenVfxSchemaConstants.ContractCelMeshExplosion, StringComparison.OrdinalIgnoreCase) &&
+                        cull == "back")
+                    {
+                        zWrite = 1f;
+                        queue = 3006;
+                    }
                     break;
             }
 
@@ -1119,6 +1515,7 @@ namespace Local.VfxCore.Editor.OpenVfx
                 case "world": return ParticleSystemRenderSpace.World;
                 case "local": return ParticleSystemRenderSpace.Local;
                 case "velocity": return ParticleSystemRenderSpace.Velocity;
+                case "facing": return ParticleSystemRenderSpace.Facing;
                 default: return fallback;
             }
         }

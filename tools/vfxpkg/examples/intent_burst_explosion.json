@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "openvfx.intent.v1",
+  "intentId": "intent_burst_explosion",
+  "displayName": "Heavy Radial Burst Explosion",
+  "dimension": "3d",
+  "archetype": "burst_explosion",
+  "gameplay": {
+    "radius": 3.0,
+    "height": 2.8,
+    "duration": 1.6,
+    "peakTime": 0.10,
+    "looping": false
+  },
+  "beats": {
+    "anticipation": {
+      "duration": 0.06,
+      "scale": 0.45
+    },
+    "impact": {
+      "time": 0.10,
+      "intensity": 0.92,
+      "allowImpactFrame": true
+    },
+    "sustain": {
+      "duration": 0.38
+    },
+    "decay": {
+      "duration": 1.12,
+      "lingerGroundMark": true
+    }
+  },
+  "thematic": {
+    "element": "fire",
+    "aggression": 0.88
+  },
+  "targetEnvironment": "both",
+  "metadata": {
+    "author": "OpenVFX Style Director",
+    "description": "Style-neutral Layer 1 design intent for a 3.0m radial combat burst explosion. Compiles into structurally distinct style-native bundles across anime_cel, ink_wash, cyber_glitch, and dark_fantasy.",
+    "tags": [
+      "burst_explosion",
+      "combat",
+      "aoe",
+      "layer1_intent"
+    ]
+  }
+}

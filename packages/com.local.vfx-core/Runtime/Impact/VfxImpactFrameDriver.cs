@@ -1023,10 +1023,10 @@ namespace Local.VfxCore.Runtime.Impact
 
                     float outerA = Mathf.SmoothStep(0.30f, 1.12f, rLeft);
                     float outerB = Mathf.SmoothStep(0.30f, 1.12f, rRight);
-                    float coreFlash = Mathf.Exp(-r * r * 5.0f);
+                    float coreFlash = Mathf.Exp(-r * r * 24.0f);
 
-                    float weightA = Mathf.Clamp01(outerA * (0.35f + raysA * 0.95f));
-                    float weightB = Mathf.Clamp01(outerB * (0.35f + raysB * 0.95f));
+                    float weightA = Mathf.Clamp01(outerA * raysA * 1.15f);
+                    float weightB = Mathf.Clamp01(outerB * raysB * 1.15f);
 
                     Color col = tintA * weightA + tintB * weightB + new Color(0.95f, 0.98f, 1.0f, 1.0f) * (coreFlash * 0.95f);
                     col.r = Mathf.Clamp01(col.r * scanline);

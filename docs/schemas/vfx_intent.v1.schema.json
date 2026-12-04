@@ -1,0 +1,253 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openvfx.local/schemas/vfx_intent.v1.schema.json",
+  "title": "OpenVFX Layer 1 Semantic Design Intent Specification v1.0",
+  "description": "Engine-agnostic, style-neutral Layer 1 VFX design intent (vfx_intent.v1.json). Describes gameplay bounds, timing beats, thematic element, and readability targets without locking any art-style-specific meshes, shaders, or textures. Compiled into style-native Layer 2 .vfxbundle packages by tools/vfxpkg/style_director.py.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "intentId",
+    "displayName",
+    "dimension",
+    "archetype",
+    "gameplay",
+    "beats",
+    "thematic",
+    "targetEnvironment"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-zA-Z][a-zA-Z0-9_\\-]{0,63}$"
+    },
+    "rgbaColor": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0.0
+      },
+      "minItems": 4,
+      "maxItems": 4,
+      "description": "Normalized RGBA color [r, g, b, a] (RGB may exceed 1.0 for HDR accents)."
+    },
+    "gameplaySpec": {
+      "type": "object",
+      "required": [
+        "radius",
+        "height",
+        "duration",
+        "peakTime",
+        "looping"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "radius": {
+          "type": "number",
+          "exclusiveMinimum": 0.0,
+          "maximum": 200.0,
+          "description": "Gameplay effect horizontal radius in meters."
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0.0,
+          "maximum": 200.0,
+          "description": "Gameplay effect vertical reach in meters."
+        },
+        "duration": {
+          "type": "number",
+          "exclusiveMinimum": 0.0,
+          "maximum": 120.0,
+          "description": "Total active duration of the effect in seconds."
+        },
+        "peakTime": {
+          "type": "number",
+          "minimum": 0.0,
+          "description": "Primary visual climax timestamp in seconds (must be <= duration)."
+        },
+        "looping": {
+          "type": "boolean",
+          "description": "Whether the effect loops continuously (true for aura_field, false for one-shot bursts/slashes)."
+        }
+      }
+    },
+    "beatsSpec": {
+      "type": "object",
+      "required": [
+        "anticipation",
+        "impact",
+        "sustain",
+        "decay"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "anticipation": {
+          "type": "object",
+          "required": [
+            "duration",
+            "scale"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "duration": {
+              "type": "number",
+              "minimum": 0.0,
+              "description": "Wind-up / pinch / telegraph phase duration in seconds."
+            },
+            "scale": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 3.0,
+              "description": "Relative spatial scale of anticipation telegraph (0.0 disables visual telegraph)."
+            }
+          }
+        },
+        "impact": {
+          "type": "object",
+          "required": [
+            "time",
+            "intensity",
+            "allowImpactFrame"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "time": {
+              "type": "number",
+              "minimum": 0.0,
+              "description": "Timestamp in seconds when peak impact / hit-stop occurs."
+            },
+            "intensity": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "description": "Normalized punch/energy strength [0..1] driving scale overshoot, flash, and camera shake."
+            },
+            "allowImpactFrame": {
+              "type": "boolean",
+              "description": "Whether the Style Design Director is allowed to emit a 1-2 frame stylized impact flash."
+            }
+          }
+        },
+        "sustain": {
+          "type": "object",
+          "required": [
+            "duration"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "duration": {
+              "type": "number",
+              "minimum": 0.0,
+              "description": "Active body hold / expansion duration after impact in seconds."
+            }
+          }
+        },
+        "decay": {
+          "type": "object",
+          "required": [
+            "duration",
+            "lingerGroundMark"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "duration": {
+              "type": "number",
+              "minimum": 0.0,
+              "description": "Dissipation / cooling / wash-out phase duration in seconds."
+            },
+            "lingerGroundMark": {
+              "type": "boolean",
+              "description": "Whether the effect should leave a persistent ground mark (crater decal, ink pool, scorch) when supported by the target style."
+            }
+          }
+        }
+      }
+    },
+    "paletteOverrideSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional designer color nudge without locking meshes or shaders.",
+      "properties": {
+        "primary": { "$ref": "#/$defs/rgbaColor" },
+        "secondary": { "$ref": "#/$defs/rgbaColor" },
+        "accent": { "$ref": "#/$defs/rgbaColor" },
+        "darkOutline": { "$ref": "#/$defs/rgbaColor" }
+      }
+    },
+    "thematicSpec": {
+      "type": "object",
+      "required": [
+        "element",
+        "aggression"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "element": {
+          "type": "string",
+          "enum": [
+            "fire",
+            "ice",
+            "lightning",
+            "ink",
+            "cyber",
+            "arcane",
+            "earth"
+          ],
+          "description": "Semantic elemental affinity guiding LUT selection and material energy tone."
+        },
+        "aggression": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "description": "Visual violence & sharpness index [0.0 = calm/controlled, 1.0 = ferocious/explosive]."
+        },
+        "paletteOverride": { "$ref": "#/$defs/paletteOverrideSpec" }
+      }
+    }
+  },
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "openvfx.intent.v1"
+    },
+    "intentId": { "$ref": "#/$defs/identifier" },
+    "displayName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "dimension": {
+      "type": "string",
+      "enum": ["3d", "2d"]
+    },
+    "archetype": {
+      "type": "string",
+      "enum": [
+        "burst_explosion",
+        "melee_slash",
+        "aura_field",
+        "projectile",
+        "ground_impact"
+      ]
+    },
+    "gameplay": { "$ref": "#/$defs/gameplaySpec" },
+    "beats": { "$ref": "#/$defs/beatsSpec" },
+    "thematic": { "$ref": "#/$defs/thematicSpec" },
+    "targetEnvironment": {
+      "type": "string",
+      "enum": ["both", "daylight", "darkroom"]
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "author": { "type": "string" },
+        "description": { "type": "string" },
+        "tags": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  }
+}

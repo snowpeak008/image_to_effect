@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "openvfx.intent.v1",
+  "intentId": "intent_melee_slash",
+  "displayName": "Wide Cleaving Melee Slash",
+  "dimension": "3d",
+  "archetype": "melee_slash",
+  "gameplay": {
+    "radius": 2.6,
+    "height": 1.4,
+    "duration": 0.85,
+    "peakTime": 0.09,
+    "looping": false
+  },
+  "beats": {
+    "anticipation": {
+      "duration": 0.04,
+      "scale": 0.30
+    },
+    "impact": {
+      "time": 0.09,
+      "intensity": 0.86,
+      "allowImpactFrame": true
+    },
+    "sustain": {
+      "duration": 0.22
+    },
+    "decay": {
+      "duration": 0.54,
+      "lingerGroundMark": true
+    }
+  },
+  "thematic": {
+    "element": "arcane",
+    "aggression": 0.84
+  },
+  "targetEnvironment": "both",
+  "metadata": {
+    "author": "OpenVFX Style Director",
+    "description": "Style-neutral Layer 1 design intent for a 2.6m wide cleaving melee slash. Demonstrates archetype extensibility across anime_cel, ink_wash, cyber_glitch, and dark_fantasy.",
+    "tags": [
+      "melee_slash",
+      "combat",
+      "weapon_arc",
+      "layer1_intent"
+    ]
+  }
+}
