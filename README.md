@@ -1,15 +1,100 @@
-# Image to Smart — Unity 6 无序列帧多风格 VFX 与跨引擎 OpenVFX 工作流 (v3)
+# Image to Smart — Unity 6 无序列帧多风格 VFX 与跨引擎 OpenVFX 工作流 (v4)
 
-面向 **Unity 6 (`6000.3.24f1`) + URP 17** 的 **无序列帧（Flipbook-Free）多风格实时特效与跨引擎 OpenVFX 内容设计管线**：以 **Layer 1 语义设计意图（`vfx_intent.v1.json`）→ 风格设计导演（Style Design Director）→ Layer 2 跨引擎 `.vfxbundle`（14 种异形 3D Mesh + 单张无缝/主视觉贴图 + 语义化 Shader Contract）→ Unity 6 纯声明式编译** 为核心，真正做到 **风格化从零结构重设计（而非浅层换色换皮）**、零序列帧依赖、明暗双环境可读、跨项目 UPM 本地复用、资产与代码严格分离。
+面向 **Unity 6 (`6000.3.24f1`) + URP 17** 的 **无序列帧（Flipbook-Free）多风格实时特效与跨引擎 OpenVFX 内容设计管线**：以 **v4「先设计、再内容」美术—工程—提示词三端同步体系** 为纲，用 **Style Contract Cards（唯一真源）+ Visual Veto First（视觉一票否决制 QA）+ 12 套 URP 17 专职 Shader（4 核心 + 8 风格化）** 驱动同风格多表达方向（`expressionMode`）的真实商业级特效，真正做到零序列帧依赖、明暗双环境可读、跨项目 UPM 本地复用、资产与代码严格分离。
 
-> **当前里程碑（v3 内容设计层「1 爆炸 → 4 真风格重设计」签放完成）**：
-> - **Page 4（13~16，v3 真 4 风格内容重设计）**：同一份 `intent_burst_explosion.json` 经 `style_director.py` 重构拓扑（Mesh Jaccard = `0.000`）并由 `OpenVfxBundleCompiler` 100% 纯声明式编译出 `AnimeCel`（`9.1`）/ `InkWash`（`8.6`）/ `CyberGlitch`（`9.1`）/ `DarkFantasy`（`9.3`），通过独立二轮视觉终审（**设计均分 `9.23/10`、综合均分 `9.03/10` PASS**，反换皮剪影与展厅呈现 `9.2/10`），落地 **10 枚 20fps 高清对比 GIF** 与 **去色纯剪影反换皮验收图**；
+> **当前里程碑（v4「先设计、再内容」+ 4 套专职 Shader + 6 方向爆炸视觉品鉴盘全票签放）**：
+> - **v4「6 方向爆炸视觉品鉴盘」（4 风格 × 6 表达方向）**：彻底废除 v3 伪工程指标 `Mesh Jaccard = 0.000` 与塑料弯片/水晶塔/空心碗等错误载体，新增 **4 个专职 URP 17 Shader**（全包累计 **8 Stylized + 4 Core = 12 个 URP 17 Shader**），经独立二轮 Visual-Veto 终审全票签放（**6/6 均 0 否决项且单项 `>= 8.5`，均分 `8.7/10` PASS**：`1A=8.9 / 1B=8.5 / 2A=8.8 / 2B=8.5 / 3 Cyber EMP=8.6 / 4 Dark Fantasy=8.9`），EditMode 单元测试 **`25/25` 全绿**，落地 **14 枚 20fps 高清动图**（含白昼/暗室 `3×2` 同步品鉴盘）与 **2 张高清总览验收图**；
+> - **Page 4（13~16，v3 历史探索：两层跨引擎重设计）**：验证了 Layer 1 意图（`vfx_intent.v1.json`）→ Style Design Director → Layer 2 `.vfxbundle` → Unity 6 纯声明式编译链路（独立二轮评分设计 `9.23` / 综合 `9.03`，10 枚对比 GIF），并在 v4 中针对水墨/赛博/暗黑三套风格完成美术根因纠偏与专职 Shader 重建；
 > - **Page 3（9~12，v2 现代多风格与次时代）**：4 套现代多风格特效 + 同配方 OpenVFX 3 风格 live 换皮通过独立二轮商业签放（**主体 4 套均分 `8.48/10`，综合 5 项均分 `8.54/10`**），落地 **3 档亮暗环境画廊**、`VfxImpactFrameDriver`、`VfxGroundDecalDriver`、OpenVFX v1 规范/校验器/Unity 6 双向编译器及 **12 枚 v2 20fps 高清 GIF**；
-> - **Page 1 & Page 2（1~8，v1 经典无序列帧核心）**：全 8 套经典无序列帧商业级 VFX（+ `FX_U6_Fireball_IceMod` LUT 换色与冰晶脉冲尖刺变体）通过独立视觉 QA 签放（二轮均分 **`8.56/10`**，`8.2~8.9/10`）、EditMode 单元测试 `14/14` 全绿、**13 枚 20fps 动态 GIF** 落地。
+> - **Page 1 & Page 2（1~8，v1 经典无序列帧核心）**：全 8 套经典无序列帧商业级 VFX（+ `FX_U6_Fireball_IceMod` LUT 换色与冰晶脉冲尖刺变体）通过独立视觉 QA 签放（二轮均分 **`8.56/10`**，`8.2~8.9/10`）、**13 枚 20fps 动态 GIF** 落地。
 
 ---
 
-## 一、v3 内容设计层：两层跨引擎风格化架构（真正重设计，告别浅层换皮）
+## 一、v4「先设计、再内容」三端同步体系与 6 方向爆炸视觉品鉴盘
+
+### 1. 核心理念升级：废除伪指标，确立「三端同步 + Style Contract Cards + Visual Veto First」
+
+v3 阶段验证了日式赛璐璐（`VFX_Stylized_CelExplosion.shader`）的正确路线，但在水墨、赛博与暗黑三套风格上暴露出 **“美术设计—工程实现—审图提示词”三端割裂** 与 **伪工程指标绑架美术** 的根因问题。v4 通过 [`docs/VFX_STYLE_DESIGN_GRAMMAR.md`](docs/VFX_STYLE_DESIGN_GRAMMAR.md)（v4.0）与 [`docs/VFX_PROMPT_CONTRACT_V4.md`](docs/VFX_PROMPT_CONTRACT_V4.md) 彻底重构内容生产规范：
+
+- **永久废除 v3 伪工程指标与错误载体**：
+  - 废除机械门禁 `Mesh Jaccard = 0.000`（不再为凑“零共用网格”硬造反物理模型，允许按真实物理/美术需求合理选用 Billboard、光滑折射半球、哑光碎石等基础载体）；
+  - 废除水墨塑料弯片（`vfx_ink_splash_fan` + `InkSlash` 冒充爆炸主体）、赛博浮空八面体水晶塔/竖柱/绿砖（`vfx_cyber_octa_cage` / `laser_beam` / `voxel_shard`）、暗黑空心锯齿碗（`vfx_fantasy_blast_crown`）与护盾发光“红橡皮泥”碎岩，以及全屏灰白放射壁纸式廉价顿帧。
+- **建立 Style Contract Cards（唯一真源）与缺失能力强制阻塞**：
+  - 每一种 `(targetStyle, expressionMode)` 由固定的 4 栏 **Style Contract Card**（真实对标拆解 / 美术与节奏 / 专职 Shader·载体·贴图白名单 / 视觉否决红线）唯一锁定；
+  - 缺专职 Shader 即触发 `BLOCKED` 立项补 Shader，**严禁拿旧 Shader 硬凑**；
+  - 正式支持 **同一美术风格下探索多种爆炸表达方向（`expressionMode`）**（如日式赛璐璐双路线 `1A volumetric_cel` vs `1B kinetic_comic`、国风水墨双路线 `2A wet_diffusion` vs `2B calligraphy_splash`）。
+- **Visual Veto First（视觉一票否决制 QA）**：
+  - 严禁将 `Mesh Jaccard`、图层数、粒子数等工程指标计入视觉得分；
+  - 审图强制两阶段：**Step 1 盲检视觉一票否决红线**（命中任意 1 条即锁定 `0/10` 分 `VETO REJECT`），**Step 2 仅在严格 0 否决项后** 才按真实对标贴合度、双光照可读性、节奏演化与构图洁净度细评签放。
+
+```text
+Layer 1: 语义设计意图 (vfx_intent.v1.json) + (targetStyle, expressionMode)
+          │
+          ▼  Style Contract Card（docs/VFX_STYLE_DESIGN_GRAMMAR.md v4.0 — 唯一真源）
+             ├─ 真实对标拆解  ├─ 美术与节奏  ├─ 专职 Shader/载体/贴图白名单  └─ Visual Veto 红线
+             └─ 缺失专职渲染能力 → 强制 BLOCKED 先立项补专职 URP 17 Shader，严禁旧 Shader 硬凑
+          │
+          ▼  Unity 6 URP 17 专职 Shader 底座（12 个 URP 17 Shader：8 Stylized + 4 Core）
+             └─ 同步构建「6 方向爆炸视觉品鉴盘」（Daylight & Darkroom 双光照 3×2 实拍）
+          │
+          ▼  Visual Veto First 独立审图门禁（docs/VFX_PROMPT_CONTRACT_V4.md）
+             └─ Step 1 零否决项红线盲检 → Step 2 四维细评（6/6 全员 >= 8.5，均分 8.7/10 PASS）
+```
+
+---
+
+### 2. 新增 4 个专职 URP 17 Shader（全包总计 8 Stylized + 4 Core = 12 个 URP 17 Shader）
+
+本次 v4 在 [`packages/com.local.vfx-core/Shaders/Stylized/`](packages/com.local.vfx-core/Shaders/Stylized/README.md) 下新增 **4 个专职风格化 URP 17 Shader**，与原有 4 个风格化 Shader（`CelExplosion` / `InkSlash` / `CyberPolar` / `URP_Decal_GroundImpact`）及 4 个核心 Shader（`Uber_FlowDissolve` / `Ribbon_Trail` / `Mesh_FresnelShield` / `Distortion_HeatHaze`）共同构成 **12 个 SRP Batcher 兼容、明暗双通的零序列帧 URP 17 Shader 体系**：
+
+| v4 新增专职 Shader | Inspector 菜单路径 | 核心渲染数学与双光照特性 |
+| :--- | :--- | :--- |
+| [`VFX_Stylized_InkDiffusion.shader`](packages/com.local.vfx-core/Shaders/Stylized/VFX_Stylized_InkDiffusion.shader) | `VFXCore/Stylized Ink Diffusion` | **国风水墨爆炸专职**：流场宣纸渗化 UV 扭曲 + 湿边聚墨（Wet-Edge Darkening）+ 焦/浓/重/淡/清五色墨阶 + 宣纸纤维肌理 + 柔和暗室冷白雾白轮廓（无生硬铁丝边）+ 克制朱砂/淡金核内蕴；贴地默认关软粒子防深度吃边 |
+| [`VFX_Stylized_CyberEMP.shader`](packages/com.local.vfx-core/Shaders/Stylized/VFX_Stylized_CyberEMP.shader) | `VFXCore/Stylized Cyber EMP` | **硬核赛博 EMP 专职**：透明空间折射（`_USE_SCREEN_REFRACT` 采样场景缓冲，告别实心塑料球）+ 3 通道边缘 RGB 色散 + `16fps` 方波抽帧水平故障切片 + 高压电弧与六边形力场波峰 + 深海电蓝暗衬护航白昼锐利度 |
+| [`VFX_Stylized_VolumetricCombustion.shader`](packages/com.local.vfx-core/Shaders/Stylized/VFX_Stylized_VolumetricCombustion.shader) | `VFXCore/Stylized Volumetric Combustion` | **暗黑写实黑体燃烧专职**：外层立体受光翻滚炭黑浓烟（支持 `_USE_BILLBOARD_SPHERE_NORMAL` Quad 自动映射 3D 伪球法线 + 暗室影棚兜底光）包裹内腔白热→熔岩橙→血红黑体辐射冷却火核，无卡通描边 |
+| [`VFX_Stylized_DarkRockLit.shader`](packages/com.local.vfx-core/Shaders/Stylized/VFX_Stylized_DarkRockLit.shader) | `VFXCore/Stylized Dark Rock Lit` | **暗黑哑光玄武岩碎石专职**：粗糙哑光玄武岩受光 + 屏幕空间微面浮雕与底缝余烬快速冷却；采用 `Queue=Transparent-40`（`2960`）+ `ZWrite On` 晚于 `2950` 地面裂地贴花绘制，100% 规避落地玄武岩顶面地裂贴花投影穿帮 |
+
+---
+
+### 3. v4「6 方向爆炸视觉品鉴盘」直接验货导览（14 枚 20fps GIF + 2 张高清总览图）
+
+#### 6 方向独立二轮 Visual-Veto 终审签放成绩（全员 0 否决，均分 **`8.7/10`**，EditMode **`25/25`** 全绿）
+
+| 槽位 | 风格 × 表达方向 (`expressionMode`) | 对应 Prefab（`Batch5_V4TastingMenu/`） | 专职 Shader 底座与核心视觉 | 二轮终审得分 | 裁决 |
+| :-: | :--- | :--- | :--- | :-: | :-: |
+| **1A** | `Anime Cel` · `volumetric_cel` | `V4_01_AnimeCel_Volumetric` | `CelExplosion` — 3 阶硬切体积火云簇 + 粗黑描边 + 大弧形硬切破洞（无全屏壁纸） | **`8.9`** | **PASS** |
+| **1B** | `Anime Cel` · `kinetic_comic` | `V4_02_AnimeCel_KineticComic` | `CelExplosion`（压扁硬切漫画烟片）+ `Uber Flow` — 黑套框星芒尖刺、电金黄闪电与平面漫画冲击环 | **`8.5`** | **PASS** |
+| **2A** | `Ink Wash` · `wet_diffusion` | `V4_03_InkWash_WetDiffusion` | `InkDiffusion` — 宣纸湿边聚墨扩散 + 五色墨阶 + 贴地水墨晕圈 + 暗室柔和冷白雾与克制朱砂 | **`8.8`** | **PASS** |
+| **2B** | `Ink Wash` · `calligraphy_splash` | `V4_04_InkWash_CalligraphySplash` | `InkDiffusion` — 豪迈狂草枯笔飞白大撇 + 重力飞墨滴 + 疏密留白张力 | **`8.5`** | **PASS** |
+| **3** | `Cyber EMP` · `emp_shockwave` | `V4_05_Cyber_EMPShockwave` | `CyberEMP` — 双层透明空间折射球波 + 六边形科技阵 + 青/品红短切故障条 + `0.95s` 干脆数字断电（零重力） | **`8.6`** | **PASS** |
+| **4** | `Dark Fantasy` · `blackbody_combustion` | `V4_06_DarkFantasy_Combustion` | `VolumetricCombustion` + `DarkRockLit` + `URP_Decal_GroundImpact` + `HeatHaze` — 外黑滚烟裹内炽热黑体火核 + 哑光玄武岩崩落（0 贴花穿帮）+ 熔岩裂地缓冷 | **`8.9`** | **PASS** |
+| **总评** | **4 风格 × 6 方向整盘** | **12/12 Manifest 0 错误 / `0.00%` 粉红** | **EditMode 自动化测试 `25/25` 全绿** | **均分 `8.7/10`** | **全票签放** |
+
+#### 高清总览验收图（`vfx-lab-u6/Reports/v4_tasting_menu/`）
+
+- **`v4_6dir_tasting_daylight.png`**（`2510×3278`）：白昼真实光照下 6 方向 × 8 关键帧（48 帧）高清同盘验收总览图；
+- **`v4_6dir_tasting_dark.png`**（`2510×3278`）：暗室展示棚下 6 方向 × 8 关键帧（48 帧）高清同盘验收总览图。
+
+#### 全部 14 枚 20fps 高清动态 GIF（`vfx-lab-u6/Reports/showcase_gifs_v4/` + `gif_manifest_v4.json`）
+
+全部 14 枚 GIF 采用统一锁定相机、精确同步 `1.60s`（32 帧 @ `20fps`）时间轴与 `tools/gifgen` **256 色 Oklab 感知调色板**（`stage=primary`）编码，零坏帧、零文字截断：
+
+| 文件名 | 类型 / 规格 | 对应方向与说明 |
+| :--- | :---: | :--- |
+| **`TASTING_v4_6directions_daylight_3x2.gif`** | **★ 旗舰 3×2（1164×831 @ 20fps）** | **白昼真实光照下「6 方向爆炸视觉品鉴盘」同帧同步对比**（上排 `1A / 1B / 2A`，下排 `2B / 3 / 4`） |
+| **`TASTING_v4_6directions_dark_3x2.gif`** | **★ 旗舰 3×2（1164×831 @ 20fps）** | **暗室展示棚下「6 方向爆炸视觉品鉴盘」同帧同步对比**，完整呈现折射球波、暗室冷白墨雾与黑体余烬层次 |
+| `v4_01_anime_volumetric_daylight.gif` / `v4_01_anime_volumetric_dark.gif` | 单套 512×512 @ 20fps | **1A** `V4_01_AnimeCel_Volumetric` — 日漫 3D 体积卡通火云簇（白昼 / 暗室） |
+| `v4_02_anime_kinetic_daylight.gif` / `v4_02_anime_kinetic_dark.gif` | 单套 512×512 @ 20fps | **1B** `V4_02_AnimeCel_KineticComic` — 日漫动感平面星芒闪电与硬切烟片（白昼 / 暗室） |
+| `v4_03_ink_diffusion_daylight.gif` / `v4_03_ink_diffusion_dark.gif` | 单套 512×512 @ 20fps | **2A** `V4_03_InkWash_WetDiffusion` — 国风宣纸湿边聚墨与五色墨阶晕染（白昼 / 暗室） |
+| `v4_04_ink_calligraphy_daylight.gif` / `v4_04_ink_calligraphy_dark.gif` | 单套 512×512 @ 20fps | **2B** `V4_04_InkWash_CalligraphySplash` — 国风狂草枯笔飞白大撇与飞墨滴（白昼 / 暗室） |
+| `v4_05_cyber_emp_daylight.gif` / `v4_05_cyber_emp_dark.gif` | 单套 512×512 @ 20fps | **3** `V4_05_Cyber_EMPShockwave` — 硬核赛博 EMP 空间折射球波与 RGB 故障切片（白昼 / 暗室） |
+| `v4_06_dark_fantasy_daylight.gif` / `v4_06_dark_fantasy_dark.gif` | 单套 512×512 @ 20fps | **4** `V4_06_DarkFantasy_Combustion` — 暗黑外黑浓烟裹内黑体火核与玄武岩裂地（白昼 / 暗室） |
+
+---
+
+## 二、v3 内容设计层（历史里程碑）：两层跨引擎风格化架构
+
+> **v4 演进说明**：本节完整保留 v3 确立的 **Layer 1 语义意图 → Style Design Director → Layer 2 `.vfxbundle` → Unity 6 纯声明式编译** 跨引擎工程基础设施；其中 v3 曾使用的 `Mesh Jaccard = 0.000` 门禁及水墨弯片/赛博水晶塔/暗黑皇冠碗已于 **v4.0 正式废除**，由上文第一节的 **Style Contract Cards + 4 套专职 URP 17 Shader + Visual Veto First** 全面接管。
 
 ### 1. 核心理念升级：Layer 1 语义意图 → Style Design Director → Layer 2 配方包 → Unity 6 纯声明式编译
 
@@ -100,7 +185,7 @@ python -B tools/vfxpkg/self_test.py
 
 ---
 
-## 二、v2 现代多风格 & 跨引擎 OpenVFX 工作流
+## 三、v2 现代多风格 & 跨引擎 OpenVFX 工作流
 
 ### 1. 多风格 & 多品类覆盖能力
 
@@ -195,7 +280,7 @@ $env:OPENVFX_PREFAB_NAME    = "FX_OpenVfx_StyleSwap_InkWash"
 
 ---
 
-## 三、4 页 × 16 套交互式画廊快速体验（`VFXShowcaseGallery.unity`）
+## 四、4 页 × 16 套交互式画廊快速体验（`VFXShowcaseGallery.unity`）
 
 1. 使用 **Unity `6000.3.24f1`** 打开本地工程目录 `vfx-lab-u6/`；
 2. 打开 Build Settings 0 号主场景：`vfx-lab-u6/Assets/VFXCore/Gallery/VFXShowcaseGallery.unity`；
@@ -226,7 +311,7 @@ $env:OPENVFX_PREFAB_NAME    = "FX_OpenVfx_StyleSwap_InkWash"
 
 ---
 
-## 四、v1 经典 8 套 20fps 高清动态 GIF 导览（13 枚）
+## 五、v1 经典 8 套 20fps 高清动态 GIF 导览（13 枚）
 
 Batch 1 & Batch 2 动态预览位于本地沙盒目录 `vfx-lab-u6/Reports/showcase_gifs/`（由 `tools/gifgen` **256 色 Oklab 感知调色板抗色带编码**生成，20fps、零坏帧，清单见 `gif_manifest.json`）：
 
@@ -255,7 +340,7 @@ Batch 1 & Batch 2 动态预览位于本地沙盒目录 `vfx-lab-u6/Reports/showc
 
 ---
 
-## 五、跨项目稳定工作流结构与一键命令
+## 六、跨项目稳定工作流结构与一键命令
 
 本仓库仅对纯源码、Shader、工具脚本与工程规范进行版本管理，跨项目可直接复用：
 
@@ -263,11 +348,12 @@ Batch 1 & Batch 2 动态预览位于本地沙盒目录 `vfx-lab-u6/Reports/showc
 
 | 路径 | 定位与核心资产 |
 | :--- | :--- |
-| `packages/com.local.vfx-core/` | **Unity 6 本地 UPM 核心包**：v1 四套通用 URP 17 Shader + v2 四套现代风格化 Shader（`Shaders/Stylized/`）+ `VFXCommon.hlsl` + 8 标准 UNorm8 3D Mesh 生成器 + `VfxParamTool` + **OpenVFX v3 纯声明式编译器与双向桥接**（`Editor/OpenVfx/`，支持 `startDelay`/重力阻力/拉伸水平渲染）+ **3 档亮暗画廊与 Impact/Decal 驱动**（`Runtime/Gallery/`、`Runtime/Impact/VfxImpactFrameDriver.cs`、`Runtime/Impact/VfxGroundDecalDriver.cs`）（详见 [`packages/com.local.vfx-core/README.md`](packages/com.local.vfx-core/README.md)） |
-| `tools/vfxpkg/` | **OpenVFX v3 风格设计导演、校验与异形网格工具集**：`style_director.py`（Layer 1 → 4 风格重设计导演）、`test_style_director.py`（反换皮与 8 包回归单测）、`examples/`（Layer 1 意图样例）、`mesh_sculptor.py`（**14 种** 风格异形 `.obj`/`.glb` 确定性生成）、`bundle_validator.py`（`.vfxbundle` 静态深检）、`self_test.py`（端到端自检）（详见 [`tools/vfxpkg/README.md`](tools/vfxpkg/README.md)） |
+| `packages/com.local.vfx-core/` | **Unity 6 本地 UPM 核心包**：**12 个 URP 17 Shader**（v1 4 套核心 Shader + v2/v4 **8 套现代风格化专职 Shader**，见 [`Shaders/Stylized/README.md`](packages/com.local.vfx-core/Shaders/Stylized/README.md)）+ `VFXCommon.hlsl` + 8 标准 UNorm8 3D Mesh 生成器 + `VfxParamTool` + **OpenVFX 纯声明式编译器与双向桥接**（`Editor/OpenVfx/`）+ **3 档亮暗画廊与 Impact/Decal 驱动**（`Runtime/Gallery/`、`Runtime/Impact/VfxImpactFrameDriver.cs`、`Runtime/Impact/VfxGroundDecalDriver.cs`）（详见 [`packages/com.local.vfx-core/README.md`](packages/com.local.vfx-core/README.md)） |
+| `tools/vfxpkg/` | **OpenVFX 风格设计导演、校验与异形网格工具集**：`style_director.py`（Layer 1 → 风格重设计导演）、`test_style_director.py`（8 包回归单测）、`examples/`（Layer 1 意图样例）、`mesh_sculptor.py`（14 种异形 `.obj`/`.glb` 确定性生成）、`bundle_validator.py`（`.vfxbundle` 静态深检）、`self_test.py`（端到端自检）（详见 [`tools/vfxpkg/README.md`](tools/vfxpkg/README.md)） |
 | `tools/texgen/` | **确定性程序化贴图与 6 元素 LUT 生成器**：纯 Python（`numpy` + `Pillow`），同 `--seed` 字节级复现，输出 512×512 严格周期无缝噪声、四边归零粒子遮罩与 256×4 六元素 LUT（详见 [`tools/texgen/README.md`](tools/texgen/README.md)） |
-| `tools/gifgen/` | **暗底/明底抗色带 256 色 Oklab GIF 与多宫格合成器**：零外部二进制依赖，解决暗底泛绿/色带/闪烁与体积膨胀，支持 `single`、`grid`（2×2 / 4×2 / 3×1）与 `contact-sheet`（详见 [`tools/gifgen/README.md`](tools/gifgen/README.md)） |
-| `docs/VFX_STYLE_DESIGN_GRAMMAR.md` | **OpenVFX v3 风格化内容设计语法规范**（6 大正交设计轴、4 大主流风格内容重设计语法与反模式，配套 Layer 1 Schema [`docs/schemas/vfx_intent.v1.schema.json`](docs/schemas/vfx_intent.v1.schema.json)） |
+| `tools/gifgen/` | **暗底/明底抗色带 256 色 Oklab GIF 与多宫格合成器**：零外部二进制依赖，解决暗底泛绿/色带/闪烁与体积膨胀，支持 `single`、`grid`（2×2 / 3×2 / 4×2 / 3×1）与 `contact-sheet`（详见 [`tools/gifgen/README.md`](tools/gifgen/README.md)） |
+| `docs/VFX_STYLE_DESIGN_GRAMMAR.md` | **OpenVFX v4.0 风格化内容设计语法总规范**（废除伪指标，确立四大风格 × 6 表达方向《Style Contract Cards》唯一真源与专职 Shader 绑定，配套 [`docs/schemas/vfx_intent.v1.schema.json`](docs/schemas/vfx_intent.v1.schema.json)） |
+| `docs/VFX_PROMPT_CONTRACT_V4.md` | **OpenVFX v4.0 工程与 QA 提示词同步协议**（三端同步铁律、专职 Shader 白名单/黑名单、缺失能力强制阻塞协议与 **Visual Veto First** 视觉一票否决审图门禁） |
 | `docs/OPENVFX_SPEC_V1.md` | **OpenVFX 开放跨引擎实时特效规范 v1.0**（配套 Layer 2 Schema [`docs/schemas/vfx_spec.v1.schema.json`](docs/schemas/vfx_spec.v1.schema.json)） |
 | `docs/VFX_PIPELINE_U6.md` | **Unity 6 无序列帧 VFX 管线总规范**（URP 17 渲染基线、Custom Vertex Streams 协议、命名与目录约束、QA 门禁） |
 | `docs/RECIPES_BATCH1.md` | **Batch 1 四套特效蓝图**（Fireball / IceSpikeBurst / ArcSlash / EnergyShield） |
@@ -319,12 +405,12 @@ python tools/gifgen/gif_composer.py grid --inputs "A=<dir1>" "B=<dir2>" "C=<dir3
 
 ---
 
-## 六、本地工作区约定（资产与代码严格分离）
+## 七、本地工作区约定（资产与代码严格分离）
 
 以下本地目录已配置在 `.gitignore` 中，不提交至 git 仓库，确保仓内 **零 EULA 素材、零二进制贴图大包、零平台临时文件**：
 
 | 目录 | 用途 | 版本控制 |
 | :--- | :--- | :--- |
-| `vfx-lab-u6/` | Unity 6 主开发与验证沙盒工程（含 4 页画廊场景、Prefabs 与 `Reports/showcase_gifs/`、`Reports/showcase_gifs_v2/`、`Reports/showcase_gifs_v3/`、`Reports/v3_true_styles/` 预览成品） | 忽略 |
+| `vfx-lab-u6/` | Unity 6 主开发与验证沙盒工程（含 4 页画廊场景、Prefabs 与 `Reports/showcase_gifs_v4/`、`Reports/v4_tasting_menu/`、`Reports/showcase_gifs_v3/`、`Reports/v3_true_styles/`、`Reports/showcase_gifs_v2/`、`Reports/showcase_gifs/` 预览成品） | 忽略 |
 | `_asset_inbox/` | 原始素材收件箱（程序化输出、14 种异形 `.obj`/`.glb` 网格、风格英雄主视觉贴图、CC0 素材包） | 忽略 |
 | `.ffpane/tasks/`、`.ffpane/threads/`、`.workbench/` 等 | 本地协作与运行临时目录 | 忽略 |
