@@ -1,0 +1,512 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openvfx.local/schemas/vfx_spec.v1.schema.json",
+  "title": "OpenVFX Bundle Specification v1.0",
+  "description": "Engine-agnostic declarative specification for cross-engine 3D/2D real-time VFX bundles (.vfxbundle/vfx_spec.v1.json). Primary reference target: Unity 6 (URP 17); forward-compatible with Unreal Engine 5 (Niagara), Godot 4 (GPUParticles3D/2D), and 2D Canvas/Sprite pipelines.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "id",
+    "displayName",
+    "dimension",
+    "category",
+    "styleProfile",
+    "supportedStyles",
+    "timing",
+    "assets",
+    "materials",
+    "layers"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-zA-Z][a-zA-Z0-9_\\-]{0,63}$"
+    },
+    "vec2": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "vec3": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "vec4": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "rangeOrScalar": {
+      "oneOf": [
+        { "type": "number" },
+        {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      ]
+    },
+    "curveKeyframes": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "array",
+        "items": { "type": "number" },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "description": "Normalized time-value keyframes [[t, v], ...] with t in [0.0, 1.0]."
+    },
+    "styleProfileEnum": {
+      "type": "string",
+      "enum": [
+        "anime_cel",
+        "ink_wash",
+        "cyber_glitch",
+        "stylized_pbr"
+      ]
+    },
+    "shaderContractEnum": {
+      "type": "string",
+      "enum": [
+        "flow_dissolve",
+        "fresnel_shield",
+        "ribbon_trail",
+        "heat_haze",
+        "cel_mesh_explosion",
+        "ink_slash",
+        "cyber_polar",
+        "ground_decal",
+        "gpu_vfx_swarm"
+      ]
+    },
+    "blendModeEnum": {
+      "type": "string",
+      "enum": [
+        "alpha",
+        "additive",
+        "soft_additive",
+        "premultiplied",
+        "multiply",
+        "opaque",
+        "alpha_clip"
+      ]
+    },
+    "cullModeEnum": {
+      "type": "string",
+      "enum": ["back", "front", "off"]
+    },
+    "meshAsset": {
+      "type": "object",
+      "required": ["id", "path", "format", "coordSpace"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "path": {
+          "type": "string",
+          "pattern": "^(?!/)(?!.*\\.\\.).+\\.(obj|glb)$"
+        },
+        "format": {
+          "type": "string",
+          "enum": ["obj", "glb"]
+        },
+        "coordSpace": {
+          "type": "string",
+          "enum": ["rhs_y_up", "lhs_y_up", "rhs_z_up"]
+        },
+        "uvConvention": {
+          "type": "string",
+          "enum": ["standard", "polar", "ribbon_u_length", "spherical", "triplanar"]
+        },
+        "hasVertexColorFade": { "type": "boolean" },
+        "notes": { "type": "string" }
+      }
+    },
+    "textureAsset": {
+      "type": "object",
+      "required": ["id", "path", "role", "colorSpace", "wrap"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "path": {
+          "type": "string",
+          "pattern": "^(?!/)(?!.*\\.\\.).+\\.png$"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "main",
+            "noise",
+            "flow",
+            "dissolve",
+            "distort",
+            "mask",
+            "lut",
+            "normal",
+            "decal",
+            "sprite"
+          ]
+        },
+        "colorSpace": {
+          "type": "string",
+          "enum": ["sRGB", "linear"]
+        },
+        "wrap": {
+          "type": "string",
+          "enum": ["repeat", "clamp", "mirror"]
+        },
+        "filter": {
+          "type": "string",
+          "enum": ["bilinear", "point", "trilinear"]
+        },
+        "mipmaps": { "type": "boolean" },
+        "alphaIsTransparency": { "type": "boolean" },
+        "lutRowCount": { "type": "integer", "minimum": 1, "maximum": 16 },
+        "notes": { "type": "string" }
+      }
+    },
+    "materialSpec": {
+      "type": "object",
+      "required": ["id", "shaderContract", "blendMode", "cullMode"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "shaderContract": { "$ref": "#/$defs/shaderContractEnum" },
+        "blendMode": { "$ref": "#/$defs/blendModeEnum" },
+        "cullMode": { "$ref": "#/$defs/cullModeEnum" },
+        "colorTint": { "$ref": "#/$defs/vec4" },
+        "emissionIntensity": { "type": "number", "minimum": 0.0 },
+        "useCustomStreams": { "type": "boolean" },
+        "textures": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/identifier" },
+          "description": "Map of semantic texture slot (e.g. main, dissolve, distort, flow, mask, lut, crack) to assets.textures[].id."
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "oneOf": [
+              { "type": "number" },
+              { "type": "boolean" },
+              { "type": "string" },
+              { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 4 }
+            ]
+          },
+          "description": "Engine-agnostic semantic shader parameters (e.g. celBands, cutoff, outlineWidth, vertexDispAmp, inkSharpness, polarRadialScale, scanlineFreq, crackThreshold)."
+        },
+        "styleOverrides": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "anime_cel": { "type": "object" },
+            "ink_wash": { "type": "object" },
+            "cyber_glitch": { "type": "object" },
+            "stylized_pbr": { "type": "object" }
+          }
+        }
+      }
+    },
+    "transformSpec": {
+      "type": "object",
+      "required": ["position", "rotationEuler", "scale"],
+      "additionalProperties": false,
+      "properties": {
+        "position": { "$ref": "#/$defs/vec3" },
+        "rotationEuler": { "$ref": "#/$defs/vec3" },
+        "scale": { "$ref": "#/$defs/vec3" }
+      }
+    },
+    "layerTimingSpec": {
+      "type": "object",
+      "required": ["delay", "lifetime"],
+      "additionalProperties": false,
+      "properties": {
+        "delay": { "type": "number", "minimum": 0.0 },
+        "lifetime": { "$ref": "#/$defs/rangeOrScalar" },
+        "duration": { "type": "number", "minimum": 0.0 }
+      }
+    },
+    "emissionSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "burstCount": { "type": "integer", "minimum": 0 },
+        "rateOverTime": { "type": "number", "minimum": 0.0 },
+        "rateOverDistance": { "type": "number", "minimum": 0.0 },
+        "maxParticles": { "type": "integer", "minimum": 1 },
+        "bursts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["time", "count"],
+            "additionalProperties": false,
+            "properties": {
+              "time": { "type": "number", "minimum": 0.0 },
+              "count": { "type": "integer", "minimum": 1 },
+              "cycles": { "type": "integer", "minimum": 1 },
+              "interval": { "type": "number", "minimum": 0.0 }
+            }
+          }
+        }
+      }
+    },
+    "motionSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "speed": { "$ref": "#/$defs/rangeOrScalar" },
+        "gravity": { "type": "number" },
+        "angularVelocity": { "$ref": "#/$defs/rangeOrScalar" },
+        "drag": { "type": "number", "minimum": 0.0 },
+        "startSize": { "$ref": "#/$defs/rangeOrScalar" },
+        "startRotation": { "$ref": "#/$defs/rangeOrScalar" },
+        "noiseStrength": { "type": "number", "minimum": 0.0 },
+        "noiseFrequency": { "type": "number", "minimum": 0.0 },
+        "shape": {
+          "type": "string",
+          "enum": ["sphere", "hemisphere", "cone", "box", "circle", "edge", "mesh", "point"]
+        },
+        "shapeRadius": { "type": "number", "minimum": 0.0 },
+        "shapeAngle": { "type": "number", "minimum": 0.0, "maximum": 180.0 },
+        "simulationSpace": { "type": "string", "enum": ["local", "world"] },
+        "alignment": { "type": "string", "enum": ["view", "world", "local", "velocity"] }
+      }
+    },
+    "curvesSpec": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/curveKeyframes" },
+      "properties": {
+        "scaleOverLifetime": { "$ref": "#/$defs/curveKeyframes" },
+        "alphaOverLifetime": { "$ref": "#/$defs/curveKeyframes" },
+        "dissolveOverLifetime": { "$ref": "#/$defs/curveKeyframes" },
+        "speedOverLifetime": { "$ref": "#/$defs/curveKeyframes" },
+        "emissionOverLifetime": { "$ref": "#/$defs/curveKeyframes" },
+        "custom1X": { "$ref": "#/$defs/curveKeyframes" },
+        "custom1Y": { "$ref": "#/$defs/curveKeyframes" },
+        "custom1Z": { "$ref": "#/$defs/curveKeyframes" },
+        "custom1W": { "$ref": "#/$defs/curveKeyframes" }
+      }
+    },
+    "canvas2dSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Forward-reserved 2D pipeline mapping fields (used when dimension == '2D').",
+      "properties": {
+        "renderSpace": { "type": "string", "enum": ["world_2d", "screen_overlay", "camera_space"] },
+        "sortingLayer": { "type": "string" },
+        "sortingOrder": { "type": "integer" },
+        "zPlane": { "type": "number" },
+        "pixelsPerUnit": { "type": "number", "exclusiveMinimum": 0.0 },
+        "anchor": { "$ref": "#/$defs/vec2" },
+        "pivot": { "$ref": "#/$defs/vec2" },
+        "spriteShaderMode": { "type": "string", "enum": ["sprite_lit", "sprite_unlit", "canvas_ui"] }
+      }
+    },
+    "lightSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "color": { "$ref": "#/$defs/vec4" },
+        "intensity": { "type": "number", "minimum": 0.0 },
+        "range": { "type": "number", "exclusiveMinimum": 0.0 },
+        "intensityOverLifetime": { "$ref": "#/$defs/curveKeyframes" }
+      }
+    },
+    "decalSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "size": { "$ref": "#/$defs/vec3" },
+        "fadeDuration": { "type": "number", "minimum": 0.0 },
+        "projectionMode": { "type": "string", "enum": ["depth_volume", "dbuffer", "deferred_decal"] }
+      }
+    },
+    "layerSpec": {
+      "type": "object",
+      "required": ["id", "role", "transform", "timing"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "role": {
+          "type": "string",
+          "enum": [
+            "mesh_emitter",
+            "billboard_emitter",
+            "ribbon_trail",
+            "static_mesh",
+            "decal_projector",
+            "point_light",
+            "gpu_swarm",
+            "distortion_shell",
+            "sprite_2d"
+          ]
+        },
+        "enabled": { "type": "boolean" },
+        "meshId": { "$ref": "#/$defs/identifier" },
+        "materialId": { "$ref": "#/$defs/identifier" },
+        "transform": { "$ref": "#/$defs/transformSpec" },
+        "timing": { "$ref": "#/$defs/layerTimingSpec" },
+        "emission": { "$ref": "#/$defs/emissionSpec" },
+        "motion": { "$ref": "#/$defs/motionSpec" },
+        "curves": { "$ref": "#/$defs/curvesSpec" },
+        "light": { "$ref": "#/$defs/lightSpec" },
+        "decal": { "$ref": "#/$defs/decalSpec" },
+        "canvas2d": { "$ref": "#/$defs/canvas2dSpec" }
+      }
+    }
+  },
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "openvfx.spec/1.0"
+    },
+    "id": { "$ref": "#/$defs/identifier" },
+    "displayName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "dimension": {
+      "type": "string",
+      "enum": ["3D", "2D"]
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "burst",
+        "slash",
+        "projectile",
+        "beam",
+        "shield",
+        "aura",
+        "impact",
+        "decal",
+        "ambient",
+        "ui",
+        "custom"
+      ]
+    },
+    "styleProfile": { "$ref": "#/$defs/styleProfileEnum" },
+    "supportedStyles": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/styleProfileEnum" }
+    },
+    "timing": {
+      "type": "object",
+      "required": ["duration", "loop", "warmup", "peakTime"],
+      "additionalProperties": false,
+      "properties": {
+        "duration": { "type": "number", "exclusiveMinimum": 0.0 },
+        "loop": { "type": "boolean" },
+        "warmup": { "type": "number", "minimum": 0.0 },
+        "peakTime": { "type": "number", "minimum": 0.0 }
+      }
+    },
+    "assets": {
+      "type": "object",
+      "required": ["meshes", "textures"],
+      "additionalProperties": false,
+      "properties": {
+        "meshes": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/meshAsset" }
+        },
+        "textures": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/textureAsset" }
+        }
+      }
+    },
+    "materials": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/materialSpec" }
+    },
+    "layers": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/layerSpec" }
+    },
+    "engineHints": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "unity": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "renderPipeline": { "type": "string" },
+            "shaderMapOverride": {
+              "type": "object",
+              "additionalProperties": { "type": "string" }
+            },
+            "useVfxGraph": { "type": "boolean" }
+          }
+        },
+        "unreal": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "niagaraTemplate": { "type": "string" },
+            "materialDomain": { "type": "string" },
+            "shadingModel": { "type": "string" }
+          }
+        },
+        "godot": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "nodeType": { "type": "string" },
+            "shaderType": { "type": "string" },
+            "canvasItemMode": { "type": "string" }
+          }
+        }
+      }
+    },
+    "pipeline": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional declarative workflow metadata for reproducible asset generation, rendering, and QA.",
+      "properties": {
+        "assetGenerators": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "capture": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "times": { "type": "array", "items": { "type": "number", "minimum": 0.0 } },
+            "cameraPos": { "$ref": "#/$defs/vec3" },
+            "cameraTarget": { "$ref": "#/$defs/vec3" },
+            "lightingModes": {
+              "type": "array",
+              "items": { "type": "string", "enum": ["daylight", "neutral_gray", "dark_studio"] }
+            }
+          }
+        },
+        "qaChecklist": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "author": { "type": "string" },
+        "license": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "notes": { "type": "string" }
+      }
+    }
+  }
+}

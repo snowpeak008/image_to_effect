@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using Local.VfxCore.Runtime.Impact;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Local.VfxCore.Runtime.Gallery
 {
@@ -66,6 +68,18 @@ namespace Local.VfxCore.Runtime.Gallery
         [SerializeField] private Color ringIdleColor = new Color(0.16f, 0.25f, 0.34f, 0.72f);
         [SerializeField] private Color ringFocusColor = new Color(0.32f, 0.82f, 1.0f, 1.0f);
 
+        [Header("Environment Lighting")]
+        [SerializeField] private VfxGalleryEnvironmentMode initialEnvironmentMode = VfxGalleryEnvironmentMode.Darkroom;
+        [SerializeField] private Light environmentDirectionalLight;
+        [SerializeField] private bool controlSceneFog = true;
+        [SerializeField] private bool controlAmbientLighting = true;
+
+        [Header("Impact Frame Settings")]
+        [Tooltip("Enable fullscreen Impact Frame flash & micro-shake when inspecting a single booth in Focus Mode.")]
+        [SerializeField] private bool enableImpactFramesInFocusMode = true;
+        [Tooltip("Allow fullscreen Impact Frame flash in multi-booth Grid Mode (off by default to prevent simultaneous flashes).")]
+        [SerializeField] private bool allowImpactFramesInGridMode = false;
+
         [Header("HUD Settings")]
         [SerializeField] private bool showHud = true;
         [SerializeField] private bool showLutBar = true;
@@ -83,17 +97,38 @@ namespace Local.VfxCore.Runtime.Gallery
             public VfxGalleryEntry boundEntry;
             public GameObject spawnedInstance;
             public VfxLoopDriver loopDriver;
+            public VfxImpactFrameDriver[] impactDrivers;
+        }
+
+        private struct ExternalLightSnapshot
+        {
+            public Light light;
+            public bool originalEnabled;
+            public float originalIntensity;
         }
 
         private readonly List<BoothSlotRuntime> boothSlots = new List<BoothSlotRuntime>();
         private readonly List<Rect> hudBlockingRects = new List<Rect>(16);
         private readonly List<UnityEngine.Object> ownedStageAssets = new List<UnityEngine.Object>();
+        private readonly List<ExternalLightSnapshot> suppressedDirectionalLights = new List<ExternalLightSnapshot>();
 
         private Material floorMaterial;
         private Material backdropMaterial;
         private Material ringIdleMaterial;
         private Material ringFocusMaterial;
         private Mesh pedestalRingMesh;
+        private Texture2D floorGridTexture;
+
+        private VfxGalleryEnvironmentMode currentEnvironmentMode = VfxGalleryEnvironmentMode.Darkroom;
+        private bool environmentStateCaptured;
+        private bool originalFogEnabled;
+        private FogMode originalFogMode;
+        private Color originalFogColor;
+        private float originalFogStartDistance;
+        private float originalFogEndDistance;
+        private AmbientMode originalAmbientMode;
+        private Color originalAmbientLight;
+        private bool ownedEnvironmentLight;
 
         private int currentPageIndex;
         private int focusedSlotIndex = -1;
@@ -146,6 +181,35 @@ namespace Local.VfxCore.Runtime.Gallery
         public bool IsPaused => isPaused;
         public float CurrentTimeScale => currentTimeScale;
         public bool ShowHud => showHud;
+        public VfxGalleryEnvironmentMode CurrentEnvironmentMode => currentEnvironmentMode;
+        public Light EnvironmentDirectionalLight => environmentDirectionalLight;
+
+        public bool EnableImpactFramesInFocusMode
+        {
+            get => enableImpactFramesInFocusMode;
+            set
+            {
+                enableImpactFramesInFocusMode = value;
+                if (Application.isPlaying)
+                {
+                    UpdateStageFocusVisuals();
+                }
+            }
+        }
+
+        public bool AllowImpactFramesInGridMode
+        {
+            get => allowImpactFramesInGridMode;
+            set
+            {
+                allowImpactFramesInGridMode = value;
+                if (Application.isPlaying)
+                {
+                    UpdateStageFocusVisuals();
+                }
+            }
+        }
+
         public bool HideNonFocusedVfxInFocusMode
         {
             get => hideNonFocusedVfxInFocusMode;
@@ -185,7 +249,7 @@ namespace Local.VfxCore.Runtime.Gallery
 
                 cam = camGo.AddComponent<Camera>();
                 cam.clearFlags = CameraClearFlags.SolidColor;
-                cam.backgroundColor = new Color(0.042f, 0.048f, 0.066f, 1.0f);
+                cam.backgroundColor = VfxGalleryEnvironmentPresets.Darkroom.CameraBackgroundColor;
                 cam.fieldOfView = 42f;
                 cam.nearClipPlane = 0.1f;
                 cam.farClipPlane = 200f;
@@ -193,7 +257,7 @@ namespace Local.VfxCore.Runtime.Gallery
             else
             {
                 cam.clearFlags = CameraClearFlags.SolidColor;
-                cam.backgroundColor = new Color(0.042f, 0.048f, 0.066f, 1.0f);
+                cam.backgroundColor = VfxGalleryEnvironmentPresets.Darkroom.CameraBackgroundColor;
             }
 
             VfxOrbitCameraRig rig = cam.GetComponent<VfxOrbitCameraRig>();
@@ -269,6 +333,7 @@ namespace Local.VfxCore.Runtime.Gallery
         private void Awake()
         {
             originalTimeScale = Time.timeScale;
+            currentEnvironmentMode = initialEnvironmentMode;
             EnsureCameraRigReference();
         }
 
@@ -281,6 +346,7 @@ namespace Local.VfxCore.Runtime.Gallery
         private void Start()
         {
             EnsureStageBuilt();
+            ApplyEnvironmentMode(currentEnvironmentMode);
             UpdateGridCameraFraming(instant: true);
             RebuildCurrentPage();
             UpdateStageFocusVisuals();
@@ -290,13 +356,16 @@ namespace Local.VfxCore.Runtime.Gallery
         {
             UnsubscribeCameraRig();
             RestoreTimeScaleIfModified();
+            RestoreEnvironmentSettingsIfModified();
         }
 
         private void OnDestroy()
         {
             UnsubscribeCameraRig();
             RestoreTimeScaleIfModified();
+            RestoreEnvironmentSettingsIfModified();
             ClearSpawnedVfx();
+            DestroyOwnedEnvironmentLight();
             DestroyStageAssets();
             DestroyGuiTextures();
         }
@@ -417,6 +486,7 @@ namespace Local.VfxCore.Runtime.Gallery
 
                 slot.spawnedInstance = instance;
                 slot.loopDriver = driver;
+                slot.impactDrivers = instance.GetComponentsInChildren<VfxImpactFrameDriver>(true);
             }
 
             UpdateStageFocusVisuals();
@@ -585,6 +655,41 @@ namespace Local.VfxCore.Runtime.Gallery
         }
 
         /// <summary>
+        /// Switches the gallery between Darkroom, NeutralGray, and Daylight practical lighting/backdrop presets.
+        /// Safe to call both at runtime and from headless CLI capture scripts (e.g. u6_cli Darkroom vs Daylight A/B shoots).
+        /// </summary>
+        public void SetEnvironmentMode(VfxGalleryEnvironmentMode mode)
+        {
+            currentEnvironmentMode = mode;
+            if (!Application.isPlaying)
+            {
+                initialEnvironmentMode = mode;
+            }
+
+            ApplyEnvironmentMode(mode);
+        }
+
+        /// <summary>
+        /// Cycles the practical lighting/backdrop environment mode: Darkroom -> NeutralGray -> Daylight -> Darkroom.
+        /// Bound to hotkey 'B'.
+        /// </summary>
+        public void CycleEnvironmentMode()
+        {
+            SetEnvironmentMode(VfxGalleryEnvironmentPresets.GetNext(currentEnvironmentMode));
+        }
+
+        /// <summary>
+        /// Configures whether VfxImpactFrameDriver fullscreen impact flashes &amp; micro-shake are permitted
+        /// in Focus Mode and/or Grid Mode.
+        /// </summary>
+        public void SetImpactFramesEnabled(bool enableInFocus, bool allowInGrid = false)
+        {
+            enableImpactFramesInFocusMode = enableInFocus;
+            allowImpactFramesInGridMode = allowInGrid;
+            UpdateStageFocusVisuals();
+        }
+
+        /// <summary>
         /// Sums live active particle count across all spawned booths on the current page.
         /// </summary>
         public int GetTotalActiveParticleCount()
@@ -606,6 +711,11 @@ namespace Local.VfxCore.Runtime.Gallery
             if (VfxGalleryInput.GetKeyDown(VfxGalleryKey.H))
             {
                 ToggleHudVisibility();
+            }
+
+            if (VfxGalleryInput.GetKeyDown(VfxGalleryKey.B))
+            {
+                CycleEnvironmentMode();
             }
 
             if (VfxGalleryInput.GetKeyDown(VfxGalleryKey.P))
@@ -903,6 +1013,7 @@ namespace Local.VfxCore.Runtime.Gallery
         private void UpdateStageFocusVisuals()
         {
             bool inFocus = focusedSlotIndex >= 0;
+            Camera activeCam = ResolveActiveCamera();
 
             for (int i = 0; i < boothSlots.Count; i++)
             {
@@ -927,6 +1038,23 @@ namespace Local.VfxCore.Runtime.Gallery
                 if (slot.vfxAnchor != null && hideNonFocusedVfxInFocusMode)
                 {
                     slot.vfxAnchor.gameObject.SetActive(!inFocus || isThisFocused);
+                }
+
+                if (slot.impactDrivers != null && slot.impactDrivers.Length > 0)
+                {
+                    bool allowImpact = inFocus
+                        ? (enableImpactFramesInFocusMode && isThisFocused)
+                        : allowImpactFramesInGridMode;
+
+                    for (int d = 0; d < slot.impactDrivers.Length; d++)
+                    {
+                        VfxImpactFrameDriver driver = slot.impactDrivers[d];
+                        if (driver != null)
+                        {
+                            driver.OverrideCamera = activeCam;
+                            driver.AllowScreenEffects = allowImpact;
+                        }
+                    }
                 }
             }
         }
@@ -987,6 +1115,12 @@ namespace Local.VfxCore.Runtime.Gallery
             {
                 pedestalRingMesh = BuildPedestalRingMesh(innerRadius: 1.80f, outerRadius: 1.88f, segments: 64);
                 ownedStageAssets.Add(pedestalRingMesh);
+            }
+
+            if (floorGridTexture == null)
+            {
+                floorGridTexture = VfxGalleryEnvironmentPresets.CreateMatteGridTexture(resolution: 256, lineDarken: 0.18f);
+                ownedStageAssets.Add(floorGridTexture);
             }
         }
 
@@ -1129,6 +1263,7 @@ namespace Local.VfxCore.Runtime.Gallery
                 }
 
                 slot.loopDriver = null;
+                slot.impactDrivers = null;
                 slot.boundEntry = null;
             }
         }
@@ -1163,6 +1298,7 @@ namespace Local.VfxCore.Runtime.Gallery
             ringIdleMaterial = null;
             ringFocusMaterial = null;
             pedestalRingMesh = null;
+            floorGridTexture = null;
         }
 
         private static void DestroyObjectSafe(UnityEngine.Object obj)
@@ -1181,6 +1317,303 @@ namespace Local.VfxCore.Runtime.Gallery
                 DestroyImmediate(obj);
             }
         }
+
+        #region Environment Lighting & Backdrop Switching
+
+        private Camera ResolveActiveCamera()
+        {
+            if (cameraRig != null && cameraRig.TargetCamera != null)
+            {
+                return cameraRig.TargetCamera;
+            }
+
+            Camera mainCam = Camera.main;
+            if (mainCam != null)
+            {
+                return mainCam;
+            }
+
+            return FindFirstObjectByType<Camera>();
+        }
+
+        private void CaptureOriginalEnvironmentStateOnce()
+        {
+            if (environmentStateCaptured)
+            {
+                return;
+            }
+
+            environmentStateCaptured = true;
+            originalFogEnabled = RenderSettings.fog;
+            originalFogMode = RenderSettings.fogMode;
+            originalFogColor = RenderSettings.fogColor;
+            originalFogStartDistance = RenderSettings.fogStartDistance;
+            originalFogEndDistance = RenderSettings.fogEndDistance;
+            originalAmbientMode = RenderSettings.ambientMode;
+            originalAmbientLight = RenderSettings.ambientLight;
+        }
+
+        private void RestoreEnvironmentSettingsIfModified()
+        {
+            if (environmentStateCaptured)
+            {
+                if (controlSceneFog)
+                {
+                    RenderSettings.fog = originalFogEnabled;
+                    RenderSettings.fogMode = originalFogMode;
+                    RenderSettings.fogColor = originalFogColor;
+                    RenderSettings.fogStartDistance = originalFogStartDistance;
+                    RenderSettings.fogEndDistance = originalFogEndDistance;
+                }
+
+                if (controlAmbientLighting)
+                {
+                    RenderSettings.ambientMode = originalAmbientMode;
+                    RenderSettings.ambientLight = originalAmbientLight;
+                }
+
+                environmentStateCaptured = false;
+            }
+
+            for (int i = 0; i < suppressedDirectionalLights.Count; i++)
+            {
+                ExternalLightSnapshot snap = suppressedDirectionalLights[i];
+                if (snap.light != null)
+                {
+                    snap.light.enabled = snap.originalEnabled;
+                    snap.light.intensity = snap.originalIntensity;
+                }
+            }
+
+            suppressedDirectionalLights.Clear();
+        }
+
+        private void EnsureEnvironmentDirectionalLight()
+        {
+            if (environmentDirectionalLight != null)
+            {
+                return;
+            }
+
+            Transform searchRoot = stageRoot != null ? stageRoot : transform;
+            Transform existingChild = searchRoot.Find("GalleryEnvironmentLight");
+            if (existingChild != null)
+            {
+                environmentDirectionalLight = existingChild.GetComponent<Light>();
+                if (environmentDirectionalLight != null)
+                {
+                    return;
+                }
+            }
+
+            GameObject lightGo = new GameObject("GalleryEnvironmentLight");
+            lightGo.transform.SetParent(searchRoot, false);
+            lightGo.transform.localPosition = Vector3.zero;
+            lightGo.transform.rotation = Quaternion.Euler(48f, -35f, 0f);
+
+            Light dirLight = lightGo.AddComponent<Light>();
+            dirLight.type = LightType.Directional;
+            dirLight.shadows = LightShadows.Soft;
+            dirLight.shadowStrength = 0.65f;
+            dirLight.enabled = false;
+            dirLight.intensity = 0f;
+
+            environmentDirectionalLight = dirLight;
+            ownedEnvironmentLight = true;
+        }
+
+        private void SuppressUnmanagedSceneDirectionalLights()
+        {
+            Light[] sceneLights = FindObjectsByType<Light>(FindObjectsSortMode.None);
+            for (int i = 0; i < sceneLights.Length; i++)
+            {
+                Light l = sceneLights[i];
+                if (l == null || l == environmentDirectionalLight || l.type != LightType.Directional)
+                {
+                    continue;
+                }
+
+                // Skip lights owned by spawned VFX prefabs under any booth anchor.
+                if (IsLightInsideBoothVfx(l.transform))
+                {
+                    continue;
+                }
+
+                if (!IsLightAlreadyTracked(l))
+                {
+                    suppressedDirectionalLights.Add(new ExternalLightSnapshot
+                    {
+                        light = l,
+                        originalEnabled = l.enabled,
+                        originalIntensity = l.intensity
+                    });
+                }
+
+                l.enabled = false;
+            }
+        }
+
+        private bool IsLightInsideBoothVfx(Transform lightTransform)
+        {
+            for (int i = 0; i < boothSlots.Count; i++)
+            {
+                Transform anchor = boothSlots[i].vfxAnchor;
+                if (anchor != null && lightTransform.IsChildOf(anchor))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool IsLightAlreadyTracked(Light candidate)
+        {
+            for (int i = 0; i < suppressedDirectionalLights.Count; i++)
+            {
+                if (suppressedDirectionalLights[i].light == candidate)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void DestroyOwnedEnvironmentLight()
+        {
+            if (ownedEnvironmentLight && environmentDirectionalLight != null)
+            {
+                DestroyObjectSafe(environmentDirectionalLight.gameObject);
+                environmentDirectionalLight = null;
+                ownedEnvironmentLight = false;
+            }
+        }
+
+        private void ApplyEnvironmentMode(VfxGalleryEnvironmentMode mode)
+        {
+            VfxGalleryEnvironmentPreset preset = VfxGalleryEnvironmentPresets.Get(mode);
+            CaptureOriginalEnvironmentStateOnce();
+
+            // 1. Camera solid background color
+            Camera cam = ResolveActiveCamera();
+            if (cam != null)
+            {
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = preset.CameraBackgroundColor;
+            }
+
+            // 2. Linear Fog & Ambient Fill
+            if (controlSceneFog)
+            {
+                RenderSettings.fog = preset.EnableFog;
+                RenderSettings.fogMode = FogMode.Linear;
+                RenderSettings.fogColor = preset.FogColor;
+                RenderSettings.fogStartDistance = preset.FogStartDistance;
+                RenderSettings.fogEndDistance = preset.FogEndDistance;
+            }
+
+            if (controlAmbientLighting)
+            {
+                RenderSettings.ambientMode = AmbientMode.Flat;
+                RenderSettings.ambientLight = preset.AmbientLightColor;
+            }
+
+            // 3. Controlled Directional Light (disabled/dim in Darkroom; calibrated 1.1 / 1.85 in NeutralGray / Daylight)
+            EnsureEnvironmentDirectionalLight();
+            SuppressUnmanagedSceneDirectionalLights();
+
+            if (environmentDirectionalLight != null)
+            {
+                environmentDirectionalLight.type = LightType.Directional;
+                environmentDirectionalLight.color = preset.DirectionalLightColor;
+                environmentDirectionalLight.intensity = preset.DirectionalLightIntensity;
+                environmentDirectionalLight.transform.rotation = Quaternion.Euler(preset.DirectionalLightEuler);
+                environmentDirectionalLight.enabled = preset.EnableDirectionalLight && preset.DirectionalLightIntensity > 0.001f;
+            }
+
+            // 4. Stage Floor Pad, Backdrop Wall & Pedestal Ring Materials
+            ApplyEnvironmentToStageMaterials(preset);
+
+            // 5. HUD Panel Opacity & Contrast
+            if (guiInitialized)
+            {
+                ApplyEnvironmentToGuiTheme(preset);
+            }
+        }
+
+        private void ApplyEnvironmentToStageMaterials(VfxGalleryEnvironmentPreset preset)
+        {
+            bool isDarkroom = preset.Mode == VfxGalleryEnvironmentMode.Darkroom;
+            Color targetFloorColor = isDarkroom ? floorBaseColor : preset.FloorBaseColor;
+            Color targetBackdropColor = isDarkroom ? backdropColor : preset.BackdropColor;
+            Color targetRingIdle = isDarkroom ? ringIdleColor : preset.RingIdleColor;
+            Color targetRingFocus = isDarkroom ? ringFocusColor : preset.RingFocusColor;
+
+            if (floorMaterial != null)
+            {
+                SetMaterialColor(floorMaterial, targetFloorColor);
+                if (floorMaterial.HasProperty("_Smoothness"))
+                {
+                    floorMaterial.SetFloat("_Smoothness", preset.FloorSmoothness);
+                }
+                if (floorMaterial.HasProperty("_Glossiness"))
+                {
+                    floorMaterial.SetFloat("_Glossiness", preset.FloorSmoothness);
+                }
+                if (floorMaterial.HasProperty("_Metallic"))
+                {
+                    floorMaterial.SetFloat("_Metallic", preset.FloorMetallic);
+                }
+
+                Texture2D gridTex = preset.UseFloorGridTexture ? floorGridTexture : null;
+                Vector2 gridScale = new Vector2(Mathf.Max(1f, boothPadSize), Mathf.Max(1f, boothPadSize));
+                if (floorMaterial.HasProperty("_BaseMap"))
+                {
+                    floorMaterial.SetTexture("_BaseMap", gridTex);
+                    floorMaterial.SetTextureScale("_BaseMap", gridScale);
+                }
+                if (floorMaterial.HasProperty("_MainTex"))
+                {
+                    floorMaterial.SetTexture("_MainTex", gridTex);
+                    floorMaterial.SetTextureScale("_MainTex", gridScale);
+                }
+            }
+
+            if (backdropMaterial != null)
+            {
+                SetMaterialColor(backdropMaterial, targetBackdropColor);
+            }
+
+            if (ringIdleMaterial != null)
+            {
+                SetMaterialColor(ringIdleMaterial, targetRingIdle);
+            }
+
+            if (ringFocusMaterial != null)
+            {
+                SetMaterialColor(ringFocusMaterial, targetRingFocus);
+            }
+        }
+
+        private static void SetMaterialColor(Material mat, Color color)
+        {
+            if (mat == null)
+            {
+                return;
+            }
+
+            if (mat.HasProperty("_BaseColor"))
+            {
+                mat.SetColor("_BaseColor", color);
+            }
+            if (mat.HasProperty("_Color"))
+            {
+                mat.SetColor("_Color", color);
+            }
+        }
+
+        #endregion
 
         #region Dark Translucent OnGUI HUD
 
@@ -1240,36 +1673,16 @@ namespace Local.VfxCore.Runtime.Gallery
                 ? catalog.galleryTitle
                 : "VFX SHOWCASE GALLERY (Unity 6 | No Flipbook)";
 
-            // Left: Title
-            GUI.Label(new Rect(14f, 0f, Mathf.Min(430f, screenWidth * 0.36f), barHeight), title, styleTitle);
-
-            // Center: Page Navigation & Grid/Focus Toggle
-            float centerClusterWidth = 352f;
-            float centerX = Mathf.Max(screenWidth * 0.5f - centerClusterWidth * 0.5f, 320f);
             float btnY = 9f;
             float btnH = 28f;
 
-            if (GUI.Button(new Rect(centerX, btnY, 72f, btnH), "< Prev", styleButton))
-            {
-                PrevPage();
-            }
+            // Left: Title
+            float titleW = Mathf.Clamp(screenWidth * 0.23f, 160f, 330f);
+            GUI.Label(new Rect(14f, 0f, titleW, barHeight), title, styleTitle);
+            float leftEnd = 14f + titleW + 8f;
 
-            string pageText = "Page " + (currentPageIndex + 1) + " / " + PageCount;
-            GUI.Label(new Rect(centerX + 76f, btnY, 92f, btnH), pageText, styleMetric);
-
-            if (GUI.Button(new Rect(centerX + 172f, btnY, 72f, btnH), "Next >", styleButton))
-            {
-                NextPage();
-            }
-
-            string modeLabel = IsFocusMode ? "Back to Grid" : "Focus View";
-            if (GUI.Button(new Rect(centerX + 252f, btnY, 100f, btnH), modeLabel, IsFocusMode ? styleButtonActive : styleButton))
-            {
-                ToggleFocusMode();
-            }
-
-            // Right: Live FPS, Active Particles, LUT Bar toggle, HUD hide
-            float rightCursor = screenWidth - 12f;
+            // Right cluster (right-to-left): Hide | LUT | Telemetry | Dark | Gray | Day
+            float rightCursor = screenWidth - 10f;
 
             rightCursor -= 44f;
             if (GUI.Button(new Rect(rightCursor, btnY, 44f, btnH), "Hide", styleButton))
@@ -1279,16 +1692,77 @@ namespace Local.VfxCore.Runtime.Gallery
 
             if (catalog != null && catalog.LutPresetCount > 0)
             {
-                rightCursor -= 56f;
-                if (GUI.Button(new Rect(rightCursor, btnY, 50f, btnH), "LUT", showLutBar ? styleButtonActive : styleButton))
+                rightCursor -= 54f;
+                if (GUI.Button(new Rect(rightCursor, btnY, 48f, btnH), "LUT", showLutBar ? styleButtonActive : styleButton))
                 {
                     showLutBar = !showLutBar;
                 }
             }
 
-            rightCursor -= 208f;
-            string telemetry = "FPS: " + Mathf.RoundToInt(smoothedFps) + "   |   Particles: " + cachedTotalParticles.ToString("N0");
-            GUI.Label(new Rect(rightCursor, 0f, 200f, barHeight), telemetry, styleMetric);
+            rightCursor -= 176f;
+            string telemetry = "FPS: " + Mathf.RoundToInt(smoothedFps) + "  |  Pts: " + cachedTotalParticles.ToString("N0");
+            GUI.Label(new Rect(rightCursor, 0f, 170f, barHeight), telemetry, styleMetric);
+
+            // Compact 3-mode practical lighting environment switcher: Dark | Gray | Day (Hotkey: B)
+            const float envGap = 2f;
+            const float darkW = 46f;
+            const float grayW = 46f;
+            const float dayW = 42f;
+            float envGroupW = darkW + grayW + dayW + envGap * 2f;
+            rightCursor -= (envGroupW + 10f);
+
+            float envX = rightCursor;
+            if (GUI.Button(
+                new Rect(envX, btnY, darkW, btnH),
+                "Dark",
+                currentEnvironmentMode == VfxGalleryEnvironmentMode.Darkroom ? styleButtonActive : styleButton))
+            {
+                SetEnvironmentMode(VfxGalleryEnvironmentMode.Darkroom);
+            }
+            envX += darkW + envGap;
+
+            if (GUI.Button(
+                new Rect(envX, btnY, grayW, btnH),
+                "Gray",
+                currentEnvironmentMode == VfxGalleryEnvironmentMode.NeutralGray ? styleButtonActive : styleButton))
+            {
+                SetEnvironmentMode(VfxGalleryEnvironmentMode.NeutralGray);
+            }
+            envX += grayW + envGap;
+
+            if (GUI.Button(
+                new Rect(envX, btnY, dayW, btnH),
+                "Day",
+                currentEnvironmentMode == VfxGalleryEnvironmentMode.Daylight ? styleButtonActive : styleButton))
+            {
+                SetEnvironmentMode(VfxGalleryEnvironmentMode.Daylight);
+            }
+
+            // Center: Page Navigation & Grid/Focus Toggle (centered cleanly in remaining span)
+            float centerClusterWidth = 326f;
+            float availCenterSpan = rightCursor - 10f - leftEnd;
+            float centerX = availCenterSpan >= centerClusterWidth
+                ? leftEnd + (availCenterSpan - centerClusterWidth) * 0.5f
+                : Mathf.Max(leftEnd, rightCursor - centerClusterWidth - 6f);
+
+            if (GUI.Button(new Rect(centerX, btnY, 66f, btnH), "< Prev", styleButton))
+            {
+                PrevPage();
+            }
+
+            string pageText = "Page " + (currentPageIndex + 1) + " / " + PageCount;
+            GUI.Label(new Rect(centerX + 70f, btnY, 82f, btnH), pageText, styleMetric);
+
+            if (GUI.Button(new Rect(centerX + 156f, btnY, 66f, btnH), "Next >", styleButton))
+            {
+                NextPage();
+            }
+
+            string modeLabel = IsFocusMode ? "Back to Grid" : "Focus View";
+            if (GUI.Button(new Rect(centerX + 228f, btnY, 98f, btnH), modeLabel, IsFocusMode ? styleButtonActive : styleButton))
+            {
+                ToggleFocusMode();
+            }
         }
 
         private void DrawWorldSpaceBoothLabels()
@@ -1355,7 +1829,7 @@ namespace Local.VfxCore.Runtime.Gallery
                 return;
             }
 
-            Rect cardRect = new Rect(14f, 58f, 368f, 178f);
+            Rect cardRect = new Rect(14f, 58f, 384f, 184f);
             hudBlockingRects.Add(cardRect);
 
             GUI.DrawTexture(cardRect, texCardBg);
@@ -1385,21 +1859,25 @@ namespace Local.VfxCore.Runtime.Gallery
             GUI.Label(new Rect(x, y, innerW, 18f), "Tech: " + (string.IsNullOrWhiteSpace(entry.techTags) ? "URP 17" : entry.techTags), styleMuted);
             y += 20f;
 
-            GUI.Label(new Rect(x, y, innerW, 18f), "Particles: " + slotParticles.ToString("N0") + "   |   LUT: " + lutName, styleLabel);
+            string envName = VfxGalleryEnvironmentPresets.Get(currentEnvironmentMode).DisplayName;
+            GUI.Label(
+                new Rect(x, y, innerW, 18f),
+                "Particles: " + slotParticles.ToString("N0") + "  |  LUT: " + lutName + "  |  Env: " + envName,
+                styleLabel);
             y += 24f;
 
             // Quick card action buttons
-            if (GUI.Button(new Rect(x, y, 118f, 26f), "Back to Grid", styleButtonActive))
+            if (GUI.Button(new Rect(x, y, 94f, 26f), "Back to Grid", styleButtonActive))
             {
                 ExitFocus();
             }
 
-            if (GUI.Button(new Rect(x + 124f, y, 86f, 26f), "Replay", styleButton))
+            if (GUI.Button(new Rect(x + 98f, y, 66f, 26f), "Replay", styleButton))
             {
                 ReplayFocusedOrAll();
             }
 
-            if (GUI.Button(new Rect(x + 216f, y, 106f, 26f), "Reset View (R)", styleButton))
+            if (GUI.Button(new Rect(x + 168f, y, 86f, 26f), "Reset (R)", styleButton))
             {
                 if (cameraRig != null)
                 {
@@ -1407,10 +1885,19 @@ namespace Local.VfxCore.Runtime.Gallery
                 }
             }
 
+            string impactLabel = enableImpactFramesInFocusMode ? "Impact: ON" : "Impact: OFF";
+            if (GUI.Button(
+                new Rect(x + 258f, y, 96f, 26f),
+                impactLabel,
+                enableImpactFramesInFocusMode ? styleButtonActive : styleButton))
+            {
+                EnableImpactFramesInFocusMode = !enableImpactFramesInFocusMode;
+            }
+
             y += 32f;
             GUI.Label(
-                new Rect(x, y, innerW, 30f),
-                "LMB Drag: Orbit 360 deg  |  Wheel: Zoom\nRMB/MMB Drag: Height  |  R: Reset  |  ESC: Grid",
+                new Rect(x, y, innerW, 32f),
+                "LMB Drag: Orbit 360 deg  |  Wheel: Zoom  |  B: Env\nRMB/MMB Drag: Height  |  R: Reset  |  ESC: Grid",
                 styleMuted);
         }
 
@@ -1590,14 +2077,15 @@ namespace Local.VfxCore.Runtime.Gallery
 
             guiInitialized = true;
 
-            texPanelBg = CreateSolidTexture(new Color(0.06f, 0.08f, 0.12f, 0.88f));
-            texCardBg = CreateSolidTexture(new Color(0.06f, 0.08f, 0.13f, 0.90f));
-            texBorder = CreateSolidTexture(new Color(0.24f, 0.34f, 0.46f, 0.48f));
-            texBtnNormal = CreateSolidTexture(new Color(0.13f, 0.17f, 0.24f, 0.92f));
-            texBtnHover = CreateSolidTexture(new Color(0.19f, 0.25f, 0.35f, 0.96f));
-            texBtnActive = CreateSolidTexture(new Color(0.12f, 0.40f, 0.56f, 0.96f));
-            texAccentCyan = CreateSolidTexture(new Color(0.28f, 0.80f, 1.0f, 1.0f));
-            texBadgeBg = CreateSolidTexture(new Color(0.05f, 0.07f, 0.11f, 0.82f));
+            VfxGalleryEnvironmentPreset preset = VfxGalleryEnvironmentPresets.Get(currentEnvironmentMode);
+            texPanelBg = CreateSolidTexture(preset.HudPanelBgColor);
+            texCardBg = CreateSolidTexture(preset.HudCardBgColor);
+            texBorder = CreateSolidTexture(preset.HudBorderColor);
+            texBtnNormal = CreateSolidTexture(preset.HudButtonNormalColor);
+            texBtnHover = CreateSolidTexture(preset.HudButtonHoverColor);
+            texBtnActive = CreateSolidTexture(preset.HudButtonActiveColor);
+            texAccentCyan = CreateSolidTexture(preset.HudAccentColor);
+            texBadgeBg = CreateSolidTexture(preset.HudBadgeBgColor);
             texWhite = CreateSolidTexture(Color.white);
 
             styleTitle = new GUIStyle(GUI.skin.label)
@@ -1683,6 +2171,29 @@ namespace Local.VfxCore.Runtime.Gallery
             tex.SetPixel(0, 0, color);
             tex.Apply();
             return tex;
+        }
+
+        private void ApplyEnvironmentToGuiTheme(VfxGalleryEnvironmentPreset preset)
+        {
+            SetSolidTextureColor(texPanelBg, preset.HudPanelBgColor);
+            SetSolidTextureColor(texCardBg, preset.HudCardBgColor);
+            SetSolidTextureColor(texBorder, preset.HudBorderColor);
+            SetSolidTextureColor(texBtnNormal, preset.HudButtonNormalColor);
+            SetSolidTextureColor(texBtnHover, preset.HudButtonHoverColor);
+            SetSolidTextureColor(texBtnActive, preset.HudButtonActiveColor);
+            SetSolidTextureColor(texAccentCyan, preset.HudAccentColor);
+            SetSolidTextureColor(texBadgeBg, preset.HudBadgeBgColor);
+        }
+
+        private static void SetSolidTextureColor(Texture2D tex, Color color)
+        {
+            if (tex == null)
+            {
+                return;
+            }
+
+            tex.SetPixel(0, 0, color);
+            tex.Apply();
         }
 
         private void DestroyGuiTextures()

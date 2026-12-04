@@ -101,6 +101,12 @@ namespace Local.VfxCore.Runtime.Gallery
         public float CurrentPitch => currentPitch;
         public float CurrentDistance => currentDistance;
 
+        /// <summary>
+        /// Optional transient world-space camera position offset (e.g. driven by VfxImpactFrameDriver micro-shake).
+        /// Applied non-destructively after orbit calculation so orbit state never drifts.
+        /// </summary>
+        public Vector3 ExternalShakeOffset { get; set; }
+
         private void Awake()
         {
             EnsureCamera();
@@ -400,8 +406,9 @@ namespace Local.VfxCore.Runtime.Gallery
                 desiredPosition.y = minCameraHeight;
             }
 
-            transform.position = desiredPosition;
-            transform.LookAt(lookTarget, Vector3.up);
+            Vector3 shakeOffset = ExternalShakeOffset;
+            transform.position = desiredPosition + shakeOffset;
+            transform.LookAt(lookTarget + shakeOffset * 0.35f, Vector3.up);
         }
 
         private Camera EnsureCamera()

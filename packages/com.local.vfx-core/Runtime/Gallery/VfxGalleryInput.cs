@@ -34,7 +34,8 @@ namespace Local.VfxCore.Runtime.Gallery
         Digit6,
         Digit7,
         Digit8,
-        Digit9
+        Digit9,
+        B
     }
 
     /// <summary>
@@ -175,6 +176,7 @@ namespace Local.VfxCore.Runtime.Gallery
                 case VfxGalleryKey.Digit7: return Input.GetKeyDown(KeyCode.Alpha7) || Input.GetKeyDown(KeyCode.Keypad7);
                 case VfxGalleryKey.Digit8: return Input.GetKeyDown(KeyCode.Alpha8) || Input.GetKeyDown(KeyCode.Keypad8);
                 case VfxGalleryKey.Digit9: return Input.GetKeyDown(KeyCode.Alpha9) || Input.GetKeyDown(KeyCode.Keypad9);
+                case VfxGalleryKey.B: return Input.GetKeyDown(KeyCode.B);
                 default: return false;
             }
         }
@@ -431,6 +433,7 @@ namespace Local.VfxCore.Runtime.Gallery
                         RegisterKey(keyboardType, VfxGalleryKey.Digit7, "digit7Key", "numpad7Key");
                         RegisterKey(keyboardType, VfxGalleryKey.Digit8, "digit8Key", "numpad8Key");
                         RegisterKey(keyboardType, VfxGalleryKey.Digit9, "digit9Key", "numpad9Key");
+                        RegisterKey(keyboardType, VfxGalleryKey.B, "bKey");
                     }
 
                     available = (getMouseCurrent != null && readVector2Control != null && getButtonIsPressed != null)
