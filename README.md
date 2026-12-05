@@ -1,20 +1,70 @@
-# Image to Smart — Unity 6 商业生产级 VFX 与跨引擎 OpenVFX 工作流 (v6.1)
+# Image to Smart — Unity 6 商业生产级 VFX 与跨引擎 OpenVFX 工作流 (v7)
 
-面向 **Unity 6 (`6000.3.24f1`) + URP 17** 的 **商业生产级实时特效与跨引擎 OpenVFX 内容设计管线**：在 v1~v4 无序列帧程序化多风格底座与 v5/v5.5 离线流体管线之上，**v6 / v6.1 发起面向真实 20fps 动效的彻底自我革命——打通「Steam Blender 5.3 双持续流动羽烟烘培（`flowing_plume` / `wispy_roll` + 防定格自检）→ Unity 6 零额外贴图槽实时流体 UV 平流/羽状溶解与迎爆定向碎岩热边 → 四拍动静转化演出架构 → 反虚高审图 Skill 铁律 5」零付费资产库依赖生产闭环**，全包累计 **13 套 SRP Batcher 兼容 URP 17 Shader（1 Production + 8 Stylized + 4 Core）**，实现明暗双环境与实战庭院可交付、跨项目 UPM 本地复用、资产与代码严格分离。
+面向 **Unity 6 (`6000.3.24f1`) + URP 17** 的 **商业生产级实时特效与跨引擎 OpenVFX 内容设计管线**：在 v1~v4 无序列帧程序化多风格底座与 v5/v5.5 离线 6-Way 流体管线之上，**v7 在诚实复盘并废弃 v6.1“刷指标薄雾散架”反面教训后，彻底走出平面叠片天花板，100% 原创攻克「URP 17 非对称 5 瓣融合真 3D 体积光线步进爆炎（`VFX_Production_VolumetricBlast3D.shader` + `VfxVolumetricBlastDriver.cs`）→ 人类第一眼直觉三红线反虚高审图 Skill → Combat Courtyard 白昼/黄昏双光照实景总装」纯代码自研闭环**，全包累计 **14 套 SRP Batcher 兼容 URP 17 Shader（2 Production + 8 Stylized + 4 Core）**，实现明暗双环境与实战庭院可交付、跨项目 UPM 本地复用、资产与代码严格分离。
 
-> **当前里程碑（v6.1 真烟持续流动与动静转化重构 — `FX_V6_DarkFantasy_FlowingExplosion` 铁律 5 残酷二审签放 `8.3 / 10`）**：
-> - **v6 / v6.1 真烟持续流动与动静转化关系重构（铁律 5 自我革命闭环）**：直面 v5.5 在 20fps 动图中暴露的“f25 后烟雾原地定格成实心肉坨、缺乏动静转化对比”硬伤（旧 `8.7` 系静帧通胀，按新增 **铁律 5** 重审仅为 **`5.9 / 10`**，命中 5A/5B/5C 三道硬锁），从底层重写 Blender 双持续流动羽烟预设、`VFX_Production_6WayMotionVector.shader` 实时 UV 平流与羽状撕裂溶解（16/16 FXC `/WX` 0 告警）、`VFX_Stylized_DarkRockLit.shader` 世界空间迎爆定向 + 径向衰减热边（32/32 FXC `/WX` 0 告警）与审图 Skill **铁律 5**；彻底拆除 10 团静止大球，实现「**静蓄 → 极动 → 动转流 → 流转静**」四拍闭环（`+112.8%` 动态点光、炭烟持续上涌右飘 `+81.7px`、`27.98×` 动静反差、48 帧 `0.000000` 像素级闭环）；统一铁律 5 残酷标尺实测跃迁 **`v5.5 5.9/10` → `v6 R1 7.4/10` (`REWORK`) → `v6.1 R2 8.3/10` (`PASS / SIGN-OFF`，全部 6 道硬锁与四拍动静全过)**，Unity 6 EditMode 自动化测试升级为 **`33/33` 全绿**，落地 **4 组 48 帧 20fps 高清 GIF + H.264 MP4**（含头号王牌 `COMPARE_v55_vs_v61_flowing_smoke`）；
-> - **v5 / v5.5 商业生产级特效管线奠基（Blender 5.3 流体烘培 + Unity 6 6-Way 光流 + 导演打击感）**：打通无头 Mantaflow 64 帧 2K 6-Way/光流烘培与 5 种水密玄武岩工具链（`tools/vfx_bake/`）、`VFX_Production_6WayMotionVector.shader` 与 `VfxPostProcessImpulse.cs`（全包 **13 个 URP 17 Shader**），引入反虚高审图 Skill；历史静帧/前段标尺下从 v4 `5.9/10` 推升至 `8.7/10`（EditMode `30/30` 全绿、3 组 20fps 对比动图与 MP4），并在 v6 升级铁律 5 后客观重锚定为 `5.9/10` 静态坨烟基线；
-> - **v4「6 方向爆炸视觉品鉴盘」（4 风格 × 6 表达方向）**：彻底废除 v3 伪工程指标 `Mesh Jaccard = 0.000` 与塑料弯片/水晶塔/空心碗等错误载体，新增 **4 个专职 URP 17 Shader**，完成 6 方向白昼/暗室视觉验证（历史内部 Visual-Veto 均分 `8.7/10`；在商业标尺下客观重锚定为 `5.8~6.3/10` 原型基线），落地 **14 枚 20fps 高清动图** 与 **2 张高清总览验收图**；
+> **当前里程碑（v7 — 100% 原创 URP 17 多瓣融合真 3D 体积爆炎 `FX_V7_DarkFantasy_VolumetricBlast`，独立人类直觉终审 `PASS · 8.3 / 10`）**：
+> - **v7 原创真 3D 体积爆炎与反虚高直觉标尺纠偏（跨代跃迁，EditMode `36/36` 全绿）**：直面 `v5.5 (7.0/10)` 0.45s 后烟团冻僵与 `v6.1 (3.5/10)` 追逐人为横飘/薄雾工程指标导致体量散架、漏气烟囱二次冒烟的双重教训，在对参考锚点 `Pyro Technix 1.21`（人类公认 `6.0/10`）坚持**只读解剖零拷贝**的基础上，100% 原创编写 `VFXCore/Production Volumetric Blast 3D`（5 瓣 `SmoothMinPoly` SDF、5 阶 Perlin 折叠 + Worley 圆顶菜花湍流、3 轴有限差分体积法线 `EvalVolumeNormal`、4 步 Beer-Lambert 定向自阴影、6 段黑体-焦炭热力学色阶、深度缓冲软贴合、由内向外 3D 湍流掏空消散，DirectX `fxc.exe /WX` **32/32 变体 0 警告 0 错误**）与纯 C# 进程缓存 32³ 4 通道周期 `Texture3D` 确定性驱动 `VfxVolumetricBlastDriver.cs`（`MaterialPropertyBlock` 零泄漏、`0.000000` 严格闭环、Unity 6000.3.24f1 + URP 17 实编译 0 警告 0 错误）；同步纠偏反虚高审图 Skill，固化铁律 5「**人类第一眼直觉三红线（5A 压倒性体量与主次 / 5B 一体火转烟与零二次冒烟 / 5C 稳重心真沸腾而非乱横飘）**」；在 Combat Courtyard 白昼/黄昏双光照下实现峰值点光 `102.7`（石柱/石砖亮度 **`+149.9%`**），通过独立 Gemini 人类直觉终审 **`PASS (8.3 / 10)`**，同时坦诚记录 3 项留待冲刺 `8.7+` 的 P1 精修项；
+> - **v6 / v6.1 历史反面教训（已废弃，人类实判 `3.5 / 10`）**：为治理 v5.5 烟团冻僵而误追人为大风横飘位移、薄雾半透明占比与后期坑口补发冷烟等工程指标，导致 AI 自评虚高至 `8.3` 而人类第一眼直接判为 `35/100 (3.5/10)` 翻车（主爆体量散架、地裂抢戏、漏气烟囱二次冒烟），已正式废弃并永久刻入审图 Skill 铁律 5 警示；
+> - **v5 / v5.5 商业生产级离线流体基线（人类锚定 `7.0 / 10`）**：打通无头 Mantaflow 64 帧 2K 6-Way/光流烘培与 5 种水密玄武岩工具链（`tools/vfx_bake/`）、`VFX_Production_6WayMotionVector.shader` 与 `VfxPostProcessImpulse.cs`（EditMode `30/30` 全绿）；在统一人类直觉标尺下作为扎实 6-Way 贴片基线锚定 **`7.0 / 10`**（起爆体量扎实、碎岩锐利，但受限于平面叠片与高阻尼烘培，0.45s 后烟团原地冻僵）；
+> - **v4「6 方向爆炸视觉品鉴盘」（4 风格 × 6 表达方向，人类锚定 `5.9 / 10` 原型基线）**：彻底废除 v3 伪工程指标 `Mesh Jaccard = 0.000` 与塑料弯片/水晶塔/空心碗等错误载体，新增 **4 个专职 URP 17 Shader**，完成 6 方向白昼/暗室视觉验证（在商业实景标尺下客观重锚定为 `5.9/10` 单图缩放半成品基线），落地 **14 枚 20fps 高清动图** 与 **2 张高清总览验收图**；
 > - **Page 4（13~16，v3 历史探索：两层跨引擎重设计）**：验证了 Layer 1 意图（`vfx_intent.v1.json`）→ Style Design Director → Layer 2 `.vfxbundle` → Unity 6 纯声明式编译链路（10 枚对比 GIF），并在 v4 中针对水墨/赛博/暗黑三套风格完成美术根因纠偏与专职 Shader 重建；
 > - **Page 3（9~12，v2 现代多风格与次时代）**：4 套现代多风格特效 + 同配方 OpenVFX 3 风格 live 换皮，落地 **3 档亮暗环境画廊**、`VfxImpactFrameDriver`、`VfxGroundDecalDriver`、OpenVFX v1 规范/校验器/Unity 6 双向编译器及 **12 枚 v2 20fps 高清 GIF**；
 > - **Page 1 & Page 2（1~8，v1 经典无序列帧核心）**：全 8 套经典无序列帧 VFX（+ `FX_U6_Fireball_IceMod` LUT 换色与冰晶脉冲尖刺变体）与 **13 枚 20fps 动态 GIF** 落地。
 
 ---
 
-## 一、v6 / v6.1 真烟持续流动与动静转化关系重构（铁律 5 商业签放 `8.3 / 10`）
+## 一、v7 100% 原创 URP 17 多瓣融合真 3D 体积爆炎（`FX_V7_DarkFantasy_VolumetricBlast`，独立终审 `8.3 / 10 PASS`）
 
-### 1. 直面真实动效痛点的自我革命（v5.5 旧 `8.7` 静帧通胀 → 铁律 5 客观重审 `5.9 / 10`）
+### 1. 演进脉络诚实锚定（统一人类评分标尺）与 v6.1 反面教训
+
+在长期迭代中，团队踩过一次极其深刻的“**工程指标绑架视觉直觉**”大坑：v6.1 为了消除 v5.5 在 `0.45s` 后的烟团冻僵，引入了人为大风横向位移、高半透明羽雾比例与后期冷烟补发等局部指标——旧版 AI 审图按这些指标给 v6.1 刷出了 `8.3 / 10`，但**人类第一眼肉眼验收直接判为 `35 / 100 (3.5 / 10)` 彻底翻车**：主爆团薄成散架干冰烟、地面焦坑反客为主、坑口在 `t > 0.40s` 像漏气烟囱一样二次冒冷烟。
+
+v7 痛定思痛，先废除刷指标条款、确立统一的人类评分标尺，再转向 **100% 原创真 3D 体积光线步进** 彻底破局：
+
+| 代际 / 参照锚点 | 统一人类评分标尺 | 定位与诚实工程评价 |
+| :--- | :---: | :--- |
+| **`v4` 原型基线**（`V4_06`） | **`5.9 / 10`** | 单图缩放溶解 AI 半成品，缺真实体积翻卷与实景动态打光 |
+| **`Pyro Technix 1.21`**（外部参照） | **`6.0 / 10`** | **仅作只读解剖零拷贝参照锚点**：空棚无光照对称单球体，验证了真 3D 体积着色思路但缺实景与非对称层次 |
+| **`v5.5` 6-Way 贴片基线** | **`7.0 / 10`** | 扎实 6-Way 商业基线：起爆体量厚重、碎岩锐利，但 `t > 0.45s` 后烟团原地冻僵成静态块且存在平面贴片穿插 |
+| **`v6.1` 刷指标翻车版** | **`3.5 / 10`** | **永久反面教材（已废弃）**：追逐人为横飘位移/薄雾占比指标导致主爆体量散架、地裂抢戏与“漏气烟囱”二次冒烟 |
+| **`v7` 原创真 3D 体积爆炎**（当前里程碑） | **`8.3 / 10 PASS`** | **跨代跃迁**：100% 原创 URP 17 非对称 5 瓣融合真 3D 体积爆炎，Combat Courtyard 白昼/黄昏双光照通过独立终审签放，EditMode **`36 / 36 PASS`** |
+
+### 2. 三大核心自研技术亮点
+
+| 自研模块 | 源码位置与工程门禁 | 核心图形学突破与实测指标 |
+| :--- | :--- | :--- |
+| **1. 100% 原创 URP 17 真 3D 体积爆炎 Shader** | [`VFX_Production_VolumetricBlast3D.shader`](packages/com.local.vfx-core/Shaders/Production/VFX_Production_VolumetricBlast3D.shader) + [`Shaders/Production/README.md`](packages/com.local.vfx-core/Shaders/Production/README.md)<br>（`VFXCore/Production Volumetric Blast 3D`，DirectX `fxc.exe /WX` **32/32 变体 0 警告 0 错误**，SRP Batcher 47/47 严格对齐） | • **非对称 5 瓣融合体积**：背面包围盒（`Cull Front`）解析射线 AABB 求交 + 多项式 C¹ 平滑并集 `SmoothMinPoly` 融合 5 瓣非对称火山云（高耸主冠 + 左右错高肩瓣 + 低矮贴地裙瓣），相机在体积内外均零穿帮；<br>• **5 阶 Perlin 折叠 + Worley 圆顶菜花湍流**：独立融合折叠 Perlin 主褶皱与未折叠反相 Worley 细胞圆顶 + 差分涡旋滚转，塑造真 3D 菜花沸腾结构；<br>• **3 轴体积法线 + 4 步 Beer-Lambert 定向自阴影**：可见壳层计算 3 轴有限差分 3D 体积法线 `EvalVolumeNormal`，叠加沿 `GetMainLight()` 的 4 步指数间距 Beer-Lambert 自阴影、双瓣 Henyey-Greenstein 散射、地坑暖底光与冷银月光脊线；<br>• **6 段黑体-焦炭热力学色阶（零发粉）**：`#FFFAE9` 白热爆核 HDR → `#E3BF5D` 炽金 → `#DF3F19` 滚烫熔橙 → `#513000` 焦褐去粉桥梁 → `#120C0B` 极黑火山碳烟 → `#363131` 暗夜可读外缘炭灰；<br>• **深度缓冲软贴合 + 由内向外 3D 湍流掏空**：URP 场景深度软裁切绕过石砖地面与 5 根石柱零硬切线；尾段 `hollowSdf` 优先穿透低湍流沟壑由内向外掏空成烟拱并平滑羽化消散 |
+| **2. 100% 原创纯 C# 3D 噪声与确定性驱动** | [`VfxVolumetricBlastDriver.cs`](packages/com.local.vfx-core/Runtime/Impact/VfxVolumetricBlastDriver.cs)<br>（Unity `6000.3.24f1` + URP 17 双配置 `TreatWarningsAsErrors` 实编译 **0 警告 0 错误**） | • **进程缓存无缝 `32³` 4 通道周期 `Texture3D`**：纯 C# 首次懒加载并全局复用（R/G/B 分别为 Period 4/8/16 无缝周期 3D Perlin 梯度噪声，A 为 Period 4 反相 3D Worley 圆顶噪声），零外部贴图依赖，未绑定时自动回退解析 3D Hash 噪声绝不黑屏；<br>• **确定性 `StepSimulation(t)` + `MaterialPropertyBlock` 零材质泄漏**：实现 `IVfxReplayable`，27/27 `Shader.PropertyToID` 全匹配；严格保障 `t=0.00s` 静寂隐藏、中段 `Opacity=1.0` 扎实立体、`frame_0000` vs `frame_0047` 严格 **`0.000000`** 像素级闭环 |
+| **3. 反虚高审图 Skill 纠偏（铁律 5 人类直觉三红线）** | [`.agents/skills/vfx-production-critic/SKILL.md`](.agents/skills/vfx-production-critic/SKILL.md) & 字节级镜像 [`docs/VFX_PRODUCTION_CRITIC_SKILL.md`](docs/VFX_PRODUCTION_CRITIC_SKILL.md)<br>（SHA-256 严格一致：`6697220d...68a228e3`） | 永久废除鼓励大风横飘刷位移、压薄成灰纱与坑口补冷烟的错误条款，固化 **铁律 5「人类第一眼直觉三红线」**：<br>• **5A 压倒性体量与主次**（主爆云必须压倒性大于地裂，中段严禁薄成干冰雾塌空，违者 `<= 5.5`）；<br>• **5B 一体火转烟与零二次冒烟**（火烟必须同体自然冷却，严禁 `t > 0.40s` 漏气烟囱式二次吐烟，违者 `<= 5.5`）；<br>• **5C 稳重心真沸腾而非乱横飘**（急膨→急刹→稳重缓升，乱横飘直接 `<= 5.5`；`0.45s` 后冻僵成静块直接 `<= 6.5`） |
+
+### 3. Combat Courtyard 实景总装、独立终审（`8.3 / 10 PASS`）与 3 项诚实 P1 精修项
+
+在 Unity 6 Combat Courtyard 实战庭院（完整保留 `Batch6_V5Production` 70 分基线与原场景不动）完成 6 层协同总装 `FX_V7_DarkFantasy_VolumetricBlast`（主 3D 体积爆炎 `7.0×5.6×7.0` + 约 60% 宽度的克制焦坑 + 锐利爆炸火线/微星火/余烬 + 5 变体水密玄武岩碎块与迎爆定向热边 + 中空冲击波环 + `VfxPostProcessImpulse` 动态点光），经 4 轮 768px 肉眼精雕与独立 Gemini 人类直觉终审验证：
+
+- **终审结算**：基础视觉质量分 **`9.1 / 10`** − 商业 6 特征总扣分 **`-0.8`** = **`8.3 / 10`**，6 道硬锁与铁律 5 三红线（5A/5B/5C）**全部 `PASS` / 零触发**，裁决 **`PASS (SIGN-OFF)`**；
+- **双光照与动态实证**：白昼（`DirLight=2.45`）3D 菜花受光亮面与暗谷自阴影立体雕塑感扎实；黄昏 `t=0.10s` 动态点光峰值 **`102.7`**，全图亮度 **`+70.9%`**、石柱与石砖环境亮度 **`+149.9%`**；`0.50~1.35s` 独立复核水平质心跨度仅 `10.88px`（零横飘），`1.15~1.45s` 由内向外真实掏空露正中石柱，上空烟区像素差严格单调递减归零（零二次冒烟），48 帧 `frame_0000` vs `frame_0047` 严格 **`0.000000`** 闭环；
+- **自动化回归**：Unity 6 EditMode 测试升级至 **`36 / 36 PASS`**（原有 33 条全部绿灯 + 新增 3 条 `VfxBatch8VolumetricBlastTests`）。
+
+#### 坦诚记录：留待后续冲刺 `8.7+` 的 3 项 P1 精修项（来自独立终审铁律 4 挑刺）
+
+即便 v7 已以 `8.3 / 10` 通过商业生产级签放，768px 原始帧放大审视仍暴露出 3 项真实工艺短板，诚实记录于此供后续迭代定向根治：
+1. **无 TAA 单 Pass 射线步进下的静态 IGN 半调颗粒（Halftone Stipple Grain）**：离线抓帧与无 TAA 管线缺少时间域降噪，静态屏幕空间 `BlastIGN` 抖动在白昼中灰烟瓣与火边留下可辨斜网颗粒；后续拟引入命中壳层自适应半步长加密 + 表面二分定位 + 蓝噪声时间相位偏移 / TAA；
+2. **`32³` 体积噪声微细节柔棉度与外缘微量浮沫**：`NoiseVolumeSize = 32` 支撑 5 阶细节偏柔，中后段高 `_Displacement` 在外缘偶尔刺出微量孤立浮沫小点，且 `0.25~0.30s` 火核偶见轻微横条纹；后续拟升级至 **`64³`**（仅 1 MB 显存）+ 轻度 3D Curl 域扭曲 + 外包壳径向衰减封顶；
+3. **黄昏中段碳烟底腹暖反弹光与前段空中飞石体量偏保守**：黄昏 `0.65~1.05s` 失火后焦坑对底部烟瓣的暖橙反弹光（`craterBounce`）偏弱、顶部暗烟略融夜空；同时 `0.15~0.25s` 空中飞石剪影略弱于 v5.5 且 `0.14s` 二次火花发射半径偏窄；后续拟抬高地坑暖底光与冷银月光逆光轮廓、略放宽二次火花发射球与放大飞石尺度/热边。
+
+#### v7 实景展示产出路径索引（位于本地沙盒 `vfx-lab-u6/`，不入主仓）
+
+> `vfx-lab-u6/` 为本地 Unity 6 沙盒工程与大体积渲染产物目录（已由 `.gitignore` 隔离，不提交至主代码仓），所有 v7 实拍验证与 20fps 对比动图均落盘于以下路径：
+> - **独立终审 5 张高分辨率铁证与 48 帧闭环动图**：`vfx-lab-u6/Reports/v7_volumetric_benchmark/`（含 `v7_early_motion_strip_12f.png`、`v7_late_evolution_strip_12f.png`、`v55_vs_v7_volumetric_compare.png`、`v7_courtyard_daylight_vs_dusk.png`、`v7_postfx_and_lighting_proof.png`、`v7_dark_fantasy_volumetric_20fps.gif` 与 `sequence_manifest.json`）；
+> - **v7 20fps 高清同框对比动图与 H.264 MP4 展厅**：`vfx-lab-u6/Reports/showcase_gifs_v7/`（含 `COMPARE_v55_vs_v7_volumetric_blast`、`COMPARE_v4_vs_v7_dark_fantasy_courtyard`、`V7_HERO_dark_fantasy_courtyard_dusk`、`V7_HERO_dark_fantasy_courtyard_daylight` 及 `gif_manifest_v7.json`）。
+
+---
+
+## 二、v6 / v6.1 历史反面教训归档（已废弃：刷位移/薄雾工程指标翻车，人类实判 `3.5 / 10`）
+
+> **⚠️ 历史反面教训警示（已于 v7 正式废弃）**：下方保留 v6 / v6.1 当时的工程设计记录与参数实录，不做抹除粉饰。事后经人类肉眼直觉验收实锤，**v6.1 真实观感仅 `35 / 100 (3.5 / 10)`**——其为消除 v5.5 僵烟而片面追逐“高半透明羽雾占比 + 大幅向右横飘位移 + 后期坑口补发冷烟”，导致主爆云薄成散架干冰烟、地面焦坑反客为主、坑口出现“漏气烟囱”式二次冒烟；当年旧版审图规则给出了虚假的 `8.3 / 10`。该次翻车直接催生了 **v7 审图 Skill 铁律 5「人类第一眼直觉三红线」** 与 **100% 原创真 3D 体积爆炎架构**。
+
+### 1. 当年立项背景（v5.5 0.45s 僵烟痛点与错误求解方向）
 
 v5.5 虽在仅覆盖前段 `0.05~0.60s` 的旧审图标尺下评得 `8.7 / 10`，但 20fps 全程动图实测直接暴露出商业实时特效最致命的两大动效短板：
 - **f25 后定格成“实心肉坨”**：旧版 Mantaflow 高 `DRAG` 阻尼与高体密度截断叠加静态大球排布，使烟雾在 `t > 0.65s` 彻底失去热浮力上涌与流体变形，退化为悬停半空、边界厚重硬实、仅靠整体 Alpha 变淡成幽灵壳的一坨坨“暗黑菜花肉坨”；
@@ -60,7 +110,7 @@ v5.5 虽在仅覆盖前段 `0.05~0.60s` 的旧审图标尺下评得 `8.7 / 10`�
 
 ---
 
-## 二、v5 / v5.5 商业生产级特效管线（历史基线：离线流体烘培 + 6-Way 光流 + 反虚高标尺奠基）
+## 三、v5 / v5.5 商业生产级特效管线（历史 `7.0 / 10` 扎实 6-Way 基线，0.45s 后烟团冻僵）
 
 ### 1. 核心突破背景：直面 v4“单图缩放 60 分 AI 半成品”天花板与评分虚高痛点
 
@@ -142,7 +192,7 @@ Layer 3: 反虚高「商业标杆 VFX 审图 Skill」（.agents/skills/vfx-produ
 
 ---
 
-## 三、v4「先设计、再内容」三端同步体系与 6 方向爆炸视觉品鉴盘
+## 四、v4「先设计、再内容」三端同步体系与 6 方向爆炸视觉品鉴盘
 
 ### 1. 核心理念升级：废除伪指标，确立「三端同步 + Style Contract Cards + Visual Veto First」
 
@@ -224,9 +274,9 @@ Layer 1: 语义设计意图 (vfx_intent.v1.json) + (targetStyle, expressionMode)
 
 ---
 
-## 四、v3 内容设计层（历史里程碑）：两层跨引擎风格化架构
+## 五、v3 内容设计层（历史里程碑）：两层跨引擎风格化架构
 
-> **v4~v6.1 演进说明**：本节完整保留 v3 确立的 **Layer 1 语义意图 → Style Design Director → Layer 2 `.vfxbundle` → Unity 6 纯声明式编译** 跨引擎工程基础设施；其中 v3 曾使用的 `Mesh Jaccard = 0.000` 门禁及水墨弯片/赛博水晶塔/暗黑皇冠碗已于 **v4.0 正式废除**，由上文第三节的 **Style Contract Cards + 4 套专职 URP 17 Shader** 与第一、二节的 **v5~v6.1 商业生产级流体管线** 接管演进。
+> **v4~v7 演进说明**：本节完整保留 v3 确立的 **Layer 1 语义意图 → Style Design Director → Layer 2 `.vfxbundle` → Unity 6 纯声明式编译** 跨引擎工程基础设施；其中 v3 曾使用的 `Mesh Jaccard = 0.000` 门禁及水墨弯片/赛博水晶塔/暗黑皇冠碗已于 **v4.0 正式废除**，由上文第四节的 **Style Contract Cards + 4 套专职 URP 17 Shader** 与第一~三节的 **v5~v7 商业生产级体积/流体管线** 接管演进。
 
 ### 1. 核心理念升级：Layer 1 语义意图 → Style Design Director → Layer 2 配方包 → Unity 6 纯声明式编译
 
@@ -317,7 +367,7 @@ python -B tools/vfxpkg/self_test.py
 
 ---
 
-## 五、v2 现代多风格 & 跨引擎 OpenVFX 工作流
+## 六、v2 现代多风格 & 跨引擎 OpenVFX 工作流
 
 ### 1. 多风格 & 多品类覆盖能力
 
@@ -412,7 +462,7 @@ $env:OPENVFX_PREFAB_NAME    = "FX_OpenVfx_StyleSwap_InkWash"
 
 ---
 
-## 六、4 页 × 16 套交互式画廊快速体验（`VFXShowcaseGallery.unity`）
+## 七、4 页 × 16 套交互式画廊快速体验（`VFXShowcaseGallery.unity`）
 
 1. 使用 **Unity `6000.3.24f1`** 打开本地工程目录 `vfx-lab-u6/`；
 2. 打开 Build Settings 0 号主场景：`vfx-lab-u6/Assets/VFXCore/Gallery/VFXShowcaseGallery.unity`；
@@ -443,7 +493,7 @@ $env:OPENVFX_PREFAB_NAME    = "FX_OpenVfx_StyleSwap_InkWash"
 
 ---
 
-## 七、v1 经典 8 套 20fps 高清动态 GIF 导览（13 枚）
+## 八、v1 经典 8 套 20fps 高清动态 GIF 导览（13 枚）
 
 Batch 1 & Batch 2 动态预览位于本地沙盒目录 `vfx-lab-u6/Reports/showcase_gifs/`（由 `tools/gifgen` **256 色 Oklab 感知调色板抗色带编码**生成，20fps、零坏帧，清单见 `gif_manifest.json`）：
 
@@ -472,7 +522,7 @@ Batch 1 & Batch 2 动态预览位于本地沙盒目录 `vfx-lab-u6/Reports/showc
 
 ---
 
-## 八、跨项目稳定工作流结构与一键命令
+## 九、跨项目稳定工作流结构与一键命令
 
 本仓库仅对纯源码、Shader、工具脚本、审图 Skill 与工程规范进行版本管理，跨项目可直接复用：
 
@@ -480,9 +530,9 @@ Batch 1 & Batch 2 动态预览位于本地沙盒目录 `vfx-lab-u6/Reports/showc
 
 | 路径 | 定位与核心资产 |
 | :--- | :--- |
-| `packages/com.local.vfx-core/` | **Unity 6 本地 UPM 核心包**：**13 个 URP 17 Shader**（v5~v6.1 **1 套生产级 6-Way 光流 Shader** [`Shaders/Production/README.md`](packages/com.local.vfx-core/Shaders/Production/README.md) 含世界径向爆心反弹光、月光顶缘及 v6 实时 UV 平流/羽状撕裂溶解 + v2~v6.1 **8 套风格化专职 Shader** [`Shaders/Stylized/README.md`](packages/com.local.vfx-core/Shaders/Stylized/README.md) 含熏黑冷熄地裂与 v6 世界空间迎爆定向热边玄武岩 + v1/v5.5 **4 套核心 Shader**，含防锯齿与中空环形冲击波增强版 `VFX_Distortion_HeatHaze.shader`）+ `VFXCommon.hlsl` + 8 标准 UNorm8 3D Mesh 生成器 + `VfxParamTool` + **OpenVFX 纯声明式编译器与双向桥接**（`Editor/OpenVfx/`）+ **导演级后处理/光照/顿帧/贴花驱动**（`VfxPostProcessImpulse.cs`、`VfxImpactFrameDriver.cs`、`VfxGroundDecalDriver.cs`、`Runtime/Gallery/`）（详见 [`packages/com.local.vfx-core/README.md`](packages/com.local.vfx-core/README.md)） |
-| `tools/vfx_bake/` | **v5 ~ v6.1 Steam Blender 5.3 无头流体与碎岩烘培工具链**：`probe_blender.py`（RTX 3060 Ti CUDA 8.86× 加速与光流基准探针）、`bake_explosion_6way.py`（Mantaflow `res=96` + Noise `×2` 64 帧 8×8 2K 6-Way/黑体/光流四件套烘培，支持 `--preset {hero_fireball,billow_smoke,flowing_plume,wispy_roll}`、`--seed` 与强制 `lateFrameFlowCheck` 防定格羽化自检）、`bake_fractured_rocks.py`（5 种水密碎裂玄武岩 + 48 射线 BVH 凹缝 AO 顶点色） |
-| `.agents/skills/vfx-production-critic/` | **v5 / v6.1 反虚高「商业标杆 VFX 审图 Skill」**：[`SKILL.md`](.agents/skills/vfx-production-critic/SKILL.md)（文档镜像 [`docs/VFX_PRODUCTION_CRITIC_SKILL.md`](docs/VFX_PRODUCTION_CRITIC_SKILL.md)），固化前段 `0.05~0.60s` + 中后段 `0.65~1.80s` 双 12 帧连续条硬锁、同框对比、商业 6 特征硬扣、Combat Courtyard 双光照验收、**铁律 5（5A 防定格僵烟 `<=6.5` / 5B 防实心肉坨 `<=6.8` / 5C 动静转化解剖 `<=7.0`）**与强制 3 大主美挑刺 |
+| `packages/com.local.vfx-core/` | **Unity 6 本地 UPM 核心包**：**14 个 URP 17 Shader**（v5~v7 **2 套生产级 Shader** [`Shaders/Production/README.md`](packages/com.local.vfx-core/Shaders/Production/README.md)：100% 原创多瓣融合真 3D 体积光线步进 [`VFX_Production_VolumetricBlast3D.shader`](packages/com.local.vfx-core/Shaders/Production/VFX_Production_VolumetricBlast3D.shader) + 6-Way 光流 [`VFX_Production_6WayMotionVector.shader`](packages/com.local.vfx-core/Shaders/Production/VFX_Production_6WayMotionVector.shader) + v2~v6.1 **8 套风格化专职 Shader** [`Shaders/Stylized/README.md`](packages/com.local.vfx-core/Shaders/Stylized/README.md) 含熏黑冷熄地裂与世界空间迎爆定向热边玄武岩 + v1/v5.5 **4 套核心 Shader**，含防锯齿与中空环形冲击波增强版 `VFX_Distortion_HeatHaze.shader`）+ `VFXCommon.hlsl` + 8 标准 UNorm8 3D Mesh 生成器 + `VfxParamTool` + **OpenVFX 纯声明式编译器与双向桥接**（`Editor/OpenVfx/`）+ **真 3D 体积爆炎/导演级后处理/光照/顿帧/贴花驱动**（[`VfxVolumetricBlastDriver.cs`](packages/com.local.vfx-core/Runtime/Impact/VfxVolumetricBlastDriver.cs)、`VfxPostProcessImpulse.cs`、`VfxImpactFrameDriver.cs`、`VfxGroundDecalDriver.cs`、`Runtime/Gallery/`）（详见 [`packages/com.local.vfx-core/README.md`](packages/com.local.vfx-core/README.md)） |
+| `tools/vfx_bake/` | **v5 ~ v6.1 Steam Blender 5.3 无头流体与碎岩烘培工具链**：`probe_blender.py`（RTX 3060 Ti CUDA 8.86× 加速与光流基准探针）、`bake_explosion_6way.py`（Mantaflow `res=96` + Noise `×2` 64 帧 8×8 2K 6-Way/黑体/光流四件套烘培，支持 `--preset {hero_fireball,billow_smoke,flowing_plume,wispy_roll}`、`--seed` 与 `lateFrameFlowCheck`）、`bake_fractured_rocks.py`（5 种水密碎裂玄武岩 + 48 射线 BVH 凹缝 AO 顶点色） |
+| `.agents/skills/vfx-production-critic/` | **v7 反虚高「商业标杆 VFX 审图 Skill」**：[`SKILL.md`](.agents/skills/vfx-production-critic/SKILL.md)（字节级 SHA-256 一致文档镜像 [`docs/VFX_PRODUCTION_CRITIC_SKILL.md`](docs/VFX_PRODUCTION_CRITIC_SKILL.md)），固化前段 `0.05~0.60s` + 中后段 `0.65~1.80s` 双 12 帧连续条硬锁、同框对比、商业 6 特征硬扣、Combat Courtyard 双光照验收、**铁律 5「人类第一眼直觉三红线」（5A 压倒性体量与主次 `<=5.5` / 5B 一体火转烟与零二次冒烟 `<=5.5` / 5C 稳重心真沸腾而非乱横飘 `<=5.5 / <=6.5`）**与强制 3 大主美挑刺 |
 | `docs/VFX_PRODUCTION_PIPELINE_V5.md` | **v5 商业生产级 VFX 管线架构规范**（Blender 离线流体烘培、Unity 6 6-Way + 光流与后处理打击感、跨风格零重算复用蓝图与性能预算） |
 | `tools/vfxpkg/` | **OpenVFX 风格设计导演、校验与异形网格工具集**：`style_director.py`（Layer 1 → 风格重设计导演）、`test_style_director.py`（8 包回归单测）、`examples/`（Layer 1 意图样例）、`mesh_sculptor.py`（14 种异形 `.obj`/`.glb` 确定性生成）、`bundle_validator.py`（`.vfxbundle` 静态深检）、`self_test.py`（端到端自检）（详见 [`tools/vfxpkg/README.md`](tools/vfxpkg/README.md)） |
 | `tools/texgen/` | **确定性程序化贴图与 6 元素 LUT 生成器**：纯 Python（`numpy` + `Pillow`），同 `--seed` 字节级复现，输出 512×512 严格周期无缝噪声、四边归零粒子遮罩与 256×4 六元素 LUT（详见 [`tools/texgen/README.md`](tools/texgen/README.md)） |
@@ -560,12 +610,12 @@ python tools/gifgen/gif_composer.py grid --inputs "A=<dir1>" "B=<dir2>" "C=<dir3
 
 ---
 
-## 九、本地工作区约定（资产与代码严格分离）
+## 十、本地工作区约定（资产与代码严格分离）
 
 以下本地目录已配置在 `.gitignore` 中，不提交至 git 仓库，确保仓内 **零 EULA 素材、零二进制贴图大包、零平台临时文件**：
 
 | 目录 | 用途 | 版本控制 |
 | :--- | :--- | :--- |
-| `vfx-lab-u6/` | Unity 6 主开发与验证沙盒工程（含 `VFXCombatCourtyard` 实战庭院、4 页画廊场景、Prefabs 与 `Reports/showcase_gifs_v6/`、`Reports/v6_flowing_benchmark/`、`Reports/showcase_gifs_v5/`、`Reports/v5_production_benchmark/`、`Reports/showcase_gifs_v4/`、`Reports/v4_tasting_menu/`、`Reports/showcase_gifs_v3/`、`Reports/v3_true_styles/`、`Reports/showcase_gifs_v2/`、`Reports/showcase_gifs/` 预览成品） | 忽略 |
+| `vfx-lab-u6/` | Unity 6 主开发与验证沙盒工程（含 `VFXCombatCourtyard` 实战庭院、4 页画廊场景、Prefabs 与 `Reports/v7_volumetric_benchmark/`、`Reports/showcase_gifs_v7/`、`Reports/showcase_gifs_v6/`、`Reports/v6_flowing_benchmark/`、`Reports/showcase_gifs_v5/`、`Reports/v5_production_benchmark/`、`Reports/showcase_gifs_v4/`、`Reports/v4_tasting_menu/`、`Reports/showcase_gifs_v3/`、`Reports/v3_true_styles/`、`Reports/showcase_gifs_v2/`、`Reports/showcase_gifs/` 预览成品） | 忽略 |
 | `_asset_inbox/` | 原始素材收件箱（`v5_blender_bakes/v6_flowing_smoke/` 与 `dark_fantasy_*` 2K 6-Way/光流四件套及玄武岩 `.obj`、程序化贴图输出、14 种异形 `.obj`/`.glb` 网格、风格英雄主视觉贴图、CC0 素材包） | 忽略 |
 | `.ffpane/tasks/`、`.ffpane/threads/`、`.workbench/` 等 | 本地协作与运行临时目录 | 忽略 |

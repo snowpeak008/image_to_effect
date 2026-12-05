@@ -79,3 +79,24 @@
 | 实时烟流与羽化 | `_WispyErodeStrength` / `_WispyErodeSoftness` | `0.0`（推荐启用 `0.65 ~ 0.90`） / `0.25` | 依据粒子 Alpha 衰减进度 `1 - input.color.a` 与向上飘动的双倍频烟丝噪声，在消散期从边缘撕碎成缕缕轻烟丝飘散化无，杜绝整坨均匀淡出变幽灵 |
 | 深度混合 | `_SoftParticles` / `_SoftParticleFade` | 实战场景开启 `1` / `0.5 ~ 0.8` | 需在 URP Asset 开启 `Depth Texture`，消除浓烟穿过地面与石柱时的硬切交线 |
 | 渲染状态 | `_SrcBlend` / `_DstBlend` / `_Cull` / `_ZWrite` | `SrcAlpha (5)` / `OneMinusSrcAlpha (10)` / `Off (0)` / `Off (0)` | 标准透明混合，同时完美兼容黑烟遮挡与 HDR 火核高光 |
+
+---
+
+# Production Volumetric Blast 3D (`VFX_Production_VolumetricBlast3D.shader`)
+
+面向 **Unity 6 (`6000.3.24f1`) + URP 17 + SRP Batcher (`UnityPerMaterial`)** 的 100% 原创自研**多瓣融合真 3D 体积爆炎着色器**（菜单路径：`VFXCore/Production Volumetric Blast 3D`）与配套确定性节奏驱动 `VfxVolumetricBlastDriver.cs`（`Local.VfxCore.Runtime`）。
+
+## 1. 核心架构与渲染状态
+
+- **渲染管线与混合**：`UniversalPipeline`、`Queue = Transparent`、`Cull Front`（背面包围盒光栅化，相机在体积外/内均零穿帮）、`ZWrite Off`、`ZTest Always`、`Blend One OneMinusSrcAlpha`（Front-to-Back 预乘体积积分）。
+- **变体关键词**：仅使用两个 `shader_feature_local`（`_DEPTH_CLIP` 与 `_SELF_SHADOW`，默认全开），全 4 变体 100% 通过 `fxc.exe /WX` 零告警校验。
+- **解析深度软贴地**：在归一化对象空间 `[-1, 1]^3` 以世界米距参数化射线 AABB 求交，与 URP `SampleSceneDepth` 转换后的世界射线距离执行 `tFar = min(tFar, tScene)` 并施加 `_ContactSoftness` 柔和接触衰减，零硬切线绕过地面与石柱。
+
+## 2. 6 大核心图形学特性
+
+1. **5 瓣非对称平滑融合 SDF (`SmoothMinPoly`)**：通过 `_Lobe0` ~ `_Lobe4` + `_SmoothUnionK` 融合出非对称火山蘑菇云（主核 + 左右肩瓣 + 贴地前滚裙瓣 + 顶冠瓣），彻底打破单球僵硬感。
+2. **5 阶折叠绝对值湍流 (`FBM5_Billowy`) + 由内向外掏空**：`lacunarity = 2.07`, `gain = 0.54`，每阶采用 `abs(n * 2 - 1)` 塑造锐利菜花鼓包与灼热裂沟；尾段通过 `_CoreHollow` + `_CoreShrink` + `_EdgeSoftness (0.16 → 3.65)` 实现同一团物质由内向外掏空羽化解体。
+3. **纯 C# 静态缓存 32³ 周期 3D 梯度噪声 (`Texture3D`)**：由 `VfxVolumetricBlastDriver` 首次懒加载并全局复用（R/G/B 分别为 period 4/8/16 无缝周期 Perlin 梯度噪声，A 为 period 4 周期反相 Worley 鼓包噪声；未绑定时 Shader 自动回退解析 3D Hash 噪声绝不黑屏）。
+4. **高对比 6 段黑体-浓碳烟色带（零发粉）**：`#FFFAE9`（白热爆核 HDR）→ `#E3BF5D`（炽金黄）→ `#DF3F19`（滚烫熔橙红）→ `#513000`（焦褐去粉桥梁）→ `#120C0B`（极黑火山碳烟）→ `#363131`（暗夜可读外缘炭灰）。
+5. **URP 17 体积光照与 4 步 Beer-Lambert 方向自阴影**：沿 `GetMainLight().direction`（暗室自动回退影棚主光）执行 4 步轻量阴影步进，叠加双瓣 Henyey-Greenstein 散射、天空/地面半球环境光、黄昏冷月脊线与内部爆心暖橙辐射散射。
+6. **确定性 `MaterialPropertyBlock` 驱动 (`VfxVolumetricBlastDriver`)**：实现 `IVfxReplayable`，提供 `StepSimulation(float elapsedTime)` / `SetSimulationTime(float)` / `Replay()` / `StopAndReset()`；严格保障 `t = 0.00s`（`frame_0000`）隐藏静寂、中段 `Opacity = 1.0` 扎实厚重体量与 `t <= 2.24s`（`frame_0047 == frame_0000`）干净闭环。
