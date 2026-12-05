@@ -92,11 +92,16 @@
 - **变体关键词**：仅使用两个 `shader_feature_local`（`_DEPTH_CLIP` 与 `_SELF_SHADOW`，默认全开），全 4 变体 100% 通过 `fxc.exe /WX` 零告警校验。
 - **解析深度软贴地**：在归一化对象空间 `[-1, 1]^3` 以世界米距参数化射线 AABB 求交，与 URP `SampleSceneDepth` 转换后的世界射线距离执行 `tFar = min(tFar, tScene)` 并施加 `_ContactSoftness` 柔和接触衰减，零硬切线绕过地面与石柱。
 
-## 2. 6 大核心图形学特性
+## 2. 6 大核心图形学特性（v7 基准 + v8 双场实战技能升级）
 
-1. **5 瓣非对称平滑融合 SDF (`SmoothMinPoly`)**：通过 `_Lobe0` ~ `_Lobe4` + `_SmoothUnionK` 融合出非对称火山蘑菇云（主核 + 左右肩瓣 + 贴地前滚裙瓣 + 顶冠瓣），彻底打破单球僵硬感。
-2. **5 阶折叠绝对值湍流 (`FBM5_Billowy`) + 由内向外掏空**：`lacunarity = 2.07`, `gain = 0.54`，每阶采用 `abs(n * 2 - 1)` 塑造锐利菜花鼓包与灼热裂沟；尾段通过 `_CoreHollow` + `_CoreShrink` + `_EdgeSoftness (0.16 → 3.65)` 实现同一团物质由内向外掏空羽化解体。
-3. **纯 C# 静态缓存 32³ 周期 3D 梯度噪声 (`Texture3D`)**：由 `VfxVolumetricBlastDriver` 首次懒加载并全局复用（R/G/B 分别为 period 4/8/16 无缝周期 Perlin 梯度噪声，A 为 period 4 周期反相 Worley 鼓包噪声；未绑定时 Shader 自动回退解析 3D Hash 噪声绝不黑屏）。
-4. **高对比 6 段黑体-浓碳烟色带（零发粉）**：`#FFFAE9`（白热爆核 HDR）→ `#E3BF5D`（炽金黄）→ `#DF3F19`（滚烫熔橙红）→ `#513000`（焦褐去粉桥梁）→ `#120C0B`（极黑火山碳烟）→ `#363131`（暗夜可读外缘炭灰）。
-5. **URP 17 体积光照与 4 步 Beer-Lambert 方向自阴影**：沿 `GetMainLight().direction`（暗室自动回退影棚主光）执行 4 步轻量阴影步进，叠加双瓣 Henyey-Greenstein 散射、天空/地面半球环境光、黄昏冷月脊线与内部爆心暖橙辐射散射。
-6. **确定性 `MaterialPropertyBlock` 驱动 (`VfxVolumetricBlastDriver`)**：实现 `IVfxReplayable`，提供 `StepSimulation(float elapsedTime)` / `SetSimulationTime(float)` / `Replay()` / `StopAndReset()`；严格保障 `t = 0.00s`（`frame_0000`）隐藏静寂、中段 `Opacity = 1.0` 扎实厚重体量与 `t <= 2.24s`（`frame_0047 == frame_0000`）干净闭环。
+1. **5 瓣非对称平滑融合 SDF (`SmoothMinPoly`)**：通过 `_Lobe0` ~ `_Lobe4` + `_SmoothUnionK` 融合出非对称火山蘑菇云（主核 + 左右肩瓣 + 贴地前滚裙瓣 + 顶冠瓣），彻底打破单球僵硬感；靠近包围盒边界自动衰减有效位移 (`EvalEffectiveDisplacement`) 杜绝高位移外缘浮沫小点。
+2. **5 阶折叠绝对值湍流 (`FBM5_Billowy`) + 3D 旋度偏移 + 由内向外掏空**：`lacunarity = 2.07`, `gain = 0.54`，加入轻微三维旋度偏移 `EvalBlastCurlOffset` 消除轴向横条纹；每阶融合折叠 Perlin 与反相 Worley 鼓包并叠合 G/B 细纹；尾段通过 `_CoreHollow` + `_CoreShrink` + `_EdgeSoftness` + `_SmokeDecompress` 实现质量守恒变稀与由内向外有机镂空消散。
+3. **纯 C# 静态缓存无缝 32³ / 64³ 周期 3D 梯度噪声 (`Texture3D`)**：由 `VfxVolumetricBlastDriver` 首次懒加载并按分辨率分别静态缓存（`sharedNoiseVolume32` / `sharedNoiseVolume64`，LUT 预计算线性 `O(N³)` 算法，64³ 首次生成实测远低于 250ms；R/G/B 分别为 period 4/8/16 无缝周期 Perlin 梯度噪声，A 为 period 4 周期反相 Worley 鼓包噪声；未绑定时自动回退解析 3D Hash 噪声）。
+4. **v8 耦合双场「饱满火球非线性向心收缩 × 烟云反向外扩」（100% 向后兼容 v7）**：
+   - 默认 `_FireFieldEnable = 0.0`、`_CraterBounceBoost = 0.32`、`_SmokeDecompress = 0.0`，所有 v7 材质与 `BlastCadenceProfile.V7Volumetric` 行为 100% 不变。
+   - 启用 `_FireFieldEnable = 1.0`（`BlastCadenceProfile.V8CombatSkill`，默认 `1.52s` 干脆实战节奏）后：
+     - **火球场 (`_FireCoreCenter`, `_FireCoreRadius`, `_FireShapeAniso`, `_FireShellSoftness`, `_FireDominance`)**：`0.02~0.14s` 四次缓出急膨至 `r = 0.55` 撑满 75%~85% 爆心；`0.14~0.34s` 饱满高能翻卷燃烧；`0.34~0.74s` 经“慢起剥离 (`0.52→0.40`) → 加速向心坍缩 (`0.40→0.14`) → 干脆熄灭 (`0.14→0.00`)”非线性由外向内收缩，同时同一 5 阶湍流啃噬火边撕出凌厉火舌并经 `#513000` 桥梁防粉红过渡。
+     - **反向外扩烟云 (`_SmokeDecompress`)**：`0.04~0.32s` 贴地 1:1 咬合焦坑（归一化半径 `~0.52`），`0.24~1.50s` 五瓣持续向外膨胀扩散至 `~0.85`（净外扩 `+65%`，水平质心稳定零横飘），同步质量守恒变稀、`_CoreHollow` 自 `0.78s` 有机镂空、`_Opacity` 于 `1.48~1.52s` 干脆收净（在 `1.80s` 循环中 `t >= 1.54s` 严格静寂闭环）。
+     - **地坑暖反弹光 (`_CraterBounceBoost`)**：`0.08~0.70s` 保持 `1.15` 托亮底部翻卷烟瓣，`0.70~1.15s` 平滑回落至 `0.25`。
+5. **自适应壳层加密步进 + 首次命中表面精定位（消灭无 TAA 静态 IGN 半调颗粒）**：主射线步进总步数上限严格锁在 `min(_MaxSteps, 96)` 内；命中体积壳层（`coarseSdf < _Displacement + 0.16`）自动加密至 `0.55 * stepLenWS` 并保持 Beer-Lambert 步长不变积分，静态 IGN 抖动振幅收敛至 `0.42 * stepLenWS`，首次击中表面壳层先做 1 步沿射线回退半步的等值面精定位再算 3 轴差分法线。
+6. **URP 17 体积光照、4 步 Beer-Lambert 自阴影与确定性 `MaterialPropertyBlock` 驱动**：沿 `GetMainLight().direction` 执行 4 步阴影步进、双瓣 Henyey-Greenstein 相位散射、半球环境光与黄昏冷月脊线；`VfxVolumetricBlastDriver` 实现 `IVfxReplayable` 并暴露 `CurrentFireRadius`、`CurrentFireIntensity`、`CurrentSmokeSpreadFactor`、`CurrentSmokeDecompress`、`CurrentOpacity`、`CurrentNoiseResolution`、`CurrentCraterBounceBoost` 只读调试属性供 EditMode 自动化校验。
