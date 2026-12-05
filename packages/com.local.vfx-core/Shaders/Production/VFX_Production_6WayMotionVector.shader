@@ -43,6 +43,14 @@ Shader "VFXCore/Production 6-Way MotionVector"
         _EmissionIntensity ("Blackbody Emission Intensity", Range(0.0, 12.0)) = 3.2
         _FireFade ("Fire Core Intensity Multiplier (0=Cooled, 1=Full)", Range(0.0, 1.0)) = 1.0
 
+        [Header(Real Time Smoke Flow And Wispy Erosion)]
+        _SmokeDensityGamma ("Smoke Softness Gamma", Range(0.4, 2.5)) = 1.0
+        _SmokeFlowSpeed ("Real Time Smoke Flow Speed", Vector) = (0.0, 0.35, 0.0, 0.0)
+        _SmokeFlowDistort ("Real Time Smoke Flow Distort", Range(0.0, 0.08)) = 0.0
+        _SmokeFlowFreq ("Real Time Smoke Flow Noise Freq", Range(1.0, 12.0)) = 4.5
+        _WispyErodeStrength ("Wispy Edge Alpha Erosion", Range(0.0, 1.0)) = 0.0
+        _WispyErodeSoftness ("Wispy Erosion Softness", Range(0.05, 0.6)) = 0.25
+
         [Header(Soft Particles and Depth Blending)]
         [Toggle(_SOFT_PARTICLES)] _SoftParticles ("Enable Soft Particles", Float) = 0
         _SoftParticleFade ("Soft Particle Fade Distance", Range(0.0, 5.0)) = 0.65
@@ -130,6 +138,13 @@ Shader "VFXCore/Production 6-Way MotionVector"
                 half _EmissionIntensity;
                 half _FireFade;
 
+                half _SmokeDensityGamma;
+                float4 _SmokeFlowSpeed;
+                float _SmokeFlowDistort;
+                float _SmokeFlowFreq;
+                half _WispyErodeStrength;
+                half _WispyErodeSoftness;
+
                 float _SoftParticleFade;
 
                 float _SrcBlend;
@@ -179,7 +194,37 @@ Shader "VFXCore/Production 6-Way MotionVector"
             half VFXSafePow(half baseVal, half exponent)
             {
                 half safeBase = saturate(baseVal);
-                return (safeBase > (half)1e-5) ? pow(safeBase, max(exponent, (half)0.01)) : (half)0.0;
+                return (safeBase > (half)1e-5) ? pow(max(safeBase, (half)1e-5), max(exponent, (half)0.01)) : (half)0.0;
+            }
+
+            float VFXHash21(float2 p)
+            {
+                p = frac(p * float2(123.34, 456.21));
+                p += dot(p, p + 45.32);
+                return frac(p.x * p.y);
+            }
+
+            float VFXValueNoise2D(float2 p)
+            {
+                float2 i = floor(p);
+                float2 f = frac(p);
+                // Quintic smoothstep for C2 continuous fluid gradients without blocky artifacts
+                float2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+
+                float a = VFXHash21(i);
+                float b = VFXHash21(i + float2(1.0, 0.0));
+                float c = VFXHash21(i + float2(0.0, 1.0));
+                float d = VFXHash21(i + float2(1.0, 1.0));
+
+                return lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y);
+            }
+
+            float VFXSmokeFBM2(float2 p)
+            {
+                float n0 = VFXValueNoise2D(p);
+                float2 p1 = float2(p.x * 1.6 - p.y * 1.2, p.x * 1.2 + p.y * 1.6) + float2(17.3, 31.7);
+                float n1 = VFXValueNoise2D(p1);
+                return n0 * 0.65 + n1 * 0.35;
             }
 
             half Evaluate6WayDot(half3 pos6, half3 neg6, half3 dirCamSpace)
@@ -270,6 +315,7 @@ Shader "VFXCore/Production 6-Way MotionVector"
                 float2 cellMax0;
                 float2 cellMin1;
                 float2 cellMax1;
+                float2 localUV;
                 float blend;
 
                 #ifdef _USE_PARTICLE_FLIPBOOK
@@ -283,6 +329,7 @@ Shader "VFXCore/Production 6-Way MotionVector"
                     cellMax0 = (cellIdx0 + 1.0) * cellScale - texelPad;
                     cellMin1 = cellIdx1 * cellScale + texelPad;
                     cellMax1 = (cellIdx1 + 1.0) * cellScale - texelPad;
+                    localUV = saturate((uv0 - cellIdx0 * cellScale) * gridSize);
                 #else
                     float totalFrames = max(1.0, gridSize.x * gridSize.y);
                     float manualProgress = saturate(_FrameProgress + progressOffset);
@@ -298,12 +345,13 @@ Shader "VFXCore/Production 6-Way MotionVector"
                     cellMax0 = rawCellMax0 - texelPad;
                     cellMin1 = rawCellMin1 + texelPad;
                     cellMax1 = rawCellMax1 - texelPad;
+                    localUV = saturate(input.uv01.xy);
                 #endif
 
                 float2 uv0Safe = clamp(uv0, cellMin0, cellMax0);
                 float2 uv1Safe = clamp(uv1, cellMin1, cellMax1);
 
-                // 2. Anti-Atlas-Bleed Motion Vector Optical Flow Warping
+                // 2. Anti-Atlas-Bleed Motion Vector Optical Flow Warping + Real-Time Fluid Advection
                 // RG encoded in [0..1] where 0.5 = zero motion, R = +right, G = +up
                 float2 mvSampleA = SAMPLE_TEXTURE2D(_AtlasMotionVec, sampler_AtlasMotionVec, uv0Safe).rg;
                 float2 mvSampleB = SAMPLE_TEXTURE2D(_AtlasMotionVec, sampler_AtlasMotionVec, uv1Safe).rg;
@@ -311,8 +359,27 @@ Shader "VFXCore/Production 6-Way MotionVector"
                 float2 mvA = (mvSampleA * 2.0 - 1.0) * _MotionStrength * cellScale;
                 float2 mvB = (mvSampleB * 2.0 - 1.0) * _MotionStrength * cellScale;
 
-                float2 uv0Warped = clamp(uv0Safe - mvA * blend, cellMin0, cellMax0);
-                float2 uv1Warped = clamp(uv1Safe + mvB * (1.0 - blend), cellMin1, cellMax1);
+                float2 flowOffset = float2(0.0, 0.0);
+                if (_SmokeFlowDistort > 0.0001)
+                {
+                    float2 flowScroll = _Time.y * _SmokeFlowSpeed.xy;
+                    float flowFreq = max(_SmokeFlowFreq, 0.01);
+                    // Subtract flowScroll so positive +Y speed visibly advects smoke turbulence upward
+                    float2 flowCoord = localUV * flowFreq - flowScroll;
+
+                    float flowX = VFXValueNoise2D(flowCoord + float2(3.7, 11.3)) * 2.0 - 1.0;
+                    float flowY = VFXValueNoise2D(flowCoord + float2(29.1, 7.9)) * 2.0 - 1.0;
+                    float swirl = VFXValueNoise2D(flowCoord * 1.85 - flowScroll * 0.6 + float2(13.5, 41.2)) * 2.0 - 1.0;
+                    float2 flowDir = float2(flowX + swirl * 0.35, flowY - swirl * 0.25);
+
+                    // Soft edge guard inside each cell prevents border stretching while clamp guarantees zero cross-cell bleed
+                    float2 edgeDist = min(localUV, 1.0 - localUV);
+                    float edgeGuard = smoothstep(0.0, 0.08, min(edgeDist.x, edgeDist.y));
+                    flowOffset = flowDir * (_SmokeFlowDistort * edgeGuard) * cellScale;
+                }
+
+                float2 uv0Warped = clamp(uv0Safe - mvA * blend + flowOffset, cellMin0, cellMax0);
+                float2 uv1Warped = clamp(uv1Safe + mvB * (1.0 - blend) + flowOffset, cellMin1, cellMax1);
 
                 half blendH = (half)blend;
 
@@ -416,8 +483,35 @@ Shader "VFXCore/Production 6-Way MotionVector"
                 half3 fireColor = emission.rgb * _EmissionTint.rgb * (effectiveEmissionIntensity * fireFade);
                 half3 finalRGB = (smokeColor + fireColor) * input.color.rgb;
 
-                // 7. Volumetric Smoke & Fire Alpha Composition + Optional Soft Particles + Fog
-                half smokeAlpha = saturate(pos6.a * _SmokeOpacity);
+                // 7. Volumetric Smoke Softness Curve, Wispy Edge Erosion & Fire Alpha Composition
+                half rawSmokeAlpha = saturate(pos6.a * _SmokeOpacity);
+                half smokeAlpha = (abs(_SmokeDensityGamma - (half)1.0) > (half)0.001)
+                    ? VFXSafePow(rawSmokeAlpha, _SmokeDensityGamma)
+                    : rawSmokeAlpha;
+
+                if (_WispyErodeStrength > (half)0.001)
+                {
+                    half fadeProgress = (half)1.0 - saturate(input.color.a);
+                    half activeFade = smoothstep((half)0.0, (half)0.06, fadeProgress);
+                    half effectiveErode = saturate(_WispyErodeStrength) * activeFade;
+
+                    float2 wispSpeed = _SmokeFlowSpeed.xy;
+                    if (dot(wispSpeed, wispSpeed) < 1e-5)
+                    {
+                        wispSpeed = float2(0.0, 0.35);
+                    }
+                    float wispFreq = max(_SmokeFlowFreq, 1.0);
+                    float2 wispUV = localUV * float2(wispFreq * 1.15, wispFreq * 0.85) - _Time.y * (wispSpeed * 1.25);
+                    half wispNoise = (half)VFXSmokeFBM2(wispUV);
+
+                    // Thin outer edges shred into rising wispy tendrils first while dense wisps dissipate last
+                    half wispyField = saturate(smokeAlpha * (half)0.55 + wispNoise * (half)0.65);
+                    half erodeSoft = max(_WispyErodeSoftness, (half)0.05);
+                    half erodeThreshold = fadeProgress * ((half)1.0 + erodeSoft) - erodeSoft * (half)0.5;
+                    half wispyMask = smoothstep(erodeThreshold, erodeThreshold + erodeSoft, wispyField);
+                    smokeAlpha *= lerp((half)1.0, wispyMask, effectiveErode);
+                }
+
                 half fireAlpha = saturate(emission.a * fireFade);
                 half combinedAlpha = saturate(smokeAlpha + fireAlpha * ((half)1.0 - smokeAlpha));
                 half finalAlpha = saturate(combinedAlpha * _SmokeAlbedoTint.a * input.color.a);

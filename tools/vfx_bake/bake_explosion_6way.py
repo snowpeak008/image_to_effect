@@ -69,10 +69,13 @@ DEFAULT_BLENDER_CANDIDATES = [
 # 16 evenly representative frames from 1..64 for the 4x4 beauty contact sheet
 PREVIEW_16_FRAMES = [1, 3, 5, 8, 11, 14, 18, 22, 27, 32, 37, 42, 48, 54, 59, 64]
 DIAGNOSTIC_FRAME = 16
-VALID_PRESETS = ("hero_fireball", "billow_smoke")
+VALID_PRESETS = ("hero_fireball", "billow_smoke", "flowing_plume", "wispy_roll")
+FLOWING_SMOKE_PRESETS = ("flowing_plume", "wispy_roll")
 DEFAULT_SEED_BY_PRESET = {
     "hero_fireball": 0,
     "billow_smoke": 202612,
+    "flowing_plume": 202605,
+    "wispy_roll": 202609,
 }
 
 
@@ -203,6 +206,10 @@ def _setup_and_bake_mantaflow(
       - preset='hero_fireball' (default): multi-lobe asymmetric blast fireball -> rolling mushroom cloud.
       - preset='billow_smoke': wider, strongly asymmetric rolling charcoal smoke + low ground-hugging
         dust wave with stronger vorticity/turbulence, denser soot, and restrained early lower-crack embers.
+      - preset='flowing_plume': high-velocity blast surge -> continuous buoyant rolling ascent -> feathered wisps
+        dissolving naturally across all 64 frames (never freezes after f25!).
+      - preset='wispy_roll': ground-skimming rolling smoke wave & gentle diagonal convection wisps with
+        delicate translucent filaments and smooth logarithmic dissipation (no heavy fire, no solid clumps!).
     """
     scene.frame_start = 1
     scene.frame_end = frame_end
@@ -210,6 +217,10 @@ def _setup_and_bake_mantaflow(
 
     if preset == "billow_smoke":
         return _setup_and_bake_mantaflow_billow_smoke(scene, cache_dir, res=res, frame_end=frame_end, seed=seed)
+    if preset == "flowing_plume":
+        return _setup_and_bake_mantaflow_flowing_plume(scene, cache_dir, res=res, frame_end=frame_end, seed=seed)
+    if preset == "wispy_roll":
+        return _setup_and_bake_mantaflow_wispy_roll(scene, cache_dir, res=res, frame_end=frame_end, seed=seed)
 
     # ------------------------------------------------------------------
     # PRESET: hero_fireball (100% backward-compatible with v5 baseline)
@@ -569,6 +580,497 @@ def _setup_and_bake_mantaflow_billow_smoke(
     return domain, bake_sec, vdb_count
 
 
+def _setup_and_bake_mantaflow_flowing_plume(
+    scene,
+    cache_dir: Path,
+    res: int = 96,
+    frame_end: int = 64,
+    seed: int = 202605,
+):
+    """
+    Preset `flowing_plume` (v6):
+      - High-velocity asymmetric blast ignition (f01..f18) -> rapid fire core ascent & fade into plume (f20..f32)
+      - Continuous strong thermal buoyancy (beta=1.90, alpha=-0.35) + full-duration updraft WIND +
+        drifting/rotating large-scale curl TURBULENCE & VORTEX across ALL 64 frames (ZERO post-f25 freeze!)
+      - Real Mantaflow logarithmic smoke dissipation (use_dissolve_smoke=True, dissolve_speed=22, log=True)
+        so outer wisps feather out early and the core thins gracefully by f48..f64.
+    """
+    rng = random.Random(seed)
+
+    # Tall & well-proportioned fixed domain so rising plume fills frame richly without EVER touching walls:
+    # X in [-4.0, 4.0], Y in [-3.3, 3.3], Z in [-3.4, 6.4]
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, 0.0, 1.50))
+    domain = bpy.context.active_object
+    domain.name = "MantaFlowingPlumeDomain"
+    domain.scale = (8.0, 6.6, 9.8)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+
+    dom_mod = domain.modifiers.new(name="Fluid", type="FLUID")
+    dom_mod.fluid_type = "DOMAIN"
+    ds = dom_mod.domain_settings
+    ds.domain_type = "GAS"
+    ds.resolution_max = res
+    ds.use_adaptive_domain = False
+
+    # Continuous flowing buoyant plume physics (NO heavy drag stall!)
+    ds.time_scale = 0.78
+    ds.vorticity = 2.95
+    ds.alpha = -0.35               # Buoyancy Density = -0.35 (cool outer soot curls into vortex rings)
+    ds.beta = 1.90                 # Buoyancy Heat    = 1.90 (strong thermal updraft)
+    ds.flame_smoke = 1.18          # Restrained soot generation so res=96 f24 core stays velvety translucent!
+    ds.flame_vorticity = 2.25
+    ds.burning_rate = 0.80         # Vigorous early fire that burns out cleanly into flowing smoke by f20..f32
+    ds.flame_max_temp = 4.30
+    ds.flame_ignition = 0.90
+
+    # True Mantaflow logarithmic smoke dissolution (outer wisps fade first, core thins by f48..f64)
+    ds.use_dissolve_smoke = True
+    ds.dissolve_speed = 22
+    ds.use_dissolve_smoke_log = True
+
+    # Smooth silky ribbon-like upres billows (avoid dusty grit!)
+    ds.use_noise = True
+    ds.noise_scale = 2
+    ds.noise_strength = 0.90
+    ds.noise_pos_scale = round(1.26 + rng.uniform(-0.05, 0.05), 3)
+    ds.noise_time_anim = 0.26
+
+    ds.cache_type = "ALL"
+    ds.cache_data_format = "OPENVDB"
+    ds.cache_directory = str(cache_dir)
+    ds.cache_frame_start = 1
+    ds.cache_frame_end = frame_end
+
+    # Lower-center asymmetric multi-lobe emitters surging upward with clear buffer above floor (Z=-3.4)
+    emit_z0 = -1.20
+    # (name, rad, loc, scale_xyz, fuel, temp, dens, vnorm, vcoord, cutoff, fuel_cutoff)
+    emitter_specs = [
+        ("PlumeCoreJet",    0.58, ( 0.00,  0.00, emit_z0 + 0.00), (1.16, 1.02, 1.16), 3.30, 3.85, 0.72, 2.4, ( 0.10, -0.05, 3.15), 14, 11),
+        ("PlumeCrownSpear", 0.42, ( 0.22, -0.10, emit_z0 + 0.58), (0.98, 0.92, 1.32), 2.75, 3.45, 0.62, 2.2, ( 0.42, -0.14, 3.65), 10,  8),
+        ("PlumeLobeRight",  0.48, ( 0.70,  0.08, emit_z0 + 0.16), (1.28, 0.96, 0.88), 2.35, 3.00, 0.68, 2.1, ( 1.65,  0.20, 2.30), 12,  9),
+        ("PlumeLobeLeft",   0.50, (-0.66, -0.10, emit_z0 + 0.08), (1.32, 0.98, 0.86), 2.40, 3.05, 0.70, 2.1, (-1.60, -0.22, 2.15), 13,  9),
+        ("PlumeForeCurl",   0.44, (-0.16, -0.46, emit_z0 + 0.22), (1.18, 0.92, 0.90), 2.05, 2.75, 0.64, 1.9, (-0.22, -1.05, 2.40), 11,  8),
+        ("PlumeRearVeil",   0.46, ( 0.24,  0.44, emit_z0 + 0.26), (1.20, 0.94, 0.96), 1.85, 2.60, 0.60, 1.8, ( 0.40,  1.00, 2.60), 12,  8),
+    ]
+
+    for idx, (name, rad, loc, sc, fuel, temp, dens, vnorm, vcoord, cutoff, fuel_cutoff) in enumerate(emitter_specs):
+        jloc = (
+            loc[0] + rng.uniform(-0.10, 0.10),
+            loc[1] + rng.uniform(-0.08, 0.08),
+            loc[2] + rng.uniform(-0.08, 0.08),
+        )
+        jrad = rad * rng.uniform(0.94, 1.06)
+        jrot = (rng.uniform(-0.28, 0.28), rng.uniform(-0.28, 0.28), rng.uniform(-0.6, 0.6))
+        jvcoord = (
+            vcoord[0] + rng.uniform(-0.20, 0.20),
+            vcoord[1] + rng.uniform(-0.16, 0.16),
+            vcoord[2] + rng.uniform(-0.20, 0.20),
+        )
+        em = _create_organic_emitter_mesh(
+            name,
+            jrad,
+            jloc,
+            seed + (idx + 1) * 997,
+            scale_xyz=sc,
+            rot_euler=jrot,
+            noise_amp1=0.38,
+            noise_amp2=0.16,
+        )
+        mod = em.modifiers.new(name="Fluid", type="FLUID")
+        mod.fluid_type = "FLOW"
+        fs = mod.flow_settings
+        fs.flow_type = "BOTH"
+        fs.flow_behavior = "INFLOW"
+        fs.flow_source = "MESH"
+        fs.surface_distance = 1.15
+        fs.volume_density = 1.0
+        fs.density = dens
+        fs.fuel_amount = fuel
+        fs.temperature = temp
+        fs.smoke_color = (1.0, 1.0, 1.0)
+        fs.use_initial_velocity = True
+        fs.velocity_normal = vnorm
+        fs.velocity_coord = jvcoord
+
+        fs.use_inflow = True
+        fs.keyframe_insert(data_path="use_inflow", frame=1)
+        fs.keyframe_insert(data_path="use_inflow", frame=cutoff)
+        fs.use_inflow = False
+        fs.keyframe_insert(data_path="use_inflow", frame=cutoff + 1)
+
+        fs.fuel_amount = fuel
+        fs.keyframe_insert(data_path="fuel_amount", frame=1)
+        fs.fuel_amount = fuel * 0.35
+        fs.keyframe_insert(data_path="fuel_amount", frame=max(2, fuel_cutoff - 1))
+        fs.fuel_amount = 0.0
+        fs.keyframe_insert(data_path="fuel_amount", frame=fuel_cutoff + 1)
+
+    # 1. Short radial blast kick (f1..f7) for explosive punch
+    bpy.ops.object.effector_add(type="FORCE", location=(0.0, 0.0, emit_z0 + 0.05))
+    rad_force = bpy.context.active_object
+    rad_force.name = "PlumeBlastPulse"
+    rad_force.field.shape = "POINT"
+    rad_force.field.falloff_power = 2.0
+    rad_force.field.use_max_distance = True
+    rad_force.field.distance_max = 2.4
+    rad_force.field.strength = 7.5
+    rad_force.field.keyframe_insert(data_path="strength", frame=1)
+    rad_force.field.strength = 3.2
+    rad_force.field.keyframe_insert(data_path="strength", frame=4)
+    rad_force.field.strength = 0.0
+    rad_force.field.keyframe_insert(data_path="strength", frame=8)
+
+    # 2. Full-duration balanced updraft + gentle cross-breeze WIND
+    #    (steadily lifts & rolls smoke upward across f1..f64 without slamming into ceiling!)
+    bpy.ops.object.effector_add(type="WIND", location=(0.0, 0.0, -3.4))
+    wind = bpy.context.active_object
+    wind.name = "PlumeUpdraftWind"
+    tilt_deg = 6.5 + rng.uniform(-1.5, 1.5)
+    wind.rotation_euler = (math.radians(rng.uniform(-2.0, 2.0)), math.radians(tilt_deg), 0.0)
+    wind.field.flow = 0.50
+    wind.field.noise = 0.14
+    if hasattr(wind.field, "seed"):
+        wind.field.seed = abs(seed * 3 + 17) % 10000
+    wind.field.strength = 4.4
+    wind.field.keyframe_insert(data_path="strength", frame=1)
+    wind.field.strength = 6.0
+    wind.field.keyframe_insert(data_path="strength", frame=24)
+    wind.field.strength = 6.8
+    wind.field.keyframe_insert(data_path="strength", frame=frame_end)
+
+    # 3. Animated drifting & rotating smooth curl TURBULENCE (bold flowing eddies, no fine grit!)
+    bpy.ops.object.effector_add(type="TURBULENCE", location=(0.0, 0.0, -0.35))
+    turb = bpy.context.active_object
+    turb.name = "PlumeFlowTurbulence"
+    turb.field.size = 2.00
+    turb.field.flow = 0.72
+    turb.field.noise = 0.04
+    if hasattr(turb.field, "seed"):
+        turb.field.seed = abs(seed) % 10000
+    turb.field.strength = 3.0
+    turb.field.keyframe_insert(data_path="strength", frame=1)
+    turb.field.strength = 3.6
+    turb.field.keyframe_insert(data_path="strength", frame=30)
+    turb.field.strength = 3.2
+    turb.field.keyframe_insert(data_path="strength", frame=frame_end)
+
+    turb.location = (0.0, 0.0, -0.35)
+    turb.rotation_euler = (0.0, 0.0, 0.0)
+    turb.keyframe_insert(data_path="location", frame=1)
+    turb.keyframe_insert(data_path="rotation_euler", frame=1)
+    turb.location = (0.30, 0.12, 1.25)
+    turb.rotation_euler = (0.18, -0.14, 1.35)
+    turb.keyframe_insert(data_path="location", frame=32)
+    turb.keyframe_insert(data_path="rotation_euler", frame=32)
+    turb.location = (0.65, -0.14, 2.90)
+    turb.rotation_euler = (0.36, -0.26, 2.75)
+    turb.keyframe_insert(data_path="location", frame=frame_end)
+    turb.keyframe_insert(data_path="rotation_euler", frame=frame_end)
+
+    # 4. Rising & rotating entrainment VORTEX (keeps rolling eddies & forked tails alive through f64!)
+    bpy.ops.object.effector_add(type="VORTEX", location=(0.0, 0.0, -0.45))
+    vortex = bpy.context.active_object
+    vortex.name = "PlumeEntrainVortex"
+    vortex.field.inflow = 0.10
+    vortex.field.use_max_distance = True
+    vortex.field.distance_max = 4.2
+    if hasattr(vortex.field, "seed"):
+        vortex.field.seed = abs(seed * 7 + 29) % 10000
+    vortex.field.strength = 1.65
+    vortex.field.keyframe_insert(data_path="strength", frame=1)
+    vortex.field.strength = 1.95
+    vortex.field.keyframe_insert(data_path="strength", frame=32)
+    vortex.field.strength = 1.45
+    vortex.field.keyframe_insert(data_path="strength", frame=frame_end)
+
+    vortex.location = (0.0, 0.0, -0.45)
+    vortex.rotation_euler = (math.radians(32.0), math.radians(-14.0), 0.0)
+    vortex.keyframe_insert(data_path="location", frame=1)
+    vortex.keyframe_insert(data_path="rotation_euler", frame=1)
+    vortex.location = (0.24, 0.06, 1.15)
+    vortex.rotation_euler = (math.radians(24.0), math.radians(-16.0), math.radians(105.0))
+    vortex.keyframe_insert(data_path="location", frame=32)
+    vortex.keyframe_insert(data_path="rotation_euler", frame=32)
+    vortex.location = (0.55, -0.05, 2.80)
+    vortex.rotation_euler = (math.radians(18.0), math.radians(-10.0), math.radians(215.0))
+    vortex.keyframe_insert(data_path="location", frame=frame_end)
+    vortex.keyframe_insert(data_path="rotation_euler", frame=frame_end)
+
+    bpy.context.view_layer.objects.active = domain
+    domain.select_set(True)
+    print(f"[bake] Baking Mantaflow preset=flowing_plume seed={seed} res={res} (noise_scale=2 -> {res * 2} eff), frames 1..{frame_end}...")
+    t0 = time.perf_counter()
+    with bpy.context.temp_override(active_object=domain, object=domain):
+        bpy.ops.fluid.bake_all()
+    bake_sec = time.perf_counter() - t0
+    vdb_count = len(list(cache_dir.rglob("*.vdb")))
+    print(f"[bake] Mantaflow bake finished in {bake_sec:.2f}s ({vdb_count} OpenVDB files).")
+    return domain, bake_sec, vdb_count
+
+
+def _setup_and_bake_mantaflow_wispy_roll(
+    scene,
+    cache_dir: Path,
+    res: int = 96,
+    frame_end: int = 64,
+    seed: int = 202609,
+):
+    """
+    Preset `wispy_roll` (v6):
+      - Ground-skimming shock smoke roll & post-blast lingering crater wisps
+      - Pure light translucent smoke / fine dust (no bright fire, only subtle f01..f06 residual warmth)
+      - Strong diagonal convection drift WIND + sweeping smooth curl TURBULENCE + tilted rolling VORTEX
+      - Real logarithmic smoke dissolve (use_dissolve_smoke=True, dissolve_speed=26, log=True)
+        for airy ribbon-like wisps that stretch, roll, and vanish seamlessly (ZERO solid clumps!).
+    """
+    rng = random.Random(seed)
+
+    # Well-proportioned diagonal-biased domain for crisp voxel detail & rich framing without wall contact:
+    # X in [-4.1, 4.9], Y in [-3.3, 3.3], Z in [-3.35, 5.55]
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.40, 0.0, 1.10))
+    domain = bpy.context.active_object
+    domain.name = "MantaWispyRollDomain"
+    domain.scale = (9.0, 6.6, 8.9)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+
+    dom_mod = domain.modifiers.new(name="Fluid", type="FLUID")
+    dom_mod.fluid_type = "DOMAIN"
+    ds = dom_mod.domain_settings
+    ds.domain_type = "GAS"
+    ds.resolution_max = res
+    ds.use_adaptive_domain = False
+
+    # Airy, silky rolling wisp physics with natural diagonal thermal drift
+    ds.time_scale = 0.78
+    ds.vorticity = 2.85
+    ds.alpha = 0.16                # Gentle positive buoyancy for light wispy smoke
+    ds.beta = 1.45                 # Smooth thermal convection lift
+    ds.flame_smoke = 1.50
+    ds.flame_vorticity = 1.25
+    ds.burning_rate = 1.25         # Any trace base warmth extinguishes cleanly by f06
+    ds.flame_max_temp = 1.65
+    ds.flame_ignition = 1.00
+
+    # Logarithmic dissipation for delicate, vanishing filaments
+    ds.use_dissolve_smoke = True
+    ds.dissolve_speed = 26
+    ds.use_dissolve_smoke_log = True
+
+    # Silky long-wavelength animated upres ribbons (zero dusty grit!)
+    ds.use_noise = True
+    ds.noise_scale = 2
+    ds.noise_strength = 0.92
+    ds.noise_pos_scale = round(1.18 + rng.uniform(-0.05, 0.05), 3)
+    ds.noise_time_anim = 0.30
+
+    ds.cache_type = "ALL"
+    ds.cache_data_format = "OPENVDB"
+    ds.cache_directory = str(cache_dir)
+    ds.cache_frame_start = 1
+    ds.cache_frame_end = frame_end
+
+    # Staggered multi-ribbon asymmetric smoke-wave emitters with natural spacing so distinct tendrils curl & separate!
+    emit_z0 = -1.35
+    # (name, rad, loc, scale_xyz, fuel, temp, dens, vnorm, vcoord, cutoff, fuel_cutoff)
+    emitter_specs = [
+        ("WispyCoreWarmth", 0.38, (-0.15,  0.00, emit_z0 + 0.05), (1.75, 0.86, 0.56), 0.30, 1.65, 1.02, 1.8, ( 0.60, -0.10, 1.55), 11, 4),
+        ("WispyWaveLeft",   0.42, (-1.65, -0.14, emit_z0 - 0.15), (1.88, 0.88, 0.50), 0.00, 1.25, 1.06, 2.0, (-2.00, -0.25, 0.95), 11, 1),
+        ("WispyWaveRight",  0.44, ( 1.35,  0.10, emit_z0 + 0.18), (1.78, 0.86, 0.58), 0.00, 1.45, 1.04, 2.0, ( 2.15,  0.22, 1.85), 11, 1),
+        ("WispyUpperPlume", 0.34, ( 0.52,  0.16, emit_z0 + 0.78), (1.46, 0.80, 0.66), 0.00, 1.60, 0.88, 1.9, ( 1.35,  0.30, 2.40),  9, 1),
+        ("WispySkirtFront", 0.38, (-0.72, -0.52, emit_z0 - 0.04), (1.72, 0.82, 0.52), 0.00, 1.20, 0.94, 1.7, (-0.80, -1.10, 1.25), 10, 1),
+        ("WispyTailRear",   0.36, ( 0.25,  0.48, emit_z0 + 0.24), (1.58, 0.84, 0.56), 0.00, 1.35, 0.90, 1.7, ( 0.95,  0.95, 2.00),  9, 1),
+    ]
+
+    for idx, (name, rad, loc, sc, fuel, temp, dens, vnorm, vcoord, cutoff, fuel_cutoff) in enumerate(emitter_specs):
+        jloc = (
+            loc[0] + rng.uniform(-0.10, 0.10),
+            loc[1] + rng.uniform(-0.08, 0.08),
+            loc[2] + rng.uniform(-0.06, 0.06),
+        )
+        jrad = rad * rng.uniform(0.93, 1.07)
+        jrot = (rng.uniform(-0.22, 0.22), rng.uniform(-0.28, 0.28), rng.uniform(-0.55, 0.55))
+        jvcoord = (
+            vcoord[0] + rng.uniform(-0.18, 0.18),
+            vcoord[1] + rng.uniform(-0.14, 0.14),
+            vcoord[2] + rng.uniform(-0.15, 0.15),
+        )
+        em = _create_organic_emitter_mesh(
+            name,
+            jrad,
+            jloc,
+            seed + (idx + 1) * 1013,
+            scale_xyz=sc,
+            rot_euler=jrot,
+            noise_amp1=0.44,
+            noise_amp2=0.18,
+        )
+        mod = em.modifiers.new(name="Fluid", type="FLUID")
+        mod.fluid_type = "FLOW"
+        fs = mod.flow_settings
+        fs.flow_type = "BOTH" if fuel > 0.0 else "SMOKE"
+        fs.flow_behavior = "INFLOW"
+        fs.flow_source = "MESH"
+        fs.surface_distance = 1.10
+        fs.volume_density = 1.0
+        fs.density = dens
+        fs.fuel_amount = fuel
+        fs.temperature = temp
+        fs.smoke_color = (1.0, 1.0, 1.0)
+        fs.use_initial_velocity = True
+        fs.velocity_normal = vnorm
+        fs.velocity_coord = jvcoord
+
+        fs.use_inflow = True
+        fs.keyframe_insert(data_path="use_inflow", frame=1)
+        fs.keyframe_insert(data_path="use_inflow", frame=cutoff)
+        fs.use_inflow = False
+        fs.keyframe_insert(data_path="use_inflow", frame=cutoff + 1)
+
+        if fuel > 0.0:
+            fs.fuel_amount = fuel
+            fs.keyframe_insert(data_path="fuel_amount", frame=1)
+            fs.fuel_amount = 0.0
+            fs.keyframe_insert(data_path="fuel_amount", frame=fuel_cutoff + 1)
+
+    # 1. Brief lateral wave expansion impulse (f1..f6)
+    bpy.ops.object.effector_add(type="FORCE", location=(0.0, 0.0, emit_z0 - 0.10))
+    rad_force = bpy.context.active_object
+    rad_force.name = "WispyWavePulse"
+    rad_force.field.shape = "POINT"
+    rad_force.field.falloff_power = 2.0
+    rad_force.field.use_max_distance = True
+    rad_force.field.distance_max = 2.6
+    rad_force.field.strength = 5.5
+    rad_force.field.keyframe_insert(data_path="strength", frame=1)
+    rad_force.field.strength = 2.0
+    rad_force.field.keyframe_insert(data_path="strength", frame=4)
+    rad_force.field.strength = 0.0
+    rad_force.field.keyframe_insert(data_path="strength", frame=7)
+
+    # 2. Continuous diagonal rising convection breeze (draws smoke into graceful drifting filaments f1..f64)
+    bpy.ops.object.effector_add(type="WIND", location=(-1.0, 0.0, -3.0))
+    wind = bpy.context.active_object
+    wind.name = "WispyConvectionWind"
+    tilt_deg = 22.0 + rng.uniform(-2.0, 2.0)
+    wind.rotation_euler = (math.radians(rng.uniform(-2.5, 2.5)), math.radians(tilt_deg), 0.0)
+    wind.field.flow = 0.45
+    wind.field.noise = 0.16
+    if hasattr(wind.field, "seed"):
+        wind.field.seed = abs(seed * 5 + 11) % 10000
+    wind.field.strength = 2.0
+    wind.field.keyframe_insert(data_path="strength", frame=1)
+    wind.field.strength = 2.8
+    wind.field.keyframe_insert(data_path="strength", frame=24)
+    wind.field.strength = 3.3
+    wind.field.keyframe_insert(data_path="strength", frame=frame_end)
+
+    # 3. Drifting large-scale smooth curl turbulence (carves S-curved flowing ribbons, zero grit!)
+    bpy.ops.object.effector_add(type="TURBULENCE", location=(-0.4, 0.0, -0.80))
+    turb = bpy.context.active_object
+    turb.name = "WispySilkyTurbulence"
+    turb.field.size = 2.05
+    turb.field.flow = 0.74
+    turb.field.noise = 0.04
+    if hasattr(turb.field, "seed"):
+        turb.field.seed = abs(seed) % 10000
+    turb.field.strength = 2.8
+    turb.field.keyframe_insert(data_path="strength", frame=1)
+    turb.field.strength = 3.5
+    turb.field.keyframe_insert(data_path="strength", frame=28)
+    turb.field.strength = 3.1
+    turb.field.keyframe_insert(data_path="strength", frame=frame_end)
+
+    turb.location = (-0.40, 0.00, -0.80)
+    turb.rotation_euler = (0.0, 0.0, 0.0)
+    turb.keyframe_insert(data_path="location", frame=1)
+    turb.keyframe_insert(data_path="rotation_euler", frame=1)
+    turb.location = (0.45, 0.14, 0.75)
+    turb.rotation_euler = (0.22, 0.14, 1.55)
+    turb.keyframe_insert(data_path="location", frame=32)
+    turb.keyframe_insert(data_path="rotation_euler", frame=32)
+    turb.location = (1.35, -0.16, 2.35)
+    turb.rotation_euler = (0.44, 0.28, 3.20)
+    turb.keyframe_insert(data_path="location", frame=frame_end)
+    turb.keyframe_insert(data_path="rotation_euler", frame=frame_end)
+
+    # 4. Horizontal-tilted rolling shock vortex (curls ground wave upward into elegant forked wispy tails)
+    bpy.ops.object.effector_add(type="VORTEX", location=(-0.10, 0.0, -0.85))
+    vortex = bpy.context.active_object
+    vortex.name = "WispyRollVortex"
+    vortex.field.inflow = 0.08
+    vortex.field.use_max_distance = True
+    vortex.field.distance_max = 4.2
+    if hasattr(vortex.field, "seed"):
+        vortex.field.seed = abs(seed * 11 + 3) % 10000
+    vortex.field.strength = 1.65
+    vortex.field.keyframe_insert(data_path="strength", frame=1)
+    vortex.field.strength = 1.50
+    vortex.field.keyframe_insert(data_path="strength", frame=28)
+    vortex.field.strength = 1.05
+    vortex.field.keyframe_insert(data_path="strength", frame=frame_end)
+
+    vortex.location = (-0.10, 0.0, -0.85)
+    vortex.rotation_euler = (math.radians(70.0), math.radians(-16.0), math.radians(12.0))
+    vortex.keyframe_insert(data_path="location", frame=1)
+    vortex.keyframe_insert(data_path="rotation_euler", frame=1)
+    vortex.location = (0.42, 0.06, 0.65)
+    vortex.rotation_euler = (math.radians(52.0), math.radians(-12.0), math.radians(95.0))
+    vortex.keyframe_insert(data_path="location", frame=32)
+    vortex.keyframe_insert(data_path="rotation_euler", frame=32)
+    vortex.location = (1.10, -0.05, 2.15)
+    vortex.rotation_euler = (math.radians(38.0), math.radians(-8.0), math.radians(185.0))
+    vortex.keyframe_insert(data_path="location", frame=frame_end)
+    vortex.keyframe_insert(data_path="rotation_euler", frame=frame_end)
+
+    bpy.context.view_layer.objects.active = domain
+    domain.select_set(True)
+    print(f"[bake] Baking Mantaflow preset=wispy_roll seed={seed} res={res} (noise_scale=2 -> {res * 2} eff), frames 1..{frame_end}...")
+    t0 = time.perf_counter()
+    with bpy.context.temp_override(active_object=domain, object=domain):
+        bpy.ops.fluid.bake_all()
+    bake_sec = time.perf_counter() - t0
+    vdb_count = len(list(cache_dir.rglob("*.vdb")))
+    print(f"[bake] Mantaflow bake finished in {bake_sec:.2f}s ({vdb_count} OpenVDB files).")
+    return domain, bake_sec, vdb_count
+
+
+def _add_feathered_smoke_density_chain(
+    nt,
+    density_mul: float,
+    cutoff_min: float = 0.010,
+    cutoff_max: float = 1.00,
+    density_power: float = 1.22,
+):
+    """
+    Soft, feathered translucent smoke density mapping for true atmospheric smoke presets
+    (`flowing_plume`, `wispy_roll`): preserves delicate low-density wispy tails (alpha 0.05..0.55)
+    while retaining sculpted 6-axis directional shading inside the core (alpha 0.80..0.95).
+    """
+    attr_d = nt.nodes.new("ShaderNodeAttribute")
+    attr_d.attribute_name = "density"
+
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    mr.interpolation_type = "LINEAR"
+    mr.clamp = True
+    mr.inputs["From Min"].default_value = cutoff_min
+    mr.inputs["From Max"].default_value = cutoff_max
+    mr.inputs["To Min"].default_value = 0.0
+    mr.inputs["To Max"].default_value = 1.0
+
+    pow_d = nt.nodes.new("ShaderNodeMath")
+    pow_d.operation = "POWER"
+    pow_d.inputs[1].default_value = density_power
+
+    mul_d = nt.nodes.new("ShaderNodeMath")
+    mul_d.operation = "MULTIPLY"
+    mul_d.inputs[1].default_value = density_mul
+
+    nt.links.new(attr_d.outputs["Fac"], mr.inputs["Value"])
+    nt.links.new(mr.outputs["Result"], pow_d.inputs[0])
+    nt.links.new(pow_d.outputs["Value"], mul_d.inputs[0])
+    return mul_d.outputs["Value"]
+
+
 def _add_crisp_density_chain(nt, density_mul: float, cutoff_min: float = 0.075, cutoff_max: float = 0.72):
     """
     Trim low-density numerical diffusion haze (`< cutoff_min`) with a smooth step so every smoke
@@ -599,6 +1101,8 @@ def _build_mat_6way_smoke(
     anisotropy: float = 0.24,
     cutoff_min: float = 0.075,
     cutoff_max: float = 0.68,
+    use_feathered: bool = False,
+    density_power: float = 1.0,
 ):
     """Pure white diffuse smoke for exact 6-Way directional lightmap baking (Linear)."""
     mat = bpy.data.materials.new("Mat_V5_6Way_Smoke")
@@ -607,7 +1111,16 @@ def _build_mat_6way_smoke(
 
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     pv = nt.nodes.new("ShaderNodeVolumePrincipled")
-    dens_sock = _add_crisp_density_chain(nt, density_mul=density_mul, cutoff_min=cutoff_min, cutoff_max=cutoff_max)
+    if use_feathered:
+        dens_sock = _add_feathered_smoke_density_chain(
+            nt,
+            density_mul=density_mul,
+            cutoff_min=cutoff_min,
+            cutoff_max=cutoff_max,
+            density_power=density_power,
+        )
+    else:
+        dens_sock = _add_crisp_density_chain(nt, density_mul=density_mul, cutoff_min=cutoff_min, cutoff_max=cutoff_max)
 
     pv.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
     pv.inputs["Anisotropy"].default_value = anisotropy
@@ -624,6 +1137,8 @@ def _build_mat_emission_blackbody(density_mul: float = 7.5, preset: str = "hero_
     Zero-external-light physical blackbody fire core with realistic smoke self-absorption.
     - hero_fireball: Rich incandescent white-gold -> fiery orange -> deep volcanic blood-red.
     - billow_smoke:  Heavier charcoal smoke absorption + restrained dark ember cracks (early smolder, fades out).
+    - flowing_plume: Bright rapid ignition fire core (f01..f18) retreating cleanly into feathered smoke (f20..f32).
+    - wispy_roll:    Pure airy smoke / dust with only whisper-subtle residual base warmth (f01..f06).
     """
     mat = bpy.data.materials.new("Mat_V5_Emission_Fire")
     nt = mat.node_tree
@@ -632,12 +1147,23 @@ def _build_mat_emission_blackbody(density_mul: float = 7.5, preset: str = "hero_
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     pv = nt.nodes.new("ShaderNodeVolumePrincipled")
     is_billow = preset == "billow_smoke"
-    dens_sock = _add_crisp_density_chain(
-        nt,
-        density_mul=density_mul,
-        cutoff_min=0.055 if is_billow else 0.075,
-        cutoff_max=0.62 if is_billow else 0.68,
-    )
+    is_plume = preset == "flowing_plume"
+    is_wispy = preset == "wispy_roll"
+    if is_plume or is_wispy:
+        dens_sock = _add_feathered_smoke_density_chain(
+            nt,
+            density_mul=density_mul,
+            cutoff_min=0.017 if is_plume else 0.012,
+            cutoff_max=5.60 if is_plume else 4.40,
+            density_power=0.72 if is_plume else 0.80,
+        )
+    else:
+        dens_sock = _add_crisp_density_chain(
+            nt,
+            density_mul=density_mul,
+            cutoff_min=0.055 if is_billow else 0.075,
+            cutoff_max=0.62 if is_billow else 0.68,
+        )
 
     attr_f = nt.nodes.new("ShaderNodeAttribute")
     attr_f.attribute_name = "flame"
@@ -645,14 +1171,21 @@ def _build_mat_emission_blackbody(density_mul: float = 7.5, preset: str = "hero_
     mr_f = nt.nodes.new("ShaderNodeMapRange")
     mr_f.interpolation_type = "LINEAR"
     mr_f.clamp = True
-    mr_f.inputs["From Min"].default_value = 0.05 if is_billow else 0.06
+    mr_f.inputs["From Min"].default_value = 0.12 if is_wispy else (0.08 if is_plume else (0.05 if is_billow else 0.06))
     mr_f.inputs["From Max"].default_value = 0.92
     mr_f.inputs["To Min"].default_value = 0.0
     mr_f.inputs["To Max"].default_value = 1.0
 
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     elts = ramp.color_ramp.elements
-    if is_billow:
+    if is_wispy:
+        elts[0].position = 0.10
+        elts[0].color = (0.0, 0.0, 0.0, 1.0)
+        elts[1].position = 0.96
+        elts[1].color = (0.85, 0.22, 0.01, 1.0)     # subtle smoldering warmth only in earliest base
+        e1 = ramp.color_ramp.elements.new(0.45)
+        e1.color = (0.35, 0.02, 0.002, 1.0)
+    elif is_billow:
         elts[0].position = 0.06
         elts[0].color = (0.0, 0.0, 0.0, 1.0)
         elts[1].position = 0.96
@@ -675,7 +1208,7 @@ def _build_mat_emission_blackbody(density_mul: float = 7.5, preset: str = "hero_
 
     mul_e = nt.nodes.new("ShaderNodeMath")
     mul_e.operation = "MULTIPLY"
-    mul_e.inputs[1].default_value = 2.6 if is_billow else 4.6
+    mul_e.inputs[1].default_value = 1.1 if is_wispy else (4.2 if is_plume else (2.6 if is_billow else 4.6))
 
     # Pure dark absorbing smoke so billowing folds carve glowing volcanic fissures
     pv.inputs["Color"].default_value = (0.0, 0.0, 0.0, 1.0)
@@ -701,12 +1234,23 @@ def _build_mat_beauty_dark_fantasy(density_mul: float = 12.0, preset: str = "her
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     pv = nt.nodes.new("ShaderNodeVolumePrincipled")
     is_billow = preset == "billow_smoke"
-    dens_sock = _add_crisp_density_chain(
-        nt,
-        density_mul=density_mul,
-        cutoff_min=0.055 if is_billow else 0.075,
-        cutoff_max=0.62 if is_billow else 0.68,
-    )
+    is_plume = preset == "flowing_plume"
+    is_wispy = preset == "wispy_roll"
+    if is_plume or is_wispy:
+        dens_sock = _add_feathered_smoke_density_chain(
+            nt,
+            density_mul=density_mul,
+            cutoff_min=0.017 if is_plume else 0.012,
+            cutoff_max=5.60 if is_plume else 4.40,
+            density_power=0.72 if is_plume else 0.80,
+        )
+    else:
+        dens_sock = _add_crisp_density_chain(
+            nt,
+            density_mul=density_mul,
+            cutoff_min=0.055 if is_billow else 0.075,
+            cutoff_max=0.62 if is_billow else 0.68,
+        )
 
     attr_f = nt.nodes.new("ShaderNodeAttribute")
     attr_f.attribute_name = "flame"
@@ -714,14 +1258,21 @@ def _build_mat_beauty_dark_fantasy(density_mul: float = 12.0, preset: str = "her
     mr_f = nt.nodes.new("ShaderNodeMapRange")
     mr_f.interpolation_type = "LINEAR"
     mr_f.clamp = True
-    mr_f.inputs["From Min"].default_value = 0.05 if is_billow else 0.06
+    mr_f.inputs["From Min"].default_value = 0.12 if is_wispy else (0.08 if is_plume else (0.05 if is_billow else 0.06))
     mr_f.inputs["From Max"].default_value = 0.92
     mr_f.inputs["To Min"].default_value = 0.0
     mr_f.inputs["To Max"].default_value = 1.0
 
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     elts = ramp.color_ramp.elements
-    if is_billow:
+    if is_wispy:
+        elts[0].position = 0.10
+        elts[0].color = (0.0, 0.0, 0.0, 1.0)
+        elts[1].position = 0.96
+        elts[1].color = (0.85, 0.24, 0.015, 1.0)
+        e1 = ramp.color_ramp.elements.new(0.45)
+        e1.color = (0.38, 0.025, 0.002, 1.0)
+    elif is_billow:
         elts[0].position = 0.06
         elts[0].color = (0.0, 0.0, 0.0, 1.0)
         elts[1].position = 0.96
@@ -744,10 +1295,17 @@ def _build_mat_beauty_dark_fantasy(density_mul: float = 12.0, preset: str = "her
 
     mul_e = nt.nodes.new("ShaderNodeMath")
     mul_e.operation = "MULTIPLY"
-    mul_e.inputs[1].default_value = 6.2 if is_billow else 11.5
+    mul_e.inputs[1].default_value = 1.6 if is_wispy else (9.2 if is_plume else (6.2 if is_billow else 11.5))
 
-    pv.inputs["Color"].default_value = (0.20, 0.19, 0.19, 1.0) if is_billow else (0.26, 0.24, 0.23, 1.0)
-    pv.inputs["Anisotropy"].default_value = 0.22 if is_billow else 0.28
+    if is_wispy:
+        pv.inputs["Color"].default_value = (0.44, 0.43, 0.42, 1.0)
+        pv.inputs["Anisotropy"].default_value = 0.38
+    elif is_plume:
+        pv.inputs["Color"].default_value = (0.34, 0.33, 0.32, 1.0)
+        pv.inputs["Anisotropy"].default_value = 0.34
+    else:
+        pv.inputs["Color"].default_value = (0.20, 0.19, 0.19, 1.0) if is_billow else (0.26, 0.24, 0.23, 1.0)
+        pv.inputs["Anisotropy"].default_value = 0.22 if is_billow else 0.28
     pv.inputs["Blackbody Intensity"].default_value = 0.0
 
     nt.links.new(dens_sock, pv.inputs["Density"])
@@ -799,6 +1357,8 @@ def _auto_frame_camera_for_safety_margin(
     tmp_dir: Path,
     frame_end: int,
     target_margin_frac: float = 0.085,
+    alpha_thresh: float = 0.015,
+    probe_step: int = 4,
 ) -> dict:
     """
     Fast Cycles CUDA 128x128 @ 8spp silhouette probe across representative frames
@@ -818,7 +1378,7 @@ def _auto_frame_camera_for_safety_margin(
     _clear_lights(scene)
     _add_sun(scene, "ProbeFront", (0.0, -1.0, 0.3), (1.0, 1.0, 1.0), 4.0)
 
-    probe_frames = sorted(set(list(range(1, frame_end + 1, 4)) + [frame_end]))
+    probe_frames = sorted(set(list(range(1, frame_end + 1, max(1, probe_step))) + [frame_end]))
     probe_frames = [f for f in probe_frames if 1 <= f <= frame_end]
 
     min_x_w, max_x_w = 1e9, -1e9
@@ -837,7 +1397,17 @@ def _auto_frame_camera_for_safety_margin(
         bpy.data.images.remove(img)
 
         alpha = arr[:, :, 3]
-        ys, xs = np.where(alpha > 0.015)
+        if alpha_thresh <= 0.020:
+            # 3x3 box-average suppresses isolated 8-spp Monte Carlo dust speckles while keeping thin wisps intact
+            pad_a = np.pad(alpha, 1, mode="edge")
+            alpha_eval = (
+                pad_a[:-2, :-2] + pad_a[:-2, 1:-1] + pad_a[:-2, 2:]
+                + pad_a[1:-1, :-2] + pad_a[1:-1, 1:-1] + pad_a[1:-1, 2:]
+                + pad_a[2:, :-2] + pad_a[2:, 1:-1] + pad_a[2:, 2:]
+            ) / 9.0
+        else:
+            alpha_eval = alpha
+        ys, xs = np.where(alpha_eval > alpha_thresh)
         if len(xs) == 0:
             continue
         # Convert pixel coords to world X (left->right) and Z (bottom->top in Blender image!)
@@ -906,26 +1476,69 @@ def run_blender_worker(
         )
 
         # 2. Build Materials (preset-tuned density & emission restraint)
+        is_flowing = preset in FLOWING_SMOKE_PRESETS
         if preset == "billow_smoke":
             mat_6way = _build_mat_6way_smoke(density_mul=16.0, anisotropy=0.18, cutoff_min=0.055, cutoff_max=0.62)
             mat_emit = _build_mat_emission_blackbody(density_mul=8.5, preset=preset)
             mat_beauty = _build_mat_beauty_dark_fantasy(density_mul=16.0, preset=preset)
             target_margin = 0.125
+            sun_energy_main = 3.6
+            sun_energy_back = 4.6
+        elif preset == "flowing_plume":
+            mat_6way = _build_mat_6way_smoke(
+                density_mul=3.9,
+                anisotropy=0.35,
+                cutoff_min=0.017,
+                cutoff_max=5.60,
+                use_feathered=True,
+                density_power=0.72,
+            )
+            mat_emit = _build_mat_emission_blackbody(density_mul=3.8, preset=preset)
+            mat_beauty = _build_mat_beauty_dark_fantasy(density_mul=3.9, preset=preset)
+            target_margin = 0.125
+            sun_energy_main = 5.6
+            sun_energy_back = 6.6
+        elif preset == "wispy_roll":
+            mat_6way = _build_mat_6way_smoke(
+                density_mul=2.8,
+                anisotropy=0.38,
+                cutoff_min=0.012,
+                cutoff_max=4.40,
+                use_feathered=True,
+                density_power=0.80,
+            )
+            mat_emit = _build_mat_emission_blackbody(density_mul=2.6, preset=preset)
+            mat_beauty = _build_mat_beauty_dark_fantasy(density_mul=2.8, preset=preset)
+            target_margin = 0.125
+            sun_energy_main = 6.0
+            sun_energy_back = 7.0
         else:
             mat_6way = _build_mat_6way_smoke(density_mul=12.0, anisotropy=0.24, cutoff_min=0.075, cutoff_max=0.68)
             mat_emit = _build_mat_emission_blackbody(density_mul=7.5, preset=preset)
             mat_beauty = _build_mat_beauty_dark_fantasy(density_mul=12.0, preset=preset)
             target_margin = 0.090
+            sun_energy_main = 3.6
+            sun_energy_back = 4.6
 
-        # 3. Auto-frame camera so ALL frames sit safely inside with >= 8-9% margins
+        # 3. Auto-frame camera so ALL frames sit safely inside with >= 8-12% margins
         frame_info = _auto_frame_camera_for_safety_margin(
-            scene, domain, mat_6way, cam_obj, work_dir, frame_end=frame_end, target_margin_frac=target_margin
+            scene,
+            domain,
+            mat_6way,
+            cam_obj,
+            work_dir,
+            frame_end=frame_end,
+            target_margin_frac=target_margin,
+            alpha_thresh=0.018 if is_flowing else 0.015,
+            probe_step=3 if is_flowing else 4,
         )
 
         # Switch to Cycles CUDA GPU
         gpu_devices = _set_cycles_device(scene, preferred="CUDA")
         print(f"[bake] Cycles active devices: {gpu_devices}")
 
+        fast_pos_frames = sorted(set([f for f in [16, 24, 30, 40, 44, 55, 60] if f <= frame_end]))
+        frames_to_render_pos = fast_pos_frames if (fast_check and is_flowing) else ([DIAGNOSTIC_FRAME] if fast_check else list(range(1, frame_end + 1)))
         frames_to_render = [DIAGNOSTIC_FRAME] if fast_check else list(range(1, frame_end + 1))
 
         pos_dir = work_dir / "pos"
@@ -946,17 +1559,17 @@ def run_blender_worker(
         _configure_render(scene, cell_size, samples=samples_6way, view_transform="Raw", volume_bounces=2, denoise=True)
         _assign_material(domain, mat_6way)
         _clear_lights(scene)
-        _add_sun(scene, "L_PosX_Right_R", (1.0, 0.0, 0.0), (1.0, 0.0, 0.0), 3.6)
-        _add_sun(scene, "L_PosY_Top_G",   (0.0, 0.0, 1.0), (0.0, 1.0, 0.0), 3.6)
-        _add_sun(scene, "L_PosZ_Front_B", (0.0, -1.0, 0.0), (0.0, 0.0, 1.0), 3.6)
+        _add_sun(scene, "L_PosX_Right_R", (1.0, 0.0, 0.0), (1.0, 0.0, 0.0), sun_energy_main)
+        _add_sun(scene, "L_PosY_Top_G",   (0.0, 0.0, 1.0), (0.0, 1.0, 0.0), sun_energy_main)
+        _add_sun(scene, "L_PosZ_Front_B", (0.0, -1.0, 0.0), (0.0, 0.0, 1.0), sun_energy_main)
 
         t0 = time.perf_counter()
-        for idx, fr in enumerate(frames_to_render, 1):
+        for idx, fr in enumerate(frames_to_render_pos, 1):
             scene.frame_set(fr)
             scene.render.filepath = str(pos_dir / f"f{fr:03d}.png")
             bpy.ops.render.render(write_still=True)
-            if idx % 16 == 0 or idx == len(frames_to_render):
-                print(f"[bake] Pass 1 (6way_pos) {idx}/{len(frames_to_render)} done ({time.perf_counter() - t0:.1f}s)")
+            if idx % 16 == 0 or idx == len(frames_to_render_pos):
+                print(f"[bake] Pass 1 (6way_pos) {idx}/{len(frames_to_render_pos)} done ({time.perf_counter() - t0:.1f}s)")
         t_pos = time.perf_counter() - t0
 
         # ------------------------------------------------------------------
@@ -966,9 +1579,9 @@ def run_blender_worker(
         #     B = -Z_cam (Back)   -> light_from ( 0, +1,  0)  (boosted slightly for translucent back-scatter)
         # ------------------------------------------------------------------
         _clear_lights(scene)
-        _add_sun(scene, "L_NegX_Left_R",   (-1.0, 0.0, 0.0), (1.0, 0.0, 0.0), 3.6)
-        _add_sun(scene, "L_NegY_Bottom_G", (0.0, 0.0, -1.0), (0.0, 1.0, 0.0), 3.6)
-        _add_sun(scene, "L_NegZ_Back_B",   (0.0, 1.0, 0.0),  (0.0, 0.0, 1.0), 4.6)
+        _add_sun(scene, "L_NegX_Left_R",   (-1.0, 0.0, 0.0), (1.0, 0.0, 0.0), sun_energy_main)
+        _add_sun(scene, "L_NegY_Bottom_G", (0.0, 0.0, -1.0), (0.0, 1.0, 0.0), sun_energy_main)
+        _add_sun(scene, "L_NegZ_Back_B",   (0.0, 1.0, 0.0),  (0.0, 0.0, 1.0), sun_energy_back)
 
         t0 = time.perf_counter()
         for idx, fr in enumerate(frames_to_render, 1):
@@ -1202,12 +1815,29 @@ def _postprocess_and_pack(out_dir: Path, work_dir: Path, cols: int = 8, rows: in
     preset = str(meta.get("preset", "hero_fireball"))
     seed = int(meta.get("seed", 0))
     is_billow = preset == "billow_smoke"
+    is_flowing = preset in FLOWING_SMOKE_PRESETS
     preview_16f_name = "preview_16f_smoke_alt_grid.png" if is_billow else "preview_16f_beauty_grid.png"
     preview_diag_name = "preview_6way_smoke_alt_diagnostic.png" if is_billow else "preview_6way_diagnostic.png"
     pos_dir = work_dir / "pos"
     neg_dir = work_dir / "neg"
     emit_dir = work_dir / "emit"
     beauty_dir = work_dir / "beauty"
+
+    def _translucent_band_ratio_pct(alpha_2d) -> float:
+        valid = alpha_2d > 0.03
+        n_valid = int(valid.sum())
+        if n_valid == 0:
+            return 0.0
+        mid = valid & (alpha_2d >= 0.08) & (alpha_2d <= 0.78)
+        return float(mid.sum()) / float(n_valid) * 100.0
+
+    def _centroid_xy(alpha_2d):
+        w = np.clip(alpha_2d, 0.0, 1.0)
+        tot = float(w.sum())
+        if tot <= 1e-6:
+            return (cell * 0.5, cell * 0.5)
+        yy, xx = np.indices(alpha_2d.shape, dtype=np.float32)
+        return (float((xx * w).sum() / tot), float((yy * w).sum() / tot))
 
     # ------------------------------------------------------------------
     # 1. Build 4x4 Beauty Evolution Preview
@@ -1224,11 +1854,12 @@ def _postprocess_and_pack(out_dir: Path, work_dir: Path, cols: int = 8, rows: in
     draw_b = ImageDraw.Draw(sheet_beauty)
     draw_b.rectangle([0, 0, tile_sz * 4, 34], fill=(24, 28, 36))
     mode_tag = "FAST-CHECK" if fast_check else f"PRODUCTION res={meta['domain_resolution']}x2={meta['effective_resolution']}"
-    title_prefix = (
-        f"v5.5 Billow Smoke Alt (preset={preset}, seed={seed})"
-        if is_billow
-        else "v5 Dark-Fantasy Explosion 16-Frame Evolution"
-    )
+    if is_billow:
+        title_prefix = f"v5.5 Billow Smoke Alt (preset={preset}, seed={seed})"
+    elif is_flowing:
+        title_prefix = f"v6 Flowing Smoke (preset={preset}, seed={seed})"
+    else:
+        title_prefix = "v5 Dark-Fantasy Explosion 16-Frame Evolution"
     draw_b.text(
         (12, 9),
         f"{title_prefix} ({mode_tag}, Ortho Scale={meta['auto_framing']['camera_ortho_scale']})",
@@ -1267,7 +1898,72 @@ def _postprocess_and_pack(out_dir: Path, work_dir: Path, cols: int = 8, rows: in
         print(f"[post] Saved {preview_16f_name} (min margin across 16f = {min(m for _, m in margin_stats):.2f}%)")
 
     if fast_check:
-        # In fast-check mode, skip 64-frame atlas packing & print quick check summary
+        # In fast-check mode, if key pos.A frames were rendered (flowing presets), run quick flow & feathering metrics
+        probe_frames = [f for f in [16, 24, 30, 40, 44, 55, 60] if (pos_dir / f"f{f:03d}.png").is_file()]
+        if len(probe_frames) >= 4:
+            alphas = {f: _load_rgba_f32(pos_dir / f"f{f:03d}.png")[:, :, 3] for f in probe_frames}
+            fast_metrics = {
+                "preset": preset,
+                "seed": seed,
+                "cameraOrthoScale": meta["auto_framing"]["camera_ortho_scale"],
+                "maxRawBorderAlphaProbe": round(
+                    max(
+                        float(max(a[0, :].max(), a[-1, :].max(), a[:, 0].max(), a[:, -1].max()))
+                        for a in alphas.values()
+                    ),
+                    5,
+                ),
+            }
+            for f in (16, 40, 60):
+                if f in alphas:
+                    a = alphas[f]
+                    fast_metrics[f"alphaMean_f{f}"] = round(float(a.mean()), 5)
+                    act = a > 0.03
+                    fast_metrics[f"alphaActiveMean_f{f}"] = round(float(a[act].mean()) if act.any() else 0.0, 4)
+                    fast_metrics[f"alphaMax_f{f}"] = round(float(a.max()), 4)
+            for f in (24, 44):
+                if f in alphas:
+                    fast_metrics[f"translucentBandRatio_f{f}_pct"] = round(_translucent_band_ratio_pct(alphas[f]), 2)
+            if 30 in alphas and 55 in alphas:
+                a30, a55 = alphas[30], alphas[55]
+                union = (a30 > 0.03) | (a55 > 0.03)
+                c30 = _centroid_xy(a30)
+                c55 = _centroid_xy(a55)
+                fast_metrics["f30VsF55MeanAbsDiff"] = round(
+                    float(np.abs(a55[union] - a30[union]).mean()) if union.any() else 0.0, 4
+                )
+                fast_metrics["f30ToF55CentroidShiftPx"] = round(float(math.hypot(c55[0] - c30[0], c55[1] - c30[1])), 2)
+                fast_metrics["f30ToF55UpwardShiftPx"] = round(float(c30[1] - c55[1]), 2)
+
+            # Save quick pos.A feathering strip for fast visual check (cleaned automatically on production run)
+            strip_frames = [f for f in [16, 24, 30, 44, 55, 60] if f in alphas]
+            if strip_frames:
+                strip = Image.new("RGB", (tile_sz * len(strip_frames), tile_sz + hdr_h + 28), (16, 18, 22))
+                ds_draw = ImageDraw.Draw(strip)
+                ds_draw.rectangle([0, 0, strip.width, 28], fill=(24, 28, 36))
+                ds_draw.text(
+                    (10, 6),
+                    f"FAST-CHECK pos.A Feathering & Flow ({preset}, seed={seed}) | "
+                    f"f24 mid={fast_metrics.get('translucentBandRatio_f24_pct', 0):.1f}% | "
+                    f"f44 mid={fast_metrics.get('translucentBandRatio_f44_pct', 0):.1f}% | "
+                    f"f30->f55 shift={fast_metrics.get('f30ToF55CentroidShiftPx', 0):.1f}px",
+                    fill=(242, 245, 250),
+                )
+                for idx_s, f in enumerate(strip_frames):
+                    x0 = idx_s * tile_sz
+                    ds_draw.rectangle([x0, 28, x0 + tile_sz, 28 + hdr_h], fill=(28, 32, 42))
+                    ds_draw.text(
+                        (x0 + 8, 33),
+                        f"f{f:02d} pos.A (mid {_translucent_band_ratio_pct(alphas[f]):.0f}%)",
+                        fill=(230, 236, 245),
+                    )
+                    u8 = np.clip(alphas[f] * 255.0, 0, 255).astype(np.uint8)
+                    strip.paste(Image.fromarray(np.stack([u8, u8, u8], axis=-1)), (x0, 28 + hdr_h))
+                strip.save(out_dir / "preview_fastcheck_alpha_strip.png")
+                print("[post] Saved preview_fastcheck_alpha_strip.png")
+            print("[post] Fast-check quantitative probe:")
+            print(json.dumps(fast_metrics, indent=2, ensure_ascii=False))
+
         print(f"[post] Fast-check mode complete. Inspect {preview_16f_name} before running full 64f bake.")
         return
 
@@ -1531,9 +2227,19 @@ def _postprocess_and_pack(out_dir: Path, work_dir: Path, cols: int = 8, rows: in
     )
     amb_lit = dp[:, :, 1][:, :, None] * np.array([0.22, 0.26, 0.34]) + dn[:, :, 1][:, :, None] * np.array([0.38, 0.14, 0.05])
     inner_bounce = dn[:, :, 1][:, :, None] * (dn[:, :, 3][:, :, None] ** 0.7) * np.array([1.25, 0.35, 0.06])
-    smoke_albedo = np.array([0.16, 0.15, 0.15], dtype=np.float32) if is_billow else np.array([0.24, 0.22, 0.21], dtype=np.float32)
+    if is_billow:
+        smoke_albedo = np.array([0.16, 0.15, 0.15], dtype=np.float32)
+        emit_scale = 0.95
+    elif preset == "wispy_roll":
+        smoke_albedo = np.array([0.38, 0.37, 0.36], dtype=np.float32)
+        emit_scale = 0.65
+    elif preset == "flowing_plume":
+        smoke_albedo = np.array([0.30, 0.29, 0.28], dtype=np.float32)
+        emit_scale = 1.05
+    else:
+        smoke_albedo = np.array([0.24, 0.22, 0.21], dtype=np.float32)
+        emit_scale = 1.15
     emit_lin_d = _srgb_to_linear(de[:, :, :3])
-    emit_scale = 0.95 if is_billow else 1.15
     recon_lin = smoke_albedo * (dir_lit[:, :, None] * np.array([1.25, 1.18, 1.08]) + amb_lit + inner_bounce) + emit_lin_d * emit_scale
     # Simple tonemap to sRGB for preview
     recon_tm = recon_lin / (1.0 + recon_lin * 0.55)
@@ -1546,6 +2252,97 @@ def _postprocess_and_pack(out_dir: Path, work_dir: Path, cols: int = 8, rows: in
         return Image.fromarray(np.stack([u8, u8, u8], axis=-1))
 
     # Build 3x4 Diagnostic Sheet
+    # ------------------------------------------------------------------
+    # 5b. Late-Frame Flow & Feathered Translucency Quantitative Gate (f25..f55 + f16/f24/f40/f44/f60)
+    # ------------------------------------------------------------------
+    late_start_idx = min(24, max(0, frame_count - 2))  # f25 (0-based 24)
+    late_end_idx = min(54, max(late_start_idx + 1, frame_count - 1))  # up to f54->f55
+    late_frame_means = []
+    late_frame_p90s = []
+    late_frame_up_means = []
+    for i in range(late_start_idx, late_end_idx):
+        a0 = pos_frames[i][:, :, 3]
+        a1 = pos_frames[i + 1][:, :, 3]
+        act = (a0 > 0.03) | (a1 > 0.03)
+        if act.any():
+            mag = np.hypot(flows_dx_right[i][act], flows_dy_up[i][act])
+            late_frame_means.append(float(mag.mean()))
+            late_frame_p90s.append(float(np.percentile(mag, 90)))
+            late_frame_up_means.append(float(flows_dy_up[i][act].mean()))
+
+    late_mean_flow_px = float(np.mean(late_frame_means)) if late_frame_means else 0.0
+    late_p90_flow_px = float(np.mean(late_frame_p90s)) if late_frame_p90s else 0.0
+    late_mean_upward_px = float(np.mean(late_frame_up_means)) if late_frame_up_means else 0.0
+
+    def _frame_alpha(fr_1based: int):
+        idx_c = min(max(fr_1based - 1, 0), frame_count - 1)
+        return pos_frames[idx_c][:, :, 3]
+
+    a_f16 = _frame_alpha(16)
+    a_f24 = _frame_alpha(24)
+    a_f30 = _frame_alpha(30)
+    a_f40 = _frame_alpha(40)
+    a_f44 = _frame_alpha(44)
+    a_f55 = _frame_alpha(55)
+    a_f60 = _frame_alpha(60)
+
+    def _active_mean(a2d) -> float:
+        m = a2d > 0.03
+        return float(a2d[m].mean()) if m.any() else 0.0
+
+    union_30_55 = (a_f30 > 0.03) | (a_f55 > 0.03)
+    f30_vs_f55_abs_diff = float(np.abs(a_f55[union_30_55] - a_f30[union_30_55]).mean()) if union_30_55.any() else 0.0
+    c30 = _centroid_xy(a_f30)
+    c55 = _centroid_xy(a_f55)
+    f30_to_f55_shift_px = float(math.hypot(c55[0] - c30[0], c55[1] - c30[1]))
+    f30_to_f55_up_px = float(c30[1] - c55[1])
+
+    ratio_f24_pct = _translucent_band_ratio_pct(a_f24)
+    ratio_f44_pct = _translucent_band_ratio_pct(a_f44)
+    alpha_mean_f16 = float(a_f16.mean())
+    alpha_mean_f40 = float(a_f40.mean())
+    alpha_mean_f60 = float(a_f60.mean())
+    alpha_active_f16 = _active_mean(a_f16)
+    alpha_active_f40 = _active_mean(a_f40)
+    alpha_active_f60 = _active_mean(a_f60)
+    min_safety_margin_val = float(min(min_margins_all.values()))
+
+    not_frozen_pass = bool(late_mean_flow_px >= 0.45 and (f30_to_f55_shift_px >= 5.0 or f30_vs_f55_abs_diff >= 0.08))
+    feathered_pass = bool(ratio_f24_pct >= 45.0 and ratio_f44_pct >= 45.0)
+    dissolve_trend_pass = bool(
+        alpha_active_f60 < alpha_active_f40 < alpha_active_f16
+        and (alpha_mean_f60 < alpha_mean_f40 or alpha_mean_f60 < alpha_mean_f16)
+    )
+    safety_margin_pass = bool(max_border_alpha_before_feather == 0.0 and min_safety_margin_val >= 6.0)
+
+    late_frame_flow_check = {
+        "lateFrameRange": [25, min(55, frame_count)],
+        "lateMeanFlowPx": round(late_mean_flow_px, 4),
+        "lateP90FlowPx": round(late_p90_flow_px, 4),
+        "lateMeanUpwardFlowPx": round(late_mean_upward_px, 4),
+        "f30VsF55MeanAbsDiff": round(f30_vs_f55_abs_diff, 4),
+        "f30ToF55CentroidShiftPx": round(f30_to_f55_shift_px, 2),
+        "f30ToF55UpwardShiftPx": round(f30_to_f55_up_px, 2),
+        "alphaMean_f16": round(alpha_mean_f16, 5),
+        "alphaMean_f40": round(alpha_mean_f40, 5),
+        "alphaMean_f60": round(alpha_mean_f60, 5),
+        "alphaActiveMean_f16": round(alpha_active_f16, 4),
+        "alphaActiveMean_f40": round(alpha_active_f40, 4),
+        "alphaActiveMean_f60": round(alpha_active_f60, 4),
+        "translucentBandDef": "0.08 <= alpha <= 0.78 within active pixels (alpha > 0.03)",
+        "translucentBandRatio_f24_pct": round(ratio_f24_pct, 2),
+        "translucentBandRatio_f44_pct": round(ratio_f44_pct, 2),
+        "notFrozenPass": not_frozen_pass,
+        "featheredTranslucencyPass": feathered_pass,
+        "dissolveTrendPass": dissolve_trend_pass,
+        "safetyMarginPass": safety_margin_pass,
+        "allGatesPass": bool(not_frozen_pass and feathered_pass and dissolve_trend_pass and safety_margin_pass),
+    }
+    print(f"[post] lateFrameFlowCheck: {json.dumps(late_frame_flow_check, ensure_ascii=False)}")
+
+    # Clean up any leftover fast-check strip so production folder stays spotless
+    (out_dir / "preview_fastcheck_alpha_strip.png").unlink(missing_ok=True)
+
     mv_vis = Image.fromarray(np.clip(dm[:, :, :3] * 255.0, 0, 255).astype(np.uint8))
     diag_tiles = [
         ("pos.R: +X_cam (Right Light)", gray_vis(dp[:, :, 0])),
@@ -1565,10 +2362,20 @@ def _postprocess_and_pack(out_dir: Path, work_dir: Path, cols: int = 8, rows: in
     diag_sheet = Image.new("RGB", (tile_sz * 4, (tile_sz + hdr_h) * 3 + 38), (16, 18, 22))
     draw_d = ImageDraw.Draw(diag_sheet)
     draw_d.rectangle([0, 0, tile_sz * 4, 38], fill=(24, 28, 36))
-    diag_prefix = f"v5.5 Billow Smoke Alt ({preset}, seed={seed})" if is_billow else "v5 6-Way Camera-Space & Motion Vector Diagnostic"
+    if is_billow:
+        diag_prefix = f"v5.5 Billow Smoke Alt ({preset}, seed={seed})"
+    elif is_flowing:
+        diag_prefix = f"v6 Flowing Smoke ({preset}, seed={seed})"
+    else:
+        diag_prefix = "v5 6-Way Camera-Space & Motion Vector Diagnostic"
+    extra_tag = (
+        f" | lateFlow={late_mean_flow_px:.2f}px | midAlpha f24={ratio_f24_pct:.0f}%/f44={ratio_f44_pct:.0f}%"
+        if is_flowing
+        else ""
+    )
     draw_d.text(
         (12, 10),
-        f"{diag_prefix} (Frame {DIAGNOSTIC_FRAME:02d}/64) | 6-Axis Check={'PASS' if dir_verify['all_6_axes_oriented_correctly'] else 'FAIL'} | OptFlow MAE -{mae_reduction_pct:.1f}%",
+        f"{diag_prefix} (f{DIAGNOSTIC_FRAME:02d}/64) | 6-Axis={'PASS' if dir_verify['all_6_axes_oriented_correctly'] else 'FAIL'} | MAE -{mae_reduction_pct:.1f}%{extra_tag}",
         fill=(242, 245, 250),
     )
     for idx, (label, im) in enumerate(diag_tiles):
@@ -1584,7 +2391,7 @@ def _postprocess_and_pack(out_dir: Path, work_dir: Path, cols: int = 8, rows: in
     # ------------------------------------------------------------------
     # 6. Write `bake_manifest.json`
     # ------------------------------------------------------------------
-    asset_name = out_dir.name if is_billow else "dark_fantasy_explosion"
+    asset_name = out_dir.name if (is_billow or is_flowing) else "dark_fantasy_explosion"
     manifest = {
         "asset": asset_name,
         "preset": preset,
@@ -1654,6 +2461,7 @@ def _postprocess_and_pack(out_dir: Path, work_dir: Path, cols: int = 8, rows: in
         "minSafetyMarginPct": round(min(min_margins_all.values()), 2),
         "maxRawBorderAlpha": round(max_border_alpha_before_feather, 5),
         "sixWayOrientationCheck": dir_verify,
+        "lateFrameFlowCheck": late_frame_flow_check,
         "blenderBake": meta,
     }
     with open(out_dir / "bake_manifest.json", "w", encoding="utf-8") as f:
@@ -1668,6 +2476,7 @@ def _postprocess_and_pack(out_dir: Path, work_dir: Path, cols: int = 8, rows: in
         "maxDispPx": manifest["maxDispPx"],
         "maxDispCellUv": manifest["maxDispCellUv"],
         "mvSignCheck": mv_sign_check,
+        "lateFrameFlowCheck": late_frame_flow_check,
     }, indent=2, ensure_ascii=False))
 
 
@@ -1784,19 +2593,19 @@ def main():
     else:
         argv = argv[1:]
 
-    parser = argparse.ArgumentParser(description="v5 Production 64f 8x8 2K 6-Way Explosion / Billow Smoke Baker")
+    parser = argparse.ArgumentParser(description="v6 Production 64f 8x8 2K 6-Way Explosion & Flowing Smoke Baker")
     parser.add_argument("--blender", default=None, help="Path to blender.exe")
     parser.add_argument(
         "--preset",
         choices=VALID_PRESETS,
         default="hero_fireball",
-        help="Simulation & shading preset: 'hero_fireball' (default) or 'billow_smoke'",
+        help="Simulation & shading preset: 'hero_fireball' (default), 'billow_smoke', 'flowing_plume', or 'wispy_roll'",
     )
     parser.add_argument(
         "--seed",
         type=int,
         default=None,
-        help="Random seed driving Mantaflow emitters, turbulence & vortex fields (default: 0 for hero_fireball, 202612 for billow_smoke)",
+        help="Random seed driving Mantaflow emitters, turbulence & vortex fields (defaults per preset)",
     )
     parser.add_argument(
         "--out",

@@ -30,6 +30,10 @@ Shader "VFXCore/Stylized Dark Rock Lit"
         _BlastRimIntensity ("Blast Backlight Rim Intensity", Range(0.0, 8.0)) = 0.0
         _BlastRimPower ("Blast Backlight Rim Power", Range(1.0, 6.0)) = 2.4
         _BlastRimLifeFade ("Blast Rim Fade With Particle Alpha", Range(0.0, 1.0)) = 1.0
+        _BlastCenterWS ("Blast Center World Position", Vector) = (0.0, 0.72, 0.0, 0.0)
+        _BlastRimDirectional ("Blast Facing Directional Weight", Range(0.0, 1.0)) = 0.0
+        _BlastRimFalloffStart ("Blast Rim Falloff Start Distance", Range(0.1, 8.0)) = 1.2
+        _BlastRimFalloffEnd ("Blast Rim Falloff End Distance", Range(0.5, 16.0)) = 4.0
 
         [Header(Particle Custom Streams TEXCOORD1)]
         [Toggle(_USE_CUSTOM_STREAMS)] _UseCustomStreams ("Use Custom1 (x:EmberCool y:EmberMult z:CharDarken w:UVOffset)", Float) = 0
@@ -97,6 +101,10 @@ Shader "VFXCore/Stylized Dark Rock Lit"
                 half _BlastRimIntensity;
                 half _BlastRimPower;
                 half _BlastRimLifeFade;
+                float4 _BlastCenterWS;
+                half _BlastRimDirectional;
+                float _BlastRimFalloffStart;
+                float _BlastRimFalloffEnd;
 
                 float _Cull;
             CBUFFER_END
@@ -227,7 +235,7 @@ Shader "VFXCore/Stylized Dark Rock Lit"
                 // Very restrained matte rough stone specular on exposed ridges only
                 half3 halfVecWS = normalize(lightDirWS + viewDirWS);
                 half ndoth = saturate(dot(shadedNormalWS, halfVecWS));
-                half specTerm = (ndoth > (half)1e-4) ? pow(ndoth, max(_SpecPower, (half)2.0)) : (half)0.0;
+                half specTerm = (ndoth > (half)1e-4) ? pow(max(ndoth, (half)1e-5), max(_SpecPower, (half)2.0)) : (half)0.0;
                 half3 specRGB = lightResponse * (specTerm * _SpecIntensity * rockHeight * lambert);
 
                 // Restrained underside + deep crevice dark-red ember glow (rapidly cools via Custom1.x during debris flight)
@@ -237,15 +245,25 @@ Shader "VFXCore/Stylized Dark Rock Lit"
                                       * lerp((half)1.0, undersideMask, saturate(_EmberUndersideWeight));
 
                 half coolRemaining = saturate((half)1.0 - saturate(_EmberCoolProgress + coolAdd));
-                half emberCooldown = (coolRemaining > (half)1e-4) ? pow(coolRemaining, max(_EmberCoolSpeed, (half)0.25)) : (half)0.0;
+                half emberCooldown = (coolRemaining > (half)1e-4) ? pow(max(coolRemaining, (half)1e-5), max(_EmberCoolSpeed, (half)0.25)) : (half)0.0;
                 half3 emberRGB = _EmberGlowColor.rgb * (emberSpatialMask * emberCooldown * _EmberAmount * emberMult);
 
                 // Fresnel blast backlight rim glow: searing orange-gold edge catch on debris silhouettes in front of fire core
                 half rimBase = (half)1.0 - saturate(dot(shadedNormalWS, viewDirWS));
-                half rim = (rimBase > (half)1e-5) ? pow(rimBase, max(_BlastRimPower, (half)0.25)) : (half)0.0;
+                half rim = (rimBase > (half)1e-5) ? pow(max(rimBase, (half)1e-5), max(_BlastRimPower, (half)0.25)) : (half)0.0;
                 half blastLifeFactor = saturate(input.color.a) * emberCooldown;
                 half blastFadeMult = lerp((half)1.0, blastLifeFactor, saturate(_BlastRimLifeFade));
-                half3 blastRimRGB = _BlastRimColor.rgb * (rim * _BlastRimIntensity * blastFadeMult);
+                half blastDirFactor = (half)1.0;
+                if (_BlastRimDirectional > (half)0.001)
+                {
+                    float3 toBlastVec = _BlastCenterWS.xyz - input.positionWS;
+                    float distToBlast = length(toBlastVec);
+                    float3 toBlastDir = toBlastVec / max(distToBlast, 1e-4);
+                    half facingMask = saturate(dot(shadedNormalWS, (half3)toBlastDir) * (half)0.65 + (half)0.35);
+                    half radialAtten = (half)1.0 - (half)smoothstep(_BlastRimFalloffStart, max(_BlastRimFalloffEnd, _BlastRimFalloffStart + 0.05), distToBlast);
+                    blastDirFactor = lerp((half)1.0, facingMask * radialAtten, saturate(_BlastRimDirectional));
+                }
+                half3 blastRimRGB = _BlastRimColor.rgb * (rim * _BlastRimIntensity * blastFadeMult * blastDirFactor);
 
                 half3 finalRGB = diffuseRGB + specRGB + emberRGB + blastRimRGB;
                 finalRGB = MixFog(finalRGB, input.fogFactor);

@@ -74,5 +74,8 @@
 | 真径向爆心光 | `_BlastCenterWS` / `_BlastInnerRadius` | `(0, 0.65, 0, 0)` / `6.5` | 爆心世界坐标与距离线性衰减半径（米） |
 | 黄昏月光轮廓 | `_MoonRimColor` / `_MoonRimIntensity` | `(0.32, 0.45, 0.72, 1)` / `0.0`（夜战建议 `0.25 ~ 0.45`） | 利用 6-Way `+Y` 顶光通道与低发光遮罩为冷却后的厚重黑炭烟顶叠加克制冷月蓝轮廓光，增强黄昏/夜空剪影层次 |
 | 黑体火核 | `_EmissionIntensity` | `2.8 ~ 4.2`（默认 `3.2`） | 配合 URP Bloom 脉冲制造高动态爆心闪光 |
+| 实时烟流与羽化 | `_SmokeDensityGamma` | `1.0`（默认兼容旧材质；真烟柔羽建议 `1.35 ~ 1.75`） | 对 `smokeAlpha` 应用安全幂曲线，高于 `1.0` 时大幅柔化厚重硬边，呈现丝绒般半透明真烟羽缘，消除实心泥坨/棉球感 |
+| 实时烟流与羽化 | `_SmokeFlowSpeed` / `_SmokeFlowDistort` / `_SmokeFlowFreq` | `(0, 0.35, 0, 0)` / `0.0`（推荐启用 `0.015 ~ 0.045`） / `4.5` | 零额外贴图槽的程序化 C2 平滑 2D 流体平流扭曲，严格锁定在单格防渗安全区内（含格边软保护 + 半纹素钳位），保证中后段逐帧持续向上翻涌流动不僵化 |
+| 实时烟流与羽化 | `_WispyErodeStrength` / `_WispyErodeSoftness` | `0.0`（推荐启用 `0.65 ~ 0.90`） / `0.25` | 依据粒子 Alpha 衰减进度 `1 - input.color.a` 与向上飘动的双倍频烟丝噪声，在消散期从边缘撕碎成缕缕轻烟丝飘散化无，杜绝整坨均匀淡出变幽灵 |
 | 深度混合 | `_SoftParticles` / `_SoftParticleFade` | 实战场景开启 `1` / `0.5 ~ 0.8` | 需在 URP Asset 开启 `Depth Texture`，消除浓烟穿过地面与石柱时的硬切交线 |
 | 渲染状态 | `_SrcBlend` / `_DstBlend` / `_Cull` / `_ZWrite` | `SrcAlpha (5)` / `OneMinusSrcAlpha (10)` / `Off (0)` / `Off (0)` | 标准透明混合，同时完美兼容黑烟遮挡与 HDR 火核高光 |
