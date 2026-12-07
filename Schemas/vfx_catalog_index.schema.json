@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vfx-forge.local/schemas/vfx_catalog_index.schema.json",
+  "title": "VFX-Forge v2.0 Offline Machine-Readable Full-Spectrum Catalog Index",
+  "description": "Offline-generated catalog index (zero Unity dependency) exposing all 6/6 archetypes, 64 self-describing parameters, 10 bounded style presets, 5 cross-platform quality presets, built-in & example recipes, external asset-root summary, and stress-test benchmarks.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "catalogVersion",
+    "generatedAtUtc",
+    "generator",
+    "summary",
+    "archetypes",
+    "lifecycleModes",
+    "styleFamilies",
+    "qualityPresets",
+    "parameters",
+    "styleProfiles",
+    "recipes",
+    "externalAssetSummary"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "type": "string",
+      "const": "2.0.0"
+    },
+    "catalogVersion": {
+      "type": "string"
+    },
+    "generatedAtUtc": {
+      "type": "string"
+    },
+    "generator": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "archetypeCoverage",
+        "totalArchetypes",
+        "coveredArchetypes",
+        "parameterCount",
+        "recipeCount",
+        "styleProfileCount",
+        "qualityPresetCount",
+        "layer7Redlines"
+      ],
+      "properties": {
+        "archetypeCoverage": {
+          "type": "string"
+        },
+        "totalArchetypes": {
+          "type": "integer",
+          "const": 6
+        },
+        "coveredArchetypes": {
+          "type": "integer",
+          "const": 6
+        },
+        "parameterCount": {
+          "type": "integer",
+          "const": 64
+        },
+        "recipeCount": {
+          "type": "integer",
+          "minimum": 6
+        },
+        "styleProfileCount": {
+          "type": "integer",
+          "minimum": 10
+        },
+        "qualityPresetCount": {
+          "type": "integer",
+          "const": 5
+        },
+        "layer7Redlines": {
+          "type": "object"
+        }
+      }
+    },
+    "archetypes": {
+      "type": "array"
+    },
+    "lifecycleModes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "styleFamilies": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "qualityPresets": {
+      "type": "array"
+    },
+    "parameters": {
+      "type": "array",
+      "minItems": 64,
+      "maxItems": 64
+    },
+    "styleProfiles": {
+      "type": "array",
+      "minItems": 10
+    },
+    "recipes": {
+      "type": "array",
+      "minItems": 6
+    },
+    "externalAssetSummary": {
+      "type": "object"
+    },
+    "stressBenchmark": {
+      "type": [
+        "object",
+        "null"
+      ]
+    }
+  }
+}

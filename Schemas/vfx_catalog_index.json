@@ -1,0 +1,2168 @@
+{
+  "$schema": "./vfx_catalog_index.schema.json",
+  "schemaVersion": "2.0.0",
+  "catalogVersion": "2.0.0",
+  "generatedAtUtc": "2026-12-07T08:51:11.541873+00:00",
+  "generator": "vfx_forge.catalog (offline Python, zero Unity dependency)",
+  "summary": {
+    "archetypeCoverage": "6/6",
+    "totalArchetypes": 6,
+    "coveredArchetypes": 6,
+    "parameterCount": 64,
+    "recipeCount": 8,
+    "styleProfileCount": 10,
+    "qualityPresetCount": 5,
+    "layer7Redlines": {
+      "maxTrianglesBurst": 2500,
+      "maxTrianglesCompact": 800,
+      "maxActiveParticles": 180,
+      "maxBatches": 8,
+      "maxTextureVramMB": 24.0,
+      "spatialLockMinRatio": 1.0,
+      "spatialLockMaxRatio": 1.3
+    }
+  },
+  "archetypes": [
+    {
+      "name": "Burst_Impact",
+      "recommendedLifecycle": "OneShot",
+      "triangleLimit": 2500,
+      "defaultTemplateId": "burst_hellfire",
+      "recipeCount": 2,
+      "summary": "Explosions, slams, hit impacts, ground craters with 6-Way volumetric smoke & debris."
+    },
+    {
+      "name": "Slash_Trail",
+      "recommendedLifecycle": "OneShot",
+      "triangleLimit": 800,
+      "defaultTemplateId": "slash_crimson_heavy",
+      "recipeCount": 2,
+      "summary": "Melee weapon slash arcs, cleaves, dash streaks, and directional spark ribbons."
+    },
+    {
+      "name": "Projectile_Beam",
+      "recommendedLifecycle": "CastTravelImpact",
+      "triangleLimit": 800,
+      "defaultTemplateId": "projectile_storm_bolt",
+      "recipeCount": 1,
+      "summary": "Bolts, lightning chains, laser beams, cast muzzle flashes, and impact detonations."
+    },
+    {
+      "name": "Zone_Shield_Aura",
+      "recommendedLifecycle": "StartLoopEnd",
+      "triangleLimit": 800,
+      "defaultTemplateId": "zone_arcane_ward",
+      "recipeCount": 1,
+      "summary": "Magic circles, AoE telegraph rings, forcefield domes, and protective wards."
+    },
+    {
+      "name": "Continuous_Fluid_Env",
+      "recommendedLifecycle": "StartLoopEnd",
+      "triangleLimit": 2500,
+      "defaultTemplateId": "fluid_storm_tornado",
+      "recipeCount": 1,
+      "summary": "Tornadoes, toxic mist, fire pillars, water caustics, and environmental fluid volumes."
+    },
+    {
+      "name": "Status_Interaction",
+      "recommendedLifecycle": "StartLoopEnd",
+      "triangleLimit": 800,
+      "defaultTemplateId": "status_arcane_portal",
+      "recipeCount": 1,
+      "summary": "Portals, buffs/debuffs, dissolve shells, curses, and character interaction states."
+    }
+  ],
+  "lifecycleModes": [
+    "OneShot",
+    "StartLoopEnd",
+    "CastTravelImpact"
+  ],
+  "styleFamilies": [
+    "DarkARPG_Realistic",
+    "Stylized_Painted",
+    "SciFi_HardSurface",
+    "Anime_Cel"
+  ],
+  "qualityPresets": [
+    {
+      "presetId": "PC_Ultra",
+      "enumIndex": 0,
+      "displayName": "PC Ultra (Desktop High-End)",
+      "targetPlatforms": [
+        "Windows",
+        "macOS",
+        "Linux"
+      ],
+      "maxTextureSize": 2048,
+      "lodTier": "High",
+      "particleRateMultiplier": 1.0,
+      "enableDistortionPass": true,
+      "enableDebris": true,
+      "enableDecal": true,
+      "enableDynamicLight": true,
+      "budgetLimits": {
+        "maxTrianglesBurst": 2500,
+        "maxTrianglesCompact": 800,
+        "maxActiveParticles": 180,
+        "maxBatches": 8,
+        "maxTextureVramMB": 24.0
+      },
+      "parameterOverrides": {
+        "qualityPreset": "PC_Ultra",
+        "lodTier": "High",
+        "particleRateMultiplier": 1.0,
+        "enableDistortionPass": true,
+        "enableDebris": true,
+        "enableDecal": true,
+        "enableDynamicLight": true,
+        "softParticleFade": 0.45
+      }
+    },
+    {
+      "presetId": "Console_High",
+      "enumIndex": 1,
+      "displayName": "Console High (PS5 / Xbox Series / Mid PC)",
+      "targetPlatforms": [
+        "PS5",
+        "XboxSeries",
+        "WindowsMid"
+      ],
+      "maxTextureSize": 1024,
+      "lodTier": "High",
+      "particleRateMultiplier": 0.9,
+      "enableDistortionPass": true,
+      "enableDebris": true,
+      "enableDecal": true,
+      "enableDynamicLight": true,
+      "budgetLimits": {
+        "maxTrianglesBurst": 2200,
+        "maxTrianglesCompact": 750,
+        "maxActiveParticles": 150,
+        "maxBatches": 8,
+        "maxTextureVramMB": 18.0
+      },
+      "parameterOverrides": {
+        "qualityPreset": "Console_High",
+        "lodTier": "High",
+        "particleRateMultiplier": 0.9,
+        "enableDistortionPass": true,
+        "enableDebris": true,
+        "enableDecal": true,
+        "enableDynamicLight": true,
+        "softParticleFade": 0.35
+      }
+    },
+    {
+      "presetId": "Mobile_Mid",
+      "enumIndex": 2,
+      "displayName": "Mobile Mid (iOS / Android Mainstream)",
+      "targetPlatforms": [
+        "iOS",
+        "Android",
+        "Switch"
+      ],
+      "maxTextureSize": 1024,
+      "lodTier": "Medium",
+      "particleRateMultiplier": 0.65,
+      "enableDistortionPass": false,
+      "enableDebris": true,
+      "enableDecal": true,
+      "enableDynamicLight": true,
+      "budgetLimits": {
+        "maxTrianglesBurst": 1500,
+        "maxTrianglesCompact": 550,
+        "maxActiveParticles": 100,
+        "maxBatches": 6,
+        "maxTextureVramMB": 12.0
+      },
+      "parameterOverrides": {
+        "qualityPreset": "Mobile_Mid",
+        "lodTier": "Medium",
+        "particleRateMultiplier": 0.65,
+        "enableDistortionPass": false,
+        "enableDebris": true,
+        "enableDecal": true,
+        "enableDynamicLight": true,
+        "softParticleFade": 0.25
+      }
+    },
+    {
+      "presetId": "Mobile_Low",
+      "enumIndex": 3,
+      "displayName": "Mobile Low (Entry Android / Thermal Safe)",
+      "targetPlatforms": [
+        "AndroidLow",
+        "iOSLow"
+      ],
+      "maxTextureSize": 512,
+      "lodTier": "Low",
+      "particleRateMultiplier": 0.35,
+      "enableDistortionPass": false,
+      "enableDebris": false,
+      "enableDecal": true,
+      "enableDynamicLight": false,
+      "budgetLimits": {
+        "maxTrianglesBurst": 900,
+        "maxTrianglesCompact": 350,
+        "maxActiveParticles": 60,
+        "maxBatches": 4,
+        "maxTextureVramMB": 6.0
+      },
+      "parameterOverrides": {
+        "qualityPreset": "Mobile_Low",
+        "lodTier": "Low",
+        "particleRateMultiplier": 0.35,
+        "enableDistortionPass": false,
+        "enableDebris": false,
+        "enableDecal": true,
+        "enableDynamicLight": false,
+        "softParticleFade": 0.15
+      }
+    },
+    {
+      "presetId": "WebGL_Lite",
+      "enumIndex": 4,
+      "displayName": "WebGL Lite (Browser / Mini-Game / Three.js)",
+      "targetPlatforms": [
+        "WebGL2",
+        "WebGPU",
+        "MiniGame"
+      ],
+      "maxTextureSize": 512,
+      "lodTier": "Low",
+      "particleRateMultiplier": 0.4,
+      "enableDistortionPass": false,
+      "enableDebris": false,
+      "enableDecal": false,
+      "enableDynamicLight": false,
+      "budgetLimits": {
+        "maxTrianglesBurst": 800,
+        "maxTrianglesCompact": 300,
+        "maxActiveParticles": 50,
+        "maxBatches": 4,
+        "maxTextureVramMB": 6.0
+      },
+      "parameterOverrides": {
+        "qualityPreset": "WebGL_Lite",
+        "lodTier": "Low",
+        "particleRateMultiplier": 0.4,
+        "enableDistortionPass": false,
+        "enableDebris": false,
+        "enableDecal": false,
+        "enableDynamicLight": false,
+        "softParticleFade": 0.15
+      }
+    }
+  ],
+  "parameters": [
+    {
+      "index": 0,
+      "id": "uniformScale",
+      "qualifiedId": "spatial.uniformScale",
+      "category": "Spatial & Surface",
+      "domain": "Spatial & Surface",
+      "type": "Float",
+      "minValue": 0.1,
+      "maxValue": 10.0,
+      "defaultValue": 1.0,
+      "unit": "ratio",
+      "description": "Uniform root transform scale multiplier applied to the entire VFX instance."
+    },
+    {
+      "index": 1,
+      "id": "aoeRadiusMeters",
+      "qualifiedId": "spatial.aoeRadiusMeters",
+      "category": "Spatial & Surface",
+      "domain": "Spatial & Surface",
+      "type": "Float",
+      "minValue": 0.2,
+      "maxValue": 20.0,
+      "defaultValue": 2.5,
+      "unit": "m",
+      "description": "Target AoE / shockwave / shield radius in meters; preserves Layer 4 1.0~1.3x ground-decal lock."
+    },
+    {
+      "index": 2,
+      "id": "beamLengthMeters",
+      "qualifiedId": "spatial.beamLengthMeters",
+      "category": "Spatial & Surface",
+      "domain": "Spatial & Surface",
+      "type": "Float",
+      "minValue": 0.5,
+      "maxValue": 60.0,
+      "defaultValue": 4.0,
+      "unit": "m",
+      "description": "Projectile trajectory or continuous beam reach length in meters."
+    },
+    {
+      "index": 3,
+      "id": "arcAngleDegrees",
+      "qualifiedId": "spatial.arcAngleDegrees",
+      "category": "Spatial & Surface",
+      "domain": "Spatial & Surface",
+      "type": "Float",
+      "minValue": 30.0,
+      "maxValue": 360.0,
+      "defaultValue": 240.0,
+      "unit": "deg",
+      "description": "Slash or radial sweep angular span in degrees."
+    },
+    {
+      "index": 4,
+      "id": "heightScale",
+      "qualifiedId": "spatial.heightScale",
+      "category": "Spatial & Surface",
+      "domain": "Spatial & Surface",
+      "type": "Float",
+      "minValue": 0.2,
+      "maxValue": 5.0,
+      "defaultValue": 1.0,
+      "unit": "ratio",
+      "description": "Independent vertical (Y-axis) height scale for columns, tornadoes, plumes, and portals."
+    },
+    {
+      "index": 5,
+      "id": "yawOffsetDegrees",
+      "qualifiedId": "spatial.yawOffsetDegrees",
+      "category": "Spatial & Surface",
+      "domain": "Spatial & Surface",
+      "type": "Float",
+      "minValue": -180.0,
+      "maxValue": 180.0,
+      "defaultValue": 0.0,
+      "unit": "deg",
+      "description": "Additional local yaw (Y-axis) rotation offset in degrees."
+    },
+    {
+      "index": 6,
+      "id": "pitchOffsetDegrees",
+      "qualifiedId": "spatial.pitchOffsetDegrees",
+      "category": "Spatial & Surface",
+      "domain": "Spatial & Surface",
+      "type": "Float",
+      "minValue": -90.0,
+      "maxValue": 90.0,
+      "defaultValue": 0.0,
+      "unit": "deg",
+      "description": "Additional local pitch (X-axis) rotation offset in degrees."
+    },
+    {
+      "index": 7,
+      "id": "rollOffsetDegrees",
+      "qualifiedId": "spatial.rollOffsetDegrees",
+      "category": "Spatial & Surface",
+      "domain": "Spatial & Surface",
+      "type": "Float",
+      "minValue": -180.0,
+      "maxValue": 180.0,
+      "defaultValue": 0.0,
+      "unit": "deg",
+      "description": "Additional local roll (Z-axis) bank/tilt rotation offset in degrees."
+    },
+    {
+      "index": 8,
+      "id": "surfaceOffsetMeters",
+      "qualifiedId": "spatial.surfaceOffsetMeters",
+      "category": "Spatial & Surface",
+      "domain": "Spatial & Surface",
+      "type": "Float",
+      "minValue": 0.005,
+      "maxValue": 0.2,
+      "defaultValue": 0.02,
+      "unit": "m",
+      "description": "Outward offset along HitNormal in meters to prevent Z-fighting on flush surface decals."
+    },
+    {
+      "index": 9,
+      "id": "flipbookOriginUvY",
+      "qualifiedId": "spatial.flipbookOriginUvY",
+      "category": "Spatial & Surface",
+      "domain": "Spatial & Surface",
+      "type": "Float",
+      "minValue": 0.0,
+      "maxValue": 1.0,
+      "defaultValue": 0.21,
+      "unit": "uv",
+      "description": "Normalized UV Y pivot coordinate of the flipbook eruption origin (0=bottom, 1=top)."
+    },
+    {
+      "index": 10,
+      "id": "billboardMode",
+      "qualifiedId": "spatial.billboardMode",
+      "category": "Spatial & Surface",
+      "domain": "Spatial & Surface",
+      "type": "Enum",
+      "minValue": 0.0,
+      "maxValue": 2.0,
+      "defaultValue": 0,
+      "unit": "enum",
+      "description": "Volumetric billboard orientation policy: 0=CameraFacingWorldUp, 1=NormalAxisLocked, 2=SurfacePlaneAligned.",
+      "enumValues": [
+        "CameraFacingWorldUp",
+        "NormalAxisLocked",
+        "SurfacePlaneAligned"
+      ]
+    },
+    {
+      "index": 11,
+      "id": "surfaceKind",
+      "qualifiedId": "spatial.surfaceKind",
+      "category": "Spatial & Surface",
+      "domain": "Spatial & Surface",
+      "type": "Enum",
+      "minValue": 0.0,
+      "maxValue": 7.0,
+      "defaultValue": 0,
+      "unit": "enum",
+      "description": "Struck surface material kind: 0=Default..7=Energy.",
+      "enumValues": [
+        "Default",
+        "Stone",
+        "Metal",
+        "Wood",
+        "Flesh",
+        "Water",
+        "Ground",
+        "Energy"
+      ]
+    },
+    {
+      "index": 12,
+      "id": "tempoScale",
+      "qualifiedId": "timing.tempoScale",
+      "category": "Timing & Choreography",
+      "domain": "Timing & Choreography",
+      "type": "Float",
+      "minValue": 0.2,
+      "maxValue": 4.0,
+      "defaultValue": 1.0,
+      "unit": "x",
+      "description": "Global playback speed multiplier affecting director timeline, cues, and particle speed."
+    },
+    {
+      "index": 13,
+      "id": "startDelaySeconds",
+      "qualifiedId": "timing.startDelaySeconds",
+      "category": "Timing & Choreography",
+      "domain": "Timing & Choreography",
+      "type": "Float",
+      "minValue": 0.0,
+      "maxValue": 5.0,
+      "defaultValue": 0.0,
+      "unit": "s",
+      "description": "Initial pre-ignition delay before the VFX begins emitting."
+    },
+    {
+      "index": 14,
+      "id": "startDuration",
+      "qualifiedId": "timing.startDuration",
+      "category": "Timing & Choreography",
+      "domain": "Timing & Choreography",
+      "type": "Float",
+      "minValue": 0.0,
+      "maxValue": 5.0,
+      "defaultValue": 0.5,
+      "unit": "s",
+      "description": "Start / emergence phase duration in seconds for StartLoopEnd lifecycles."
+    },
+    {
+      "index": 15,
+      "id": "loopDuration",
+      "qualifiedId": "timing.loopDuration",
+      "category": "Timing & Choreography",
+      "domain": "Timing & Choreography",
+      "type": "Float",
+      "minValue": 0.0,
+      "maxValue": 60.0,
+      "defaultValue": 1.5,
+      "unit": "s",
+      "description": "Sustained loop duration in seconds before graceful end transition (0 = infinite until Stop)."
+    },
+    {
+      "index": 16,
+      "id": "endDuration",
+      "qualifiedId": "timing.endDuration",
+      "category": "Timing & Choreography",
+      "domain": "Timing & Choreography",
+      "type": "Float",
+      "minValue": 0.05,
+      "maxValue": 5.0,
+      "defaultValue": 0.6,
+      "unit": "s",
+      "description": "Dissipation / fade-out tail duration in seconds."
+    },
+    {
+      "index": 17,
+      "id": "castDuration",
+      "qualifiedId": "timing.castDuration",
+      "category": "Timing & Choreography",
+      "domain": "Timing & Choreography",
+      "type": "Float",
+      "minValue": 0.0,
+      "maxValue": 5.0,
+      "defaultValue": 0.35,
+      "unit": "s",
+      "description": "Anticipation / cast charge-up duration in seconds for CastTravelImpact lifecycles."
+    },
+    {
+      "index": 18,
+      "id": "travelSpeedMetersPerSec",
+      "qualifiedId": "timing.travelSpeedMetersPerSec",
+      "category": "Timing & Choreography",
+      "domain": "Timing & Choreography",
+      "type": "Float",
+      "minValue": 1.0,
+      "maxValue": 120.0,
+      "defaultValue": 9.0,
+      "unit": "m/s",
+      "description": "Projectile travel speed in meters per second."
+    },
+    {
+      "index": 19,
+      "id": "impactDelaySeconds",
+      "qualifiedId": "timing.impactDelaySeconds",
+      "category": "Timing & Choreography",
+      "domain": "Timing & Choreography",
+      "type": "Float",
+      "minValue": 0.0,
+      "maxValue": 5.0,
+      "defaultValue": 0.0,
+      "unit": "s",
+      "description": "Optional delay before impact payload detonation."
+    },
+    {
+      "index": 20,
+      "id": "fadeInRatio",
+      "qualifiedId": "timing.fadeInRatio",
+      "category": "Timing & Choreography",
+      "domain": "Timing & Choreography",
+      "type": "Float",
+      "minValue": 0.01,
+      "maxValue": 0.8,
+      "defaultValue": 0.15,
+      "unit": "ratio",
+      "description": "Normalized duration ratio allocated to smooth alpha/scale ramp-in."
+    },
+    {
+      "index": 21,
+      "id": "deterministicSeed",
+      "qualifiedId": "timing.deterministicSeed",
+      "category": "Timing & Choreography",
+      "domain": "Timing & Choreography",
+      "type": "Int",
+      "minValue": 0.0,
+      "maxValue": 999999.0,
+      "defaultValue": 1337,
+      "unit": "seed",
+      "description": "Deterministic PRNG seed for reproducible particle/debris/lightning simulation."
+    },
+    {
+      "index": 22,
+      "id": "primaryColorHdr",
+      "qualifiedId": "visual.primaryColorHdr",
+      "category": "Visual & Color Grading",
+      "domain": "Visual & Color Grading",
+      "type": "ColorHdr",
+      "minValue": 0.0,
+      "maxValue": 16.0,
+      "defaultValue": [
+        2.4,
+        0.75,
+        0.18,
+        1.0
+      ],
+      "unit": "hdr-rgba",
+      "description": "Primary HDR emissive color (_PrimaryColor / _EmissionColor)."
+    },
+    {
+      "index": 23,
+      "id": "secondaryColorHdr",
+      "qualifiedId": "visual.secondaryColorHdr",
+      "category": "Visual & Color Grading",
+      "domain": "Visual & Color Grading",
+      "type": "ColorHdr",
+      "minValue": 0.0,
+      "maxValue": 16.0,
+      "defaultValue": [
+        1.1,
+        0.25,
+        0.05,
+        1.0
+      ],
+      "unit": "hdr-rgba",
+      "description": "Secondary HDR rim / cooled ember color (_SecondaryColor)."
+    },
+    {
+      "index": 24,
+      "id": "tertiaryAccentColorHdr",
+      "qualifiedId": "visual.tertiaryAccentColorHdr",
+      "category": "Visual & Color Grading",
+      "domain": "Visual & Color Grading",
+      "type": "ColorHdr",
+      "minValue": 0.0,
+      "maxValue": 16.0,
+      "defaultValue": [
+        3.0,
+        1.8,
+        0.6,
+        1.0
+      ],
+      "unit": "hdr-rgba",
+      "description": "Tertiary incandescent core / spark highlight HDR color (_CoreHotColor)."
+    },
+    {
+      "index": 25,
+      "id": "smokeAlbedoTint",
+      "qualifiedId": "visual.smokeAlbedoTint",
+      "category": "Visual & Color Grading",
+      "domain": "Visual & Color Grading",
+      "type": "Color",
+      "minValue": 0.0,
+      "maxValue": 1.0,
+      "defaultValue": [
+        0.38,
+        0.34,
+        0.32,
+        1.0
+      ],
+      "unit": "rgba",
+      "description": "6-Way lit smoke base albedo tint (_SmokeAlbedo)."
+    },
+    {
+      "index": 26,
+      "id": "smokeShadowTint",
+      "qualifiedId": "visual.smokeShadowTint",
+      "category": "Visual & Color Grading",
+      "domain": "Visual & Color Grading",
+      "type": "Color",
+      "minValue": 0.0,
+      "maxValue": 1.0,
+      "defaultValue": [
+        0.08,
+        0.07,
+        0.09,
+        1.0
+      ],
+      "unit": "rgba",
+      "description": "6-Way lit smoke deep shadow tint (_ShadowTint)."
+    },
+    {
+      "index": 27,
+      "id": "emissionGain",
+      "qualifiedId": "visual.emissionGain",
+      "category": "Visual & Color Grading",
+      "domain": "Visual & Color Grading",
+      "type": "Float",
+      "minValue": 0.0,
+      "maxValue": 8.0,
+      "defaultValue": 1.0,
+      "unit": "gain",
+      "description": "Runtime multiplier applied to HDR emissive radiance."
+    },
+    {
+      "index": 28,
+      "id": "alphaScale",
+      "qualifiedId": "visual.alphaScale",
+      "category": "Visual & Color Grading",
+      "domain": "Visual & Color Grading",
+      "type": "Float",
+      "minValue": 0.0,
+      "maxValue": 3.0,
+      "defaultValue": 1.0,
+      "unit": "ratio",
+      "description": "Runtime opacity multiplier across smoke, erosion meshes, ribbons, and decals."
+    },
+    {
+      "index": 29,
+      "id": "hueShiftDegrees",
+      "qualifiedId": "visual.hueShiftDegrees",
+      "category": "Visual & Color Grading",
+      "domain": "Visual & Color Grading",
+      "type": "Float",
+      "minValue": -180.0,
+      "maxValue": 180.0,
+      "defaultValue": 0.0,
+      "unit": "deg",
+      "description": "Bounded HSV hue shift in degrees applied via MaterialPropertyBlock (_HueShiftDegrees)."
+    },
+    {
+      "index": 30,
+      "id": "saturationScale",
+      "qualifiedId": "visual.saturationScale",
+      "category": "Visual & Color Grading",
+      "domain": "Visual & Color Grading",
+      "type": "Float",
+      "minValue": 0.0,
+      "maxValue": 2.5,
+      "defaultValue": 1.0,
+      "unit": "ratio",
+      "description": "Color saturation multiplier applied via MaterialPropertyBlock (_SaturationScale)."
+    },
+    {
+      "index": 31,
+      "id": "contrastGamma",
+      "qualifiedId": "visual.contrastGamma",
+      "category": "Visual & Color Grading",
+      "domain": "Visual & Color Grading",
+      "type": "Float",
+      "minValue": 0.3,
+      "maxValue": 3.0,
+      "defaultValue": 1.0,
+      "unit": "gamma",
+      "description": "Emissive and alpha contrast gamma curve (_ContrastGamma)."
+    },
+    {
+      "index": 32,
+      "id": "erosionSharpness",
+      "qualifiedId": "shader.erosionSharpness",
+      "category": "Shader & Material Stylization",
+      "domain": "Shader & Material Stylization",
+      "type": "Float",
+      "minValue": 0.05,
+      "maxValue": 2.0,
+      "defaultValue": 0.35,
+      "unit": "ratio",
+      "description": "Dissolve / erosion edge sharpness multiplier.",
+      "legacyAliases": [
+        "visual.erosionSharpness"
+      ]
+    },
+    {
+      "index": 33,
+      "id": "erosionSoftness",
+      "qualifiedId": "shader.erosionSoftness",
+      "category": "Shader & Material Stylization",
+      "domain": "Shader & Material Stylization",
+      "type": "Float",
+      "minValue": 0.01,
+      "maxValue": 0.8,
+      "defaultValue": 0.18,
+      "unit": "ratio",
+      "description": "Dissolve feathering smoothness width (_ErosionSoftness)."
+    },
+    {
+      "index": 34,
+      "id": "distortionStrength",
+      "qualifiedId": "shader.distortionStrength",
+      "category": "Shader & Material Stylization",
+      "domain": "Shader & Material Stylization",
+      "type": "Float",
+      "minValue": 0.0,
+      "maxValue": 2.0,
+      "defaultValue": 1.0,
+      "unit": "ratio",
+      "description": "UV domain-warp / heat-haze distortion intensity scale.",
+      "legacyAliases": [
+        "visual.distortionStrength"
+      ]
+    },
+    {
+      "index": 35,
+      "id": "lightingResponse",
+      "qualifiedId": "shader.lightingResponse",
+      "category": "Shader & Material Stylization",
+      "domain": "Shader & Material Stylization",
+      "type": "Float",
+      "minValue": 0.0,
+      "maxValue": 3.0,
+      "defaultValue": 1.2,
+      "unit": "ratio",
+      "description": "6-Way directional light response multiplier (_LightingResponse).",
+      "legacyAliases": [
+        "visual.lightingResponse"
+      ]
+    },
+    {
+      "index": 36,
+      "id": "ambientGiStrength",
+      "qualifiedId": "shader.ambientGiStrength",
+      "category": "Shader & Material Stylization",
+      "domain": "Shader & Material Stylization",
+      "type": "Float",
+      "minValue": 0.0,
+      "maxValue": 2.0,
+      "defaultValue": 0.55,
+      "unit": "ratio",
+      "description": "Ambient / spherical-harmonics GI fill contribution on volumetric smoke."
+    },
+    {
+      "index": 37,
+      "id": "softParticleFade",
+      "qualifiedId": "shader.softParticleFade",
+      "category": "Shader & Material Stylization",
+      "domain": "Shader & Material Stylization",
+      "type": "Float",
+      "minValue": 0.01,
+      "maxValue": 3.0,
+      "defaultValue": 0.35,
+      "unit": "m",
+      "description": "Depth-intersection soft-particle fade distance in meters.",
+      "legacyAliases": [
+        "visual.softParticleFade"
+      ]
+    },
+    {
+      "index": 38,
+      "id": "fresnelPower",
+      "qualifiedId": "shader.fresnelPower",
+      "category": "Shader & Material Stylization",
+      "domain": "Shader & Material Stylization",
+      "type": "Float",
+      "minValue": 0.5,
+      "maxValue": 8.0,
+      "defaultValue": 2.2,
+      "unit": "exp",
+      "description": "Fresnel rim power for shields, portals, shockwaves, and aura shells (_FresnelPower)."
+    },
+    {
+      "index": 39,
+      "id": "flowScrollSpeedU",
+      "qualifiedId": "shader.flowScrollSpeedU",
+      "category": "Shader & Material Stylization",
+      "domain": "Shader & Material Stylization",
+      "type": "Float",
+      "minValue": -5.0,
+      "maxValue": 5.0,
+      "defaultValue": 0.0,
+      "unit": "uv/s",
+      "description": "Horizontal UV scroll velocity on erosion meshes and trails."
+    },
+    {
+      "index": 40,
+      "id": "flowScrollSpeedV",
+      "qualifiedId": "shader.flowScrollSpeedV",
+      "category": "Shader & Material Stylization",
+      "domain": "Shader & Material Stylization",
+      "type": "Float",
+      "minValue": -5.0,
+      "maxValue": 5.0,
+      "defaultValue": 0.45,
+      "unit": "uv/s",
+      "description": "Vertical UV scroll velocity on beams, pillars, tornadoes, and portals."
+    },
+    {
+      "index": 41,
+      "id": "noiseTilingScale",
+      "qualifiedId": "shader.noiseTilingScale",
+      "category": "Shader & Material Stylization",
+      "domain": "Shader & Material Stylization",
+      "type": "Float",
+      "minValue": 0.2,
+      "maxValue": 8.0,
+      "defaultValue": 1.0,
+      "unit": "ratio",
+      "description": "Procedural/sampled noise UV tiling multiplier (_NoiseTilingScale)."
+    },
+    {
+      "index": 42,
+      "id": "gravityMultiplier",
+      "qualifiedId": "physics.gravityMultiplier",
+      "category": "Physics & Kinematics",
+      "domain": "Physics & Kinematics",
+      "type": "Float",
+      "minValue": -2.0,
+      "maxValue": 5.0,
+      "defaultValue": 1.0,
+      "unit": "g",
+      "description": "Gravity modifier for debris chunks, sparks, and embers (negative values rise)."
+    },
+    {
+      "index": 43,
+      "id": "airDrag",
+      "qualifiedId": "physics.airDrag",
+      "category": "Physics & Kinematics",
+      "domain": "Physics & Kinematics",
+      "type": "Float",
+      "minValue": 0.0,
+      "maxValue": 10.0,
+      "defaultValue": 0.4,
+      "unit": "1/s",
+      "description": "Linear aerodynamic drag damping applied to ballistic sparks and debris."
+    },
+    {
+      "index": 44,
+      "id": "burstInitialSpeed",
+      "qualifiedId": "physics.burstInitialSpeed",
+      "category": "Physics & Kinematics",
+      "domain": "Physics & Kinematics",
+      "type": "Float",
+      "minValue": 0.0,
+      "maxValue": 30.0,
+      "defaultValue": 4.5,
+      "unit": "m/s",
+      "description": "Initial radial/hemispheric burst launch velocity for particle swarms."
+    },
+    {
+      "index": 45,
+      "id": "angularSpinSpeed",
+      "qualifiedId": "physics.angularSpinSpeed",
+      "category": "Physics & Kinematics",
+      "domain": "Physics & Kinematics",
+      "type": "Float",
+      "minValue": -720.0,
+      "maxValue": 720.0,
+      "defaultValue": 90.0,
+      "unit": "deg/s",
+      "description": "Rotational spin speed in degrees/sec for vortex meshes, sigils, and debris."
+    },
+    {
+      "index": 46,
+      "id": "bounceElasticity",
+      "qualifiedId": "physics.bounceElasticity",
+      "category": "Physics & Kinematics",
+      "domain": "Physics & Kinematics",
+      "type": "Float",
+      "minValue": 0.0,
+      "maxValue": 1.0,
+      "defaultValue": 0.35,
+      "unit": "ratio",
+      "description": "Surface collision bounce restitution coefficient for debris."
+    },
+    {
+      "index": 47,
+      "id": "turbulenceStrength",
+      "qualifiedId": "physics.turbulenceStrength",
+      "category": "Physics & Kinematics",
+      "domain": "Physics & Kinematics",
+      "type": "Float",
+      "minValue": 0.0,
+      "maxValue": 5.0,
+      "defaultValue": 0.6,
+      "unit": "m/s2",
+      "description": "Curl-noise turbulence displacement amplitude for embers and mist."
+    },
+    {
+      "index": 48,
+      "id": "enableDynamicLight",
+      "qualifiedId": "feedback.enableDynamicLight",
+      "category": "Lighting & Post-FX Feedback",
+      "domain": "Lighting & Post-FX Feedback",
+      "type": "Bool",
+      "minValue": 0.0,
+      "maxValue": 1.0,
+      "defaultValue": true,
+      "unit": "bool",
+      "description": "Enable director-driven transient PointLight pulse."
+    },
+    {
+      "index": 49,
+      "id": "lightIntensityScale",
+      "qualifiedId": "feedback.lightIntensityScale",
+      "category": "Lighting & Post-FX Feedback",
+      "domain": "Lighting & Post-FX Feedback",
+      "type": "Float",
+      "minValue": 0.0,
+      "maxValue": 4.0,
+      "defaultValue": 1.0,
+      "unit": "ratio",
+      "description": "Transient PointLight intensity multiplier."
+    },
+    {
+      "index": 50,
+      "id": "lightRangeScale",
+      "qualifiedId": "feedback.lightRangeScale",
+      "category": "Lighting & Post-FX Feedback",
+      "domain": "Lighting & Post-FX Feedback",
+      "type": "Float",
+      "minValue": 0.2,
+      "maxValue": 4.0,
+      "defaultValue": 1.0,
+      "unit": "ratio",
+      "description": "Transient PointLight attenuation radius multiplier."
+    },
+    {
+      "index": 51,
+      "id": "enableCameraShake",
+      "qualifiedId": "feedback.enableCameraShake",
+      "category": "Lighting & Post-FX Feedback",
+      "domain": "Lighting & Post-FX Feedback",
+      "type": "Bool",
+      "minValue": 0.0,
+      "maxValue": 1.0,
+      "defaultValue": true,
+      "unit": "bool",
+      "description": "Emit deterministic camera-shake impulse cue on impact/burst."
+    },
+    {
+      "index": 52,
+      "id": "cameraShakeAmplitude",
+      "qualifiedId": "feedback.cameraShakeAmplitude",
+      "category": "Lighting & Post-FX Feedback",
+      "domain": "Lighting & Post-FX Feedback",
+      "type": "Float",
+      "minValue": 0.0,
+      "maxValue": 0.5,
+      "defaultValue": 0.06,
+      "unit": "m",
+      "description": "Peak camera-shake displacement amplitude."
+    },
+    {
+      "index": 53,
+      "id": "cameraShakeDuration",
+      "qualifiedId": "feedback.cameraShakeDuration",
+      "category": "Lighting & Post-FX Feedback",
+      "domain": "Lighting & Post-FX Feedback",
+      "type": "Float",
+      "minValue": 0.0,
+      "maxValue": 1.0,
+      "defaultValue": 0.16,
+      "unit": "s",
+      "description": "Camera-shake impulse decay duration in seconds."
+    },
+    {
+      "index": 54,
+      "id": "qualityPreset",
+      "qualifiedId": "quality.qualityPreset",
+      "category": "Platform Quality & LOD",
+      "domain": "Platform Quality & LOD",
+      "type": "Enum",
+      "minValue": 0.0,
+      "maxValue": 4.0,
+      "defaultValue": 1,
+      "unit": "enum",
+      "description": "Cross-platform quality profile: 0=PC_Ultra, 1=Console_High, 2=Mobile_Mid, 3=Mobile_Low, 4=WebGL_Lite.",
+      "enumValues": [
+        "PC_Ultra",
+        "Console_High",
+        "Mobile_Mid",
+        "Mobile_Low",
+        "WebGL_Lite"
+      ]
+    },
+    {
+      "index": 55,
+      "id": "lodTier",
+      "qualifiedId": "quality.lodTier",
+      "category": "Platform Quality & LOD",
+      "domain": "Platform Quality & LOD",
+      "type": "Enum",
+      "minValue": 0.0,
+      "maxValue": 2.0,
+      "defaultValue": 0,
+      "unit": "enum",
+      "description": "Runtime LOD detail tier: 0=High, 1=Medium, 2=Low.",
+      "enumValues": [
+        "High",
+        "Medium",
+        "Low"
+      ]
+    },
+    {
+      "index": 56,
+      "id": "particleRateMultiplier",
+      "qualifiedId": "quality.particleRateMultiplier",
+      "category": "Platform Quality & LOD",
+      "domain": "Platform Quality & LOD",
+      "type": "Float",
+      "minValue": 0.0,
+      "maxValue": 2.0,
+      "defaultValue": 1.0,
+      "unit": "ratio",
+      "description": "Global particle emission count multiplier for platform scaling."
+    },
+    {
+      "index": 57,
+      "id": "enableDistortionPass",
+      "qualifiedId": "quality.enableDistortionPass",
+      "category": "Platform Quality & LOD",
+      "domain": "Platform Quality & LOD",
+      "type": "Bool",
+      "minValue": 0.0,
+      "maxValue": 1.0,
+      "defaultValue": true,
+      "unit": "bool",
+      "description": "Toggle screen-space heat distortion pass (disable on mobile/WebGL)."
+    },
+    {
+      "index": 58,
+      "id": "enableDebris",
+      "qualifiedId": "quality.enableDebris",
+      "category": "Platform Quality & LOD",
+      "domain": "Platform Quality & LOD",
+      "type": "Bool",
+      "minValue": 0.0,
+      "maxValue": 1.0,
+      "defaultValue": true,
+      "unit": "bool",
+      "description": "Toggle 3D ballistic debris chunk particle layer."
+    },
+    {
+      "index": 59,
+      "id": "enableDecal",
+      "qualifiedId": "quality.enableDecal",
+      "category": "Platform Quality & LOD",
+      "domain": "Platform Quality & LOD",
+      "type": "Bool",
+      "minValue": 0.0,
+      "maxValue": 1.0,
+      "defaultValue": true,
+      "unit": "bool",
+      "description": "Toggle flush ground/surface impact crater decal layer."
+    },
+    {
+      "index": 60,
+      "id": "decalLifetimeSeconds",
+      "qualifiedId": "gameplay.decalLifetimeSeconds",
+      "category": "Gameplay & Audio Hooks",
+      "domain": "Gameplay & Audio Hooks",
+      "type": "Float",
+      "minValue": 0.2,
+      "maxValue": 30.0,
+      "defaultValue": 3.0,
+      "unit": "s",
+      "description": "Persistence lifetime of the surface crater/scorch decal before fade-out.",
+      "legacyAliases": [
+        "quality.decalLifetimeSeconds"
+      ]
+    },
+    {
+      "index": 61,
+      "id": "hitStopMs",
+      "qualifiedId": "gameplay.hitStopMs",
+      "category": "Gameplay & Audio Hooks",
+      "domain": "Gameplay & Audio Hooks",
+      "type": "Float",
+      "minValue": 0.0,
+      "maxValue": 250.0,
+      "defaultValue": 0.0,
+      "unit": "ms",
+      "description": "Recommended impact hit-stop freeze frame duration in milliseconds."
+    },
+    {
+      "index": 62,
+      "id": "sfxCueId",
+      "qualifiedId": "gameplay.sfxCueId",
+      "category": "Gameplay & Audio Hooks",
+      "domain": "Gameplay & Audio Hooks",
+      "type": "Int",
+      "minValue": 0.0,
+      "maxValue": 9999.0,
+      "defaultValue": 0,
+      "unit": "id",
+      "description": "Numeric audio cue identifier dispatched via OnGameplayCue('sfx', id)."
+    },
+    {
+      "index": 63,
+      "id": "damageRadiusSyncRatio",
+      "qualifiedId": "gameplay.damageRadiusSyncRatio",
+      "category": "Gameplay & Audio Hooks",
+      "domain": "Gameplay & Audio Hooks",
+      "type": "Float",
+      "minValue": 0.5,
+      "maxValue": 2.0,
+      "defaultValue": 1.0,
+      "unit": "ratio",
+      "description": "Visual-to-gameplay hitbox radius ratio lock for telegraphs and AoE zones."
+    }
+  ],
+  "styleProfiles": [
+    {
+      "presetKey": "DarkARPG_Hellfire",
+      "styleId": "dark_arpg_hellfire",
+      "displayName": "Dark ARPG - Hellfire Inferno",
+      "styleFamily": "DarkARPG_Realistic",
+      "primaryColorHdr": [
+        3.2,
+        0.92,
+        0.16,
+        1.0
+      ],
+      "secondaryColorHdr": [
+        1.45,
+        0.22,
+        0.04,
+        1.0
+      ],
+      "smokeAlbedoTint": [
+        0.34,
+        0.29,
+        0.27,
+        1.0
+      ],
+      "emissionGain": 1.95,
+      "erosionSharpness": 0.42,
+      "distortionStrength": 0.1,
+      "lightingResponse": 1.35,
+      "tempoScale": 1.0,
+      "forceTempRampOn6Way": false
+    },
+    {
+      "presetKey": "DarkARPG_FrostArcane",
+      "styleId": "dark_arpg_frost_arcane",
+      "displayName": "Dark ARPG - Frost Arcane",
+      "styleFamily": "DarkARPG_Realistic",
+      "primaryColorHdr": [
+        0.24,
+        1.48,
+        3.1,
+        1.0
+      ],
+      "secondaryColorHdr": [
+        0.08,
+        0.42,
+        1.85,
+        1.0
+      ],
+      "smokeAlbedoTint": [
+        0.42,
+        0.56,
+        0.68,
+        1.0
+      ],
+      "emissionGain": 1.85,
+      "erosionSharpness": 1.25,
+      "distortionStrength": 0.06,
+      "lightingResponse": 1.25,
+      "tempoScale": 1.08,
+      "forceTempRampOn6Way": true
+    },
+    {
+      "presetKey": "DarkARPG_ShadowVoid",
+      "styleId": "dark_arpg_shadow_void",
+      "displayName": "Dark ARPG - Shadow Void",
+      "styleFamily": "DarkARPG_Realistic",
+      "primaryColorHdr": [
+        2.25,
+        0.42,
+        3.35,
+        1.0
+      ],
+      "secondaryColorHdr": [
+        0.58,
+        0.08,
+        1.55,
+        1.0
+      ],
+      "smokeAlbedoTint": [
+        0.28,
+        0.2,
+        0.38,
+        1.0
+      ],
+      "emissionGain": 2.2,
+      "erosionSharpness": 0.45,
+      "distortionStrength": 0.11,
+      "lightingResponse": 1.48,
+      "tempoScale": 0.96,
+      "forceTempRampOn6Way": true
+    },
+    {
+      "presetKey": "DarkARPG_ToxicVortex",
+      "styleId": "dark_arpg_toxic_vortex",
+      "displayName": "Dark ARPG - Toxic Blight Vortex",
+      "styleFamily": "DarkARPG_Realistic",
+      "primaryColorHdr": [
+        0.58,
+        2.85,
+        0.34,
+        1.0
+      ],
+      "secondaryColorHdr": [
+        0.14,
+        1.15,
+        0.22,
+        1.0
+      ],
+      "smokeAlbedoTint": [
+        0.28,
+        0.42,
+        0.24,
+        1.0
+      ],
+      "emissionGain": 1.9,
+      "erosionSharpness": 0.38,
+      "distortionStrength": 0.12,
+      "lightingResponse": 1.3,
+      "tempoScale": 0.92,
+      "forceTempRampOn6Way": true
+    },
+    {
+      "presetKey": "DarkARPG_HellCurse",
+      "styleId": "dark_arpg_hell_curse",
+      "displayName": "Dark ARPG - Crimson Hell Curse",
+      "styleFamily": "DarkARPG_Realistic",
+      "primaryColorHdr": [
+        2.95,
+        0.16,
+        0.28,
+        1.0
+      ],
+      "secondaryColorHdr": [
+        1.15,
+        0.04,
+        0.18,
+        1.0
+      ],
+      "smokeAlbedoTint": [
+        0.26,
+        0.14,
+        0.17,
+        1.0
+      ],
+      "emissionGain": 2.1,
+      "erosionSharpness": 0.55,
+      "distortionStrength": 0.1,
+      "lightingResponse": 1.4,
+      "tempoScale": 0.94,
+      "forceTempRampOn6Way": true
+    },
+    {
+      "presetKey": "DarkARPG_HolyGold",
+      "styleId": "dark_arpg_holy_gold",
+      "displayName": "Dark ARPG - Sanctified Holy Gold",
+      "styleFamily": "DarkARPG_Realistic",
+      "primaryColorHdr": [
+        3.15,
+        2.25,
+        0.55,
+        1.0
+      ],
+      "secondaryColorHdr": [
+        1.75,
+        1.05,
+        0.18,
+        1.0
+      ],
+      "smokeAlbedoTint": [
+        0.52,
+        0.46,
+        0.34,
+        1.0
+      ],
+      "emissionGain": 2.05,
+      "erosionSharpness": 0.62,
+      "distortionStrength": 0.05,
+      "lightingResponse": 1.3,
+      "tempoScale": 1.0,
+      "forceTempRampOn6Way": true
+    },
+    {
+      "presetKey": "Action_CrimsonBlade",
+      "styleId": "action_crimson_blade",
+      "displayName": "Action Cel - Crimson Blade Flash",
+      "styleFamily": "Anime_Cel",
+      "primaryColorHdr": [
+        3.4,
+        0.18,
+        0.32,
+        1.0
+      ],
+      "secondaryColorHdr": [
+        1.2,
+        0.04,
+        0.12,
+        1.0
+      ],
+      "smokeAlbedoTint": [
+        0.18,
+        0.09,
+        0.12,
+        1.0
+      ],
+      "emissionGain": 2.35,
+      "erosionSharpness": 1.65,
+      "distortionStrength": 0.04,
+      "lightingResponse": 0.85,
+      "tempoScale": 1.35,
+      "forceTempRampOn6Way": true
+    },
+    {
+      "presetKey": "Action_StormLightning",
+      "styleId": "action_storm_lightning",
+      "displayName": "Action Cel - Storm Lightning Arc",
+      "styleFamily": "Anime_Cel",
+      "primaryColorHdr": [
+        0.55,
+        1.95,
+        3.85,
+        1.0
+      ],
+      "secondaryColorHdr": [
+        0.35,
+        0.62,
+        2.55,
+        1.0
+      ],
+      "smokeAlbedoTint": [
+        0.24,
+        0.3,
+        0.46,
+        1.0
+      ],
+      "emissionGain": 2.45,
+      "erosionSharpness": 1.75,
+      "distortionStrength": 0.07,
+      "lightingResponse": 0.9,
+      "tempoScale": 1.4,
+      "forceTempRampOn6Way": true
+    },
+    {
+      "presetKey": "SciFi_PlasmaCyan",
+      "styleId": "scifi_plasma_cyan",
+      "displayName": "Sci-Fi HardSurface - Plasma Cyan",
+      "styleFamily": "SciFi_HardSurface",
+      "primaryColorHdr": [
+        0.14,
+        2.65,
+        3.45,
+        1.0
+      ],
+      "secondaryColorHdr": [
+        0.06,
+        0.95,
+        2.15,
+        1.0
+      ],
+      "smokeAlbedoTint": [
+        0.22,
+        0.38,
+        0.46,
+        1.0
+      ],
+      "emissionGain": 2.3,
+      "erosionSharpness": 1.45,
+      "distortionStrength": 0.08,
+      "lightingResponse": 1.15,
+      "tempoScale": 1.15,
+      "forceTempRampOn6Way": true
+    },
+    {
+      "presetKey": "Stylized_EmeraldWind",
+      "styleId": "stylized_emerald_wind",
+      "displayName": "Stylized Painted - Emerald Gale",
+      "styleFamily": "Stylized_Painted",
+      "primaryColorHdr": [
+        0.35,
+        2.55,
+        1.45,
+        1.0
+      ],
+      "secondaryColorHdr": [
+        0.12,
+        1.25,
+        0.88,
+        1.0
+      ],
+      "smokeAlbedoTint": [
+        0.46,
+        0.68,
+        0.58,
+        1.0
+      ],
+      "emissionGain": 1.7,
+      "erosionSharpness": 0.95,
+      "distortionStrength": 0.07,
+      "lightingResponse": 1.05,
+      "tempoScale": 1.1,
+      "forceTempRampOn6Way": true
+    }
+  ],
+  "recipes": [
+    {
+      "recipeId": "burst_hellfire",
+      "displayName": "Hellfire Ground Burst",
+      "description": "Full-spectrum Burst_Impact OneShot template: 6-Way lit EmberGen volumetric fire/smoke plume, 1.15x locked scorched ground crater decal, shockwave erosion ring, and ballistic basalt debris.",
+      "source": "builtin_template",
+      "archetype": "Burst_Impact",
+      "lifecycleMode": "OneShot",
+      "styleFamily": "DarkARPG_Realistic",
+      "defaultStyleProfileId": "dark_arpg_hellfire",
+      "durations": {
+        "oneShot": 1.6
+      },
+      "moduleCount": 5,
+      "modules": [
+        {
+          "moduleId": "hellfire_flash_core",
+          "category": "Anticipation_FlashCore",
+          "carrier": "Mesh_Erosion_Scroll",
+          "massRole": "Accent",
+          "anchorPolicy": "OriginWorldUp",
+          "nominalRadius": 1.35,
+          "delaySec": 0.0,
+          "durationSec": 0.25
+        },
+        {
+          "moduleId": "hellfire_6way_plume",
+          "category": "Fluid_Volume_6Way",
+          "carrier": "Flipbook_6Way",
+          "massRole": "Primary",
+          "anchorPolicy": "ImpactNormalBurst",
+          "nominalRadius": 2.5,
+          "delaySec": 0.02,
+          "durationSec": 1.52
+        },
+        {
+          "moduleId": "hellfire_ground_crater",
+          "category": "Ground_Decal_Overlay",
+          "carrier": "Decal_Particle_Swarm",
+          "massRole": "Secondary",
+          "anchorPolicy": "ImpactSurfaceAligned",
+          "nominalRadius": 2.875,
+          "delaySec": 0.02,
+          "durationSec": 1.56
+        },
+        {
+          "moduleId": "hellfire_shockwave_ring",
+          "category": "Mesh_Erosion_Scroll",
+          "carrier": "Mesh_Erosion_Scroll",
+          "massRole": "Secondary",
+          "anchorPolicy": "ImpactSurfaceAligned",
+          "nominalRadius": 2.95,
+          "delaySec": 0.02,
+          "durationSec": 0.42
+        },
+        {
+          "moduleId": "hellfire_basalt_debris",
+          "category": "Debris_Embers_Swarm",
+          "carrier": "Decal_Particle_Swarm",
+          "massRole": "Accent",
+          "anchorPolicy": "ImpactReflectHemisphere",
+          "nominalRadius": 2.4,
+          "delaySec": 0.03,
+          "durationSec": 1.4
+        }
+      ],
+      "exposedParameters": [
+        "uniformScale",
+        "aoeRadiusMeters",
+        "tempoScale",
+        "primaryColorHdr",
+        "emissionGain",
+        "hueShiftDegrees",
+        "lightingResponse",
+        "qualityPreset",
+        "lodTier",
+        "enableDebris",
+        "enableDecal",
+        "hitStopMs"
+      ],
+      "assetDependencies": {
+        "textures": [
+          "AssetPool/02_Flipbooks_6Way/embergen_ground_exp/embergen_ground_exp_6way_rlt.png",
+          "AssetPool/02_Flipbooks_6Way/embergen_ground_exp/embergen_ground_exp_6way_bbf.png",
+          "AssetPool/02_Flipbooks_6Way/embergen_ground_exp/embergen_ground_exp_fire_alpha.png",
+          "AssetPool/02_Flipbooks_6Way/embergen_ground_exp/embergen_ground_exp_mv.png",
+          "AssetPool/02_Flipbooks_6Way/embergen_ground_exp/embergen_ground_exp_temp.png",
+          "AssetPool/05_Decals/vfx_decal_crater_albedo_alpha_2k.png",
+          "AssetPool/05_Decals/vfx_decal_crater_emissive_2k.png",
+          "AssetPool/05_Decals/vfx_decal_crater_normal_2k.png",
+          "AssetPool/04_Textures/vfx_noise_perlin_fbm_1k.png",
+          "AssetPool/04_Textures/vfx_mask_soft_radial_glow_512.png"
+        ],
+        "meshes": [
+          "AssetPool/03_Meshes/vfx_mesh_shockwave_ring.obj",
+          "AssetPool/03_Meshes/debris/vfx_debris_basalt_01.obj",
+          "AssetPool/03_Meshes/debris/vfx_debris_basalt_02.obj"
+        ]
+      },
+      "budgetLimits": {
+        "maxTriangles": 2200,
+        "maxActiveParticles": 150,
+        "maxBatches": 8,
+        "maxTextureVramMB": 24.0
+      },
+      "layer4Passed": true
+    },
+    {
+      "recipeId": "slash_crimson_heavy",
+      "displayName": "Crimson Heavy Cleave Slash",
+      "description": "Full-spectrum Slash_Trail OneShot template: 240-degree heavy melee blade sweep mesh with high-contrast erosion gradient, secondary 180-degree edge streak, and tangential spark burst.",
+      "source": "builtin_template",
+      "archetype": "Slash_Trail",
+      "lifecycleMode": "OneShot",
+      "styleFamily": "DarkARPG_Realistic",
+      "defaultStyleProfileId": "dark_arpg_hell_curse",
+      "durations": {
+        "oneShot": 0.95
+      },
+      "moduleCount": 3,
+      "modules": [
+        {
+          "moduleId": "slash_primary_arc_240",
+          "category": "Mesh_Erosion_Scroll",
+          "carrier": "Mesh_Erosion_Scroll",
+          "massRole": "Primary",
+          "anchorPolicy": "AttachSocket",
+          "nominalRadius": 2.4,
+          "delaySec": 0.0,
+          "durationSec": 0.72
+        },
+        {
+          "moduleId": "slash_secondary_streak_180",
+          "category": "Ribbon_Trail_Arc",
+          "carrier": "Ribbon_Beam_Trail",
+          "massRole": "Secondary",
+          "anchorPolicy": "AttachSocket",
+          "nominalRadius": 2.5,
+          "delaySec": 0.02,
+          "durationSec": 0.62
+        },
+        {
+          "moduleId": "slash_spark_burst",
+          "category": "Debris_Embers_Swarm",
+          "carrier": "Decal_Particle_Swarm",
+          "massRole": "Accent",
+          "anchorPolicy": "AttachSocket",
+          "nominalRadius": 2.0,
+          "delaySec": 0.03,
+          "durationSec": 0.85
+        }
+      ],
+      "exposedParameters": [
+        "uniformScale",
+        "arcAngleDegrees",
+        "yawOffsetDegrees",
+        "rollOffsetDegrees",
+        "tempoScale",
+        "primaryColorHdr",
+        "erosionSharpness",
+        "flowScrollSpeedU",
+        "qualityPreset",
+        "lodTier",
+        "hitStopMs"
+      ],
+      "assetDependencies": {
+        "textures": [
+          "AssetPool/04_Textures/vfx_mask_slash_streak_1k.png",
+          "AssetPool/04_Textures/archetypes/vfx_slash_gradient_erosion_1k.png",
+          "AssetPool/04_Textures/vfx_noise_domain_warp_1k.png",
+          "AssetPool/04_Textures/vfx_mask_soft_radial_glow_512.png"
+        ],
+        "meshes": [
+          "AssetPool/03_Meshes/vfx_mesh_slash_arc_240.obj",
+          "AssetPool/03_Meshes/vfx_mesh_slash_arc_180.obj"
+        ]
+      },
+      "budgetLimits": {
+        "maxTriangles": 650,
+        "maxActiveParticles": 90,
+        "maxBatches": 6,
+        "maxTextureVramMB": 10.0
+      },
+      "layer4Passed": true
+    },
+    {
+      "recipeId": "zone_arcane_ward",
+      "displayName": "Arcane Sanctum Ward & Magic Circle",
+      "description": "Full-spectrum Zone_Shield_Aura StartLoopEnd template: hex shield dome, concentric counter-rotating runic sigil rings, and 1.12x locked ground aura decal.",
+      "source": "builtin_template",
+      "archetype": "Zone_Shield_Aura",
+      "lifecycleMode": "StartLoopEnd",
+      "styleFamily": "DarkARPG_Realistic",
+      "defaultStyleProfileId": "dark_arpg_frost_arcane",
+      "durations": {
+        "start": 0.45,
+        "loop": 2.4,
+        "end": 0.65
+      },
+      "moduleCount": 3,
+      "modules": [
+        {
+          "moduleId": "ward_hex_dome",
+          "category": "Mesh_Erosion_Scroll",
+          "carrier": "Mesh_Erosion_Scroll",
+          "massRole": "Primary",
+          "anchorPolicy": "ImpactSurfaceAligned",
+          "nominalRadius": 2.5,
+          "delaySec": 0.0,
+          "durationSec": 3.5
+        },
+        {
+          "moduleId": "ward_ground_sigil",
+          "category": "Ground_Decal_Overlay",
+          "carrier": "Decal_Particle_Swarm",
+          "massRole": "Secondary",
+          "anchorPolicy": "ImpactSurfaceAligned",
+          "nominalRadius": 2.8,
+          "delaySec": 0.0,
+          "durationSec": 3.5
+        },
+        {
+          "moduleId": "ward_rising_motes",
+          "category": "Debris_Embers_Swarm",
+          "carrier": "Decal_Particle_Swarm",
+          "massRole": "Accent",
+          "anchorPolicy": "OriginWorldUp",
+          "nominalRadius": 2.3,
+          "delaySec": 0.1,
+          "durationSec": 3.2
+        }
+      ],
+      "exposedParameters": [
+        "aoeRadiusMeters",
+        "heightScale",
+        "loopDuration",
+        "primaryColorHdr",
+        "fresnelPower",
+        "angularSpinSpeed",
+        "damageRadiusSyncRatio",
+        "qualityPreset",
+        "lodTier",
+        "enableDecal"
+      ],
+      "assetDependencies": {
+        "textures": [
+          "AssetPool/04_Textures/vfx_mask_hex_shield_1k.png",
+          "AssetPool/04_Textures/vfx_mask_magic_ring_1k.png",
+          "AssetPool/04_Textures/magic_circle/vfx_circle_outer_runes_2k.png",
+          "AssetPool/04_Textures/magic_circle/vfx_circle_inner_sigil_2k.png",
+          "AssetPool/04_Textures/magic_circle/vfx_circle_energy_erosion_1k.png"
+        ],
+        "meshes": [
+          "AssetPool/03_Meshes/vfx_mesh_shield_dome.obj",
+          "AssetPool/03_Meshes/vfx_mesh_shockwave_ring.obj"
+        ]
+      },
+      "budgetLimits": {
+        "maxTriangles": 760,
+        "maxActiveParticles": 110,
+        "maxBatches": 6,
+        "maxTextureVramMB": 14.0
+      },
+      "layer4Passed": true
+    },
+    {
+      "recipeId": "projectile_storm_bolt",
+      "displayName": "Storm Lightning Bolt & Arc Beam",
+      "description": "Full-spectrum Projectile_Beam CastTravelImpact template: cast muzzle flare, travel-axis aligned lightning cylinder + ribbon trail, and impact shock burst.",
+      "source": "builtin_template",
+      "archetype": "Projectile_Beam",
+      "lifecycleMode": "CastTravelImpact",
+      "styleFamily": "DarkARPG_Realistic",
+      "defaultStyleProfileId": "dark_arpg_frost_arcane",
+      "durations": {
+        "cast": 0.28,
+        "travel": 0.72,
+        "impact": 0.65
+      },
+      "moduleCount": 4,
+      "modules": [
+        {
+          "moduleId": "bolt_cast_muzzle",
+          "category": "Anticipation_FlashCore",
+          "carrier": "Mesh_Erosion_Scroll",
+          "massRole": "Accent",
+          "anchorPolicy": "AttachSocket",
+          "nominalRadius": 0.85,
+          "delaySec": 0.0,
+          "durationSec": 0.3
+        },
+        {
+          "moduleId": "bolt_beam_core",
+          "category": "Mesh_Erosion_Scroll",
+          "carrier": "Mesh_Erosion_Scroll",
+          "massRole": "Primary",
+          "anchorPolicy": "TravelAxisAligned",
+          "nominalRadius": 1.1,
+          "delaySec": 0.15,
+          "durationSec": 0.85
+        },
+        {
+          "moduleId": "bolt_arc_ribbon",
+          "category": "Ribbon_Trail_Arc",
+          "carrier": "Ribbon_Beam_Trail",
+          "massRole": "Secondary",
+          "anchorPolicy": "TravelAxisAligned",
+          "nominalRadius": 1.2,
+          "delaySec": 0.15,
+          "durationSec": 0.85
+        },
+        {
+          "moduleId": "bolt_impact_sparks",
+          "category": "Debris_Embers_Swarm",
+          "carrier": "Decal_Particle_Swarm",
+          "massRole": "Accent",
+          "anchorPolicy": "ImpactReflectHemisphere",
+          "nominalRadius": 1.6,
+          "delaySec": 0.85,
+          "durationSec": 0.65
+        }
+      ],
+      "exposedParameters": [
+        "beamLengthMeters",
+        "castDuration",
+        "travelSpeedMetersPerSec",
+        "primaryColorHdr",
+        "emissionGain",
+        "flowScrollSpeedV",
+        "qualityPreset",
+        "lodTier"
+      ],
+      "assetDependencies": {
+        "textures": [
+          "AssetPool/04_Textures/archetypes/vfx_lightning_strip_4x1_1k.png",
+          "AssetPool/04_Textures/archetypes_5_6/vfx_pillar_beam_1k.png",
+          "AssetPool/04_Textures/vfx_noise_voronoi_caustics_1k.png",
+          "AssetPool/04_Textures/vfx_mask_soft_radial_glow_512.png"
+        ],
+        "meshes": [
+          "AssetPool/03_Meshes/vfx_mesh_beam_cylinder.obj",
+          "AssetPool/03_Meshes/archetypes_5_6/vfx_mesh_pillar_flared.obj"
+        ]
+      },
+      "budgetLimits": {
+        "maxTriangles": 720,
+        "maxActiveParticles": 100,
+        "maxBatches": 6,
+        "maxTextureVramMB": 10.0
+      },
+      "layer4Passed": true
+    },
+    {
+      "recipeId": "fluid_storm_tornado",
+      "displayName": "Tempest Vortex Tornado",
+      "description": "Full-spectrum Continuous_Fluid_Env StartLoopEnd template: dual-layer funnel vortex cone + outer shell with swirling flow erosion, 6-Way base dust/smoke collar, and orbiting debris.",
+      "source": "builtin_template",
+      "archetype": "Continuous_Fluid_Env",
+      "lifecycleMode": "StartLoopEnd",
+      "styleFamily": "DarkARPG_Realistic",
+      "defaultStyleProfileId": "dark_arpg_toxic_vortex",
+      "durations": {
+        "start": 0.6,
+        "loop": 3.0,
+        "end": 0.8
+      },
+      "moduleCount": 4,
+      "modules": [
+        {
+          "moduleId": "tornado_inner_funnel",
+          "category": "Mesh_Erosion_Scroll",
+          "carrier": "Mesh_Erosion_Scroll",
+          "massRole": "Primary",
+          "anchorPolicy": "OriginWorldUp",
+          "nominalRadius": 2.2,
+          "delaySec": 0.0,
+          "durationSec": 4.4
+        },
+        {
+          "moduleId": "tornado_outer_shell",
+          "category": "Mesh_Erosion_Scroll",
+          "carrier": "Mesh_Erosion_Scroll",
+          "massRole": "Secondary",
+          "anchorPolicy": "OriginWorldUp",
+          "nominalRadius": 2.75,
+          "delaySec": 0.05,
+          "durationSec": 4.3
+        },
+        {
+          "moduleId": "tornado_6way_collar",
+          "category": "Fluid_Volume_6Way",
+          "carrier": "Flipbook_6Way",
+          "massRole": "Secondary",
+          "anchorPolicy": "ImpactSurfaceAligned",
+          "nominalRadius": 2.5,
+          "delaySec": 0.1,
+          "durationSec": 4.2
+        },
+        {
+          "moduleId": "tornado_orbit_debris",
+          "category": "Debris_Embers_Swarm",
+          "carrier": "Decal_Particle_Swarm",
+          "massRole": "Accent",
+          "anchorPolicy": "OriginWorldUp",
+          "nominalRadius": 2.8,
+          "delaySec": 0.12,
+          "durationSec": 4.1
+        }
+      ],
+      "exposedParameters": [
+        "uniformScale",
+        "heightScale",
+        "loopDuration",
+        "primaryColorHdr",
+        "flowScrollSpeedU",
+        "flowScrollSpeedV",
+        "angularSpinSpeed",
+        "turbulenceStrength",
+        "qualityPreset",
+        "lodTier"
+      ],
+      "assetDependencies": {
+        "textures": [
+          "AssetPool/04_Textures/archetypes_5_6/vfx_tornado_swirl_1k.png",
+          "AssetPool/04_Textures/archetypes_5_6/vfx_toxic_mist_loop_1k.png",
+          "AssetPool/04_Textures/archetypes_5_6/vfx_water_caustic_ripple_1k.png",
+          "AssetPool/02_Flipbooks_6Way/embergen_gasoline_exp/embergen_gasoline_exp_6way_rlt.png",
+          "AssetPool/02_Flipbooks_6Way/embergen_gasoline_exp/embergen_gasoline_exp_6way_bbf.png",
+          "AssetPool/02_Flipbooks_6Way/embergen_gasoline_exp/embergen_gasoline_exp_fire_alpha.png",
+          "AssetPool/02_Flipbooks_6Way/embergen_gasoline_exp/embergen_gasoline_exp_mv.png",
+          "AssetPool/02_Flipbooks_6Way/embergen_gasoline_exp/embergen_gasoline_exp_temp.png"
+        ],
+        "meshes": [
+          "AssetPool/03_Meshes/vfx_mesh_tornado_cone.obj",
+          "AssetPool/03_Meshes/archetypes_5_6/vfx_mesh_tornado_outer_shell.obj",
+          "AssetPool/03_Meshes/debris/vfx_debris_basalt_03.obj"
+        ]
+      },
+      "budgetLimits": {
+        "maxTriangles": 2100,
+        "maxActiveParticles": 140,
+        "maxBatches": 8,
+        "maxTextureVramMB": 22.0
+      },
+      "layer4Passed": true
+    },
+    {
+      "recipeId": "status_arcane_portal",
+      "displayName": "Arcane Rift Portal & Status Shell",
+      "description": "Full-spectrum Status_Interaction StartLoopEnd template: swirling dimensional vortex portal ring, Fresnel character status dissolve shell, and floating arcane runes.",
+      "source": "builtin_template",
+      "archetype": "Status_Interaction",
+      "lifecycleMode": "StartLoopEnd",
+      "styleFamily": "DarkARPG_Realistic",
+      "defaultStyleProfileId": "dark_arpg_shadow_void",
+      "durations": {
+        "start": 0.5,
+        "loop": 2.6,
+        "end": 0.7
+      },
+      "moduleCount": 3,
+      "modules": [
+        {
+          "moduleId": "portal_vortex_ring",
+          "category": "Mesh_Erosion_Scroll",
+          "carrier": "Mesh_Erosion_Scroll",
+          "massRole": "Primary",
+          "anchorPolicy": "OriginWorldUp",
+          "nominalRadius": 1.8,
+          "delaySec": 0.0,
+          "durationSec": 3.8
+        },
+        {
+          "moduleId": "status_dissolve_shell",
+          "category": "Mesh_Erosion_Scroll",
+          "carrier": "Mesh_Erosion_Scroll",
+          "massRole": "Secondary",
+          "anchorPolicy": "AttachSocket",
+          "nominalRadius": 1.3,
+          "delaySec": 0.08,
+          "durationSec": 3.6
+        },
+        {
+          "moduleId": "portal_orbit_sparks",
+          "category": "Debris_Embers_Swarm",
+          "carrier": "Decal_Particle_Swarm",
+          "massRole": "Accent",
+          "anchorPolicy": "OriginWorldUp",
+          "nominalRadius": 2.0,
+          "delaySec": 0.1,
+          "durationSec": 3.6
+        }
+      ],
+      "exposedParameters": [
+        "uniformScale",
+        "loopDuration",
+        "primaryColorHdr",
+        "secondaryColorHdr",
+        "fresnelPower",
+        "erosionSharpness",
+        "erosionSoftness",
+        "angularSpinSpeed",
+        "qualityPreset",
+        "lodTier"
+      ],
+      "assetDependencies": {
+        "textures": [
+          "AssetPool/04_Textures/archetypes_5_6/vfx_portal_vortex_2k.png",
+          "AssetPool/04_Textures/archetypes_5_6/vfx_portal_rim_runes_2k.png",
+          "AssetPool/04_Textures/archetypes_5_6/vfx_status_dissolve_1k.png",
+          "AssetPool/04_Textures/vfx_noise_domain_warp_1k.png"
+        ],
+        "meshes": [
+          "AssetPool/03_Meshes/archetypes_5_6/vfx_mesh_portal_ring.obj",
+          "AssetPool/03_Meshes/archetypes_5_6/vfx_mesh_status_shell.obj"
+        ]
+      },
+      "budgetLimits": {
+        "maxTriangles": 760,
+        "maxActiveParticles": 100,
+        "maxBatches": 6,
+        "maxTextureVramMB": 14.0
+      },
+      "layer4Passed": true
+    },
+    {
+      "recipeId": "ai_demo_frost_cleave_slash",
+      "displayName": "AI Demo: Frost Cleave Heavy Slash",
+      "description": "Declarative AI-authored Dark ARPG glacial melee cleave (Slash_Trail + OneShot): 240-degree ice-blue heavy arc, crisp high-sharpness crystal erosion, brisk 1.2x tempo, and tight low-VRAM budget.",
+      "source": "Examples/Recipes/ai_demo_frost_cleave_slash.json",
+      "archetype": "Slash_Trail",
+      "lifecycleMode": "OneShot",
+      "styleFamily": "DarkARPG_Realistic",
+      "defaultStyleProfileId": "dark_arpg_frost_cleave",
+      "durations": {
+        "oneShot": 1.0
+      },
+      "moduleCount": 3,
+      "modules": [
+        {
+          "moduleId": "frost_cleave_arc_240",
+          "category": "Mesh_Erosion_Scroll",
+          "carrier": "Mesh_Erosion_Scroll",
+          "massRole": "Primary",
+          "anchorPolicy": "AttachSocket",
+          "nominalRadius": 2.4,
+          "delaySec": 0.0,
+          "durationSec": 0.8
+        },
+        {
+          "moduleId": "frost_crystal_accent_180",
+          "category": "Ribbon_Trail_Arc",
+          "carrier": "Mesh_Erosion_Scroll",
+          "massRole": "Secondary",
+          "anchorPolicy": "AttachSocket",
+          "nominalRadius": 2.5,
+          "delaySec": 0.02,
+          "durationSec": 0.68
+        },
+        {
+          "moduleId": "frost_shard_sparks",
+          "category": "Debris_Embers_Swarm",
+          "carrier": "Decal_Particle_Swarm",
+          "massRole": "Accent",
+          "anchorPolicy": "AttachSocket",
+          "nominalRadius": 2.1,
+          "delaySec": 0.03,
+          "durationSec": 0.84
+        }
+      ],
+      "exposedParameters": [
+        "spatial.arcAngleDegrees",
+        "spatial.yawOffsetDegrees",
+        "timing.tempoScale",
+        "visual.primaryColorHdr",
+        "visual.emissionGain",
+        "visual.erosionSharpness",
+        "quality.lodTier"
+      ],
+      "budgetLimits": {
+        "maxTriangles": 600,
+        "maxActiveParticles": 90,
+        "maxBatches": 6,
+        "maxTextureVramMB": 10.0
+      },
+      "layer4Passed": true
+    },
+    {
+      "recipeId": "ai_demo_void_nova_burst",
+      "displayName": "AI Demo: Void Nova Burst",
+      "description": "Declarative AI-authored Dark ARPG shadow-void detonation (Burst_Impact + OneShot): purple-black void 6-Way temperature ramp, 2.8m AoE radius, strict 1.15x ground crater spatial lock, basalt debris, and luminous arcane-violet sparks.",
+      "source": "Examples/Recipes/ai_demo_void_nova_burst.json",
+      "archetype": "Burst_Impact",
+      "lifecycleMode": "OneShot",
+      "styleFamily": "DarkARPG_Realistic",
+      "defaultStyleProfileId": "dark_arpg_void_nova",
+      "durations": {
+        "oneShot": 1.6
+      },
+      "moduleCount": 5,
+      "modules": [
+        {
+          "moduleId": "void_flash_core",
+          "category": "Anticipation_FlashCore",
+          "carrier": "Mesh_Erosion_Scroll",
+          "massRole": "Accent",
+          "anchorPolicy": "OriginWorldUp",
+          "nominalRadius": 1.45,
+          "delaySec": 0.0,
+          "durationSec": 0.28
+        },
+        {
+          "moduleId": "void_6way_plume",
+          "category": "Fluid_Volume_6Way",
+          "carrier": "Flipbook_6Way",
+          "massRole": "Primary",
+          "anchorPolicy": "ImpactNormalBurst",
+          "nominalRadius": 2.8,
+          "delaySec": 0.03,
+          "durationSec": 1.54
+        },
+        {
+          "moduleId": "void_ground_crater",
+          "category": "Ground_Decal_Overlay",
+          "carrier": "Decal_Particle_Swarm",
+          "massRole": "Secondary",
+          "anchorPolicy": "ImpactSurfaceAligned",
+          "nominalRadius": 3.22,
+          "delaySec": 0.02,
+          "durationSec": 1.56
+        },
+        {
+          "moduleId": "void_shockwave_ring",
+          "category": "Mesh_Erosion_Scroll",
+          "carrier": "Mesh_Erosion_Scroll",
+          "massRole": "Secondary",
+          "anchorPolicy": "ImpactSurfaceAligned",
+          "nominalRadius": 3.35,
+          "delaySec": 0.02,
+          "durationSec": 0.44
+        },
+        {
+          "moduleId": "void_debris_sparks",
+          "category": "Debris_Embers_Swarm",
+          "carrier": "Decal_Particle_Swarm",
+          "massRole": "Accent",
+          "anchorPolicy": "ImpactReflectHemisphere",
+          "nominalRadius": 2.5,
+          "delaySec": 0.04,
+          "durationSec": 1.45
+        }
+      ],
+      "exposedParameters": [
+        "spatial.aoeRadiusMeters",
+        "spatial.uniformScale",
+        "timing.tempoScale",
+        "visual.primaryColorHdr",
+        "visual.emissionGain",
+        "feedback.lightIntensityScale",
+        "quality.enableDebris",
+        "quality.lodTier"
+      ],
+      "budgetLimits": {
+        "maxTriangles": 2200,
+        "maxActiveParticles": 150,
+        "maxBatches": 8,
+        "maxTextureVramMB": 24.0
+      },
+      "layer4Passed": true
+    }
+  ],
+  "externalAssetSummary": {
+    "assetRoot": "F:\\workwork\\tools\\vfx-forge-assets",
+    "assetRootExists": true,
+    "totalIndexedAssets": 42,
+    "commercialSafeAssets": 39,
+    "tierBLearningOnlyRepos": 3,
+    "sources": {
+      "AssetPool": 19,
+      "ThirdParty_MIT": 7,
+      "OpenSourceVFXLibrary": 16
+    }
+  },
+  "stressBenchmark": {
+    "sourceReport": "Schemas/benchmarks/stress_18_concurrent_report.json",
+    "unityVersion": "6000.3.24f1",
+    "targetConcurrentInstances": 18,
+    "wavesExecuted": 2,
+    "allGatesPassed": true,
+    "archetypeBreakdown": "Burst_Impact:3, Slash_Trail:4, Zone_Shield_Aura:3, Projectile_Beam:4, Continuous_Fluid_Env:2, Status_Interaction:2",
+    "highLod": {
+      "peakActiveInstances": 18,
+      "wave2PoolReuseRatePct": 100.0,
+      "peakTotalTriangles": 15082,
+      "peakTotalParticles": 529,
+      "peakTotalBatches": 64,
+      "deduplicatedSharedTextureVramMB": 38.23,
+      "vramSharingSavingsPct": 73.94,
+      "pinkMaterials": 0,
+      "consoleErrors": 0
+    },
+    "lowLod": {
+      "peakTotalTriangles": 5228,
+      "peakTotalParticles": 162,
+      "peakTotalBatches": 50,
+      "wave2PoolReuseRatePct": 100.0
+    }
+  }
+}

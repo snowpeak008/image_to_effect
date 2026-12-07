@@ -1,0 +1,228 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vfx-forge.local/schemas/vfx_style_profile.schema.json",
+  "title": "VFX-Forge v2.0 Bounded Style Profile (Layer 3)",
+  "description": "Same-family art style profile for VFX-Forge Layer 3. Cross-family swaps are hard-rejected by offline validator, MCP tools, and Unity BoundedStyleProfile.ApplyTo().",
+  "type": "object",
+  "required": [
+    "styleId",
+    "styleFamily"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "styleFamilyEnum": {
+      "type": "string",
+      "enum": [
+        "DarkARPG_Realistic",
+        "Stylized_Painted",
+        "SciFi_HardSurface",
+        "Anime_Cel"
+      ]
+    },
+    "colorLdr": {
+      "oneOf": [
+        {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 4,
+          "items": {
+            "type": "number",
+            "minimum": 0.0,
+            "maximum": 1.0
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "r",
+            "g",
+            "b"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "r": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0
+            },
+            "g": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0
+            },
+            "b": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0
+            },
+            "a": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 1.0
+            }
+          }
+        }
+      ]
+    },
+    "colorHdr": {
+      "oneOf": [
+        {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 4,
+          "items": {
+            "type": "number",
+            "minimum": 0.0,
+            "maximum": 16.0
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "r",
+            "g",
+            "b"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "r": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 16.0
+            },
+            "g": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 16.0
+            },
+            "b": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 16.0
+            },
+            "a": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 1.0
+            }
+          }
+        }
+      ]
+    },
+    "tempRampStop": {
+      "type": "object",
+      "required": [
+        "time",
+        "color"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "time": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "color": {
+          "$ref": "#/$defs/colorHdr"
+        }
+      }
+    }
+  },
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "type": "string",
+      "default": "2.0.0",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "presetKey": {
+      "type": "string"
+    },
+    "styleId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$"
+    },
+    "displayName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "styleFamily": {
+      "$ref": "#/$defs/styleFamilyEnum"
+    },
+    "primaryColorHdr": {
+      "$ref": "#/$defs/colorHdr"
+    },
+    "secondaryColorHdr": {
+      "$ref": "#/$defs/colorHdr"
+    },
+    "coreHotHdrColor": {
+      "$ref": "#/$defs/colorHdr"
+    },
+    "smokeAlbedoTint": {
+      "$ref": "#/$defs/colorLdr"
+    },
+    "smokeShadowTint": {
+      "$ref": "#/$defs/colorLdr"
+    },
+    "decalAlbedoTint": {
+      "$ref": "#/$defs/colorLdr"
+    },
+    "transientLightColor": {
+      "$ref": "#/$defs/colorLdr"
+    },
+    "particleAccentColor": {
+      "$ref": "#/$defs/colorLdr"
+    },
+    "forceTempRampOn6Way": {
+      "type": "boolean",
+      "default": false
+    },
+    "recolorParticles": {
+      "type": "boolean",
+      "default": true
+    },
+    "emissionGain": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 12.0,
+      "default": 1.75
+    },
+    "erosionSharpness": {
+      "type": "number",
+      "minimum": 0.05,
+      "maximum": 2.0,
+      "default": 0.35
+    },
+    "distortionStrength": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 0.5,
+      "default": 0.08
+    },
+    "lightingResponse": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 3.0,
+      "default": 1.2
+    },
+    "tempoScale": {
+      "type": "number",
+      "minimum": 0.4,
+      "maximum": 2.5,
+      "default": 1.0
+    },
+    "tempRampStops": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 8,
+      "items": {
+        "$ref": "#/$defs/tempRampStop"
+      }
+    }
+  }
+}

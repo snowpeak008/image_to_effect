@@ -1,0 +1,81 @@
+{
+  "$comment": "Ready-to-paste MCP stdio client configurations for VFX-Forge v2.0.0. Replace paths if cloned elsewhere.",
+  "schemaVersion": "2.0.0",
+  "protocolVersion": "2024-11-05",
+  "transport": "stdio (auto-detects both Content-Length framing and NDJSON)",
+  "clients": {
+    "claude_desktop": {
+      "configPathHint": "%APPDATA%\\Claude\\claude_desktop_config.json (Windows) | ~/Library/Application Support/Claude/claude_desktop_config.json (macOS)",
+      "mcpServers": {
+        "vfx-forge": {
+          "command": "python",
+          "args": ["-m", "vfx_forge.mcp_server"],
+          "cwd": "D:\\WorkWork\\Assist\\image_to_smart",
+          "env": {
+            "PYTHONPATH": "D:\\WorkWork\\Assist\\image_to_smart",
+            "VFX_FORGE_ASSET_ROOT": "F:\\workwork\\tools\\vfx-forge-assets",
+            "PYTHONUNBUFFERED": "1"
+          }
+        }
+      }
+    },
+    "cursor": {
+      "configPathHint": ".cursor/mcp.json (project) or ~/.cursor/mcp.json (global)",
+      "mcpServers": {
+        "vfx-forge": {
+          "command": "python",
+          "args": ["-m", "vfx_forge.mcp_server"],
+          "cwd": "D:\\WorkWork\\Assist\\image_to_smart",
+          "env": {
+            "PYTHONPATH": "D:\\WorkWork\\Assist\\image_to_smart",
+            "VFX_FORGE_ASSET_ROOT": "F:\\workwork\\tools\\vfx-forge-assets"
+          }
+        }
+      }
+    },
+    "antigravity_agy": {
+      "configPathHint": "Antigravity (AGY) mcp_config.json or workspace .mcp.json",
+      "mcpServers": {
+        "vfx-forge": {
+          "command": "python",
+          "args": ["-m", "vfx_forge.mcp_server"],
+          "cwd": "D:\\WorkWork\\Assist\\image_to_smart",
+          "env": {
+            "PYTHONPATH": "D:\\WorkWork\\Assist\\image_to_smart",
+            "VFX_FORGE_ASSET_ROOT": "F:\\workwork\\tools\\vfx-forge-assets"
+          }
+        }
+      }
+    },
+    "codex_cli": {
+      "configPathHint": "~/.codex/config.toml (TOML snippet provided below) or JSON equivalent",
+      "tomlSnippet": "[mcp_servers.vfx_forge]\ncommand = \"python\"\nargs = [\"-m\", \"vfx_forge.mcp_server\"]\ncwd = \"D:\\\\WorkWork\\\\Assist\\\\image_to_smart\"\nenv = { PYTHONPATH = \"D:\\\\WorkWork\\\\Assist\\\\image_to_smart\", VFX_FORGE_ASSET_ROOT = \"F:\\\\workwork\\\\tools\\\\vfx-forge-assets\" }",
+      "mcpServers": {
+        "vfx-forge": {
+          "command": "python",
+          "args": ["-m", "vfx_forge.mcp_server"],
+          "cwd": "D:\\WorkWork\\Assist\\image_to_smart",
+          "env": {
+            "PYTHONPATH": "D:\\WorkWork\\Assist\\image_to_smart",
+            "VFX_FORGE_ASSET_ROOT": "F:\\workwork\\tools\\vfx-forge-assets"
+          }
+        }
+      }
+    },
+    "vscode_copilot": {
+      "configPathHint": ".vscode/mcp.json",
+      "servers": {
+        "vfx-forge": {
+          "type": "stdio",
+          "command": "python",
+          "args": ["-m", "vfx_forge.mcp_server"],
+          "cwd": "D:\\WorkWork\\Assist\\image_to_smart",
+          "env": {
+            "PYTHONPATH": "D:\\WorkWork\\Assist\\image_to_smart",
+            "VFX_FORGE_ASSET_ROOT": "F:\\workwork\\tools\\vfx-forge-assets"
+          }
+        }
+      }
+    }
+  }
+}

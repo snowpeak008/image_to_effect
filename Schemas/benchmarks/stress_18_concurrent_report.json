@@ -1,0 +1,1272 @@
+{
+    "schemaVersion": "1.0.0",
+    "unityVersion": "6000.3.24f1",
+    "renderPipeline": "VFXForge_URPAsset",
+    "timestampUtc": "2026-12-07T07:18:51.1912394Z",
+    "targetConcurrentInstances": 18,
+    "wavesExecuted": 2,
+    "fps": 20,
+    "frameWidth": 640,
+    "frameHeight": 480,
+    "archetypeBreakdown": "Burst_Impact:3, Slash_Trail:4, Zone_Shield_Aura:3, Projectile_Beam:4, Continuous_Fluid_Env:2, Status_Interaction:2",
+    "allGatesPassed": true,
+    "highLod": {
+        "lodTier": "High",
+        "peakActiveInstances": 18,
+        "totalSpawnedOver2Waves": 36,
+        "poolTotalCreated": 18,
+        "poolTotalReused": 18,
+        "wave2PoolReuseRatePct": 100.0,
+        "postCleanupActiveInstances": 0,
+        "postCleanupPooledInstances": 18,
+        "danglingHandles": 0,
+        "peakTotalTriangles": 15082,
+        "peakTotalParticles": 529,
+        "peakTotalBatches": 64,
+        "deduplicatedUniqueTextureCount": 25,
+        "deduplicatedSharedTextureVramMB": 38.22700119018555,
+        "naiveUnsharedTextureVramMB": 146.68699645996095,
+        "vramSharingSavingsPct": 73.94000244140625,
+        "pinkMaterials": 0,
+        "consoleErrors": 0,
+        "framesDirectory": "D:\\WorkWork\\Assist\\image_to_smart\\vfx-forge\\Reports\\m3_stress_test\\frames_high_lod",
+        "capturedFrameCount": 60,
+        "frames": [
+            {
+                "frameIndex": 0,
+                "wave": 1,
+                "timeSeconds": 0.0,
+                "activeInstances": 18,
+                "triangles": 2074,
+                "particles": 0,
+                "batches": 28,
+                "sharedTextureVramMB": 15.847999572753907
+            },
+            {
+                "frameIndex": 1,
+                "wave": 1,
+                "timeSeconds": 0.052000001072883609,
+                "activeInstances": 18,
+                "triangles": 2260,
+                "particles": 18,
+                "batches": 35,
+                "sharedTextureVramMB": 35.69599914550781
+            },
+            {
+                "frameIndex": 2,
+                "wave": 1,
+                "timeSeconds": 0.10300000011920929,
+                "activeInstances": 18,
+                "triangles": 4664,
+                "particles": 85,
+                "batches": 43,
+                "sharedTextureVramMB": 38.20800018310547
+            },
+            {
+                "frameIndex": 3,
+                "wave": 1,
+                "timeSeconds": 0.1550000011920929,
+                "activeInstances": 18,
+                "triangles": 7222,
+                "particles": 189,
+                "batches": 50,
+                "sharedTextureVramMB": 38.21799850463867
+            },
+            {
+                "frameIndex": 4,
+                "wave": 1,
+                "timeSeconds": 0.2070000022649765,
+                "activeInstances": 18,
+                "triangles": 9658,
+                "particles": 275,
+                "batches": 56,
+                "sharedTextureVramMB": 38.21799850463867
+            },
+            {
+                "frameIndex": 5,
+                "wave": 1,
+                "timeSeconds": 0.2590000033378601,
+                "activeInstances": 18,
+                "triangles": 9708,
+                "particles": 300,
+                "batches": 56,
+                "sharedTextureVramMB": 38.21799850463867
+            },
+            {
+                "frameIndex": 6,
+                "wave": 1,
+                "timeSeconds": 0.3100000023841858,
+                "activeInstances": 18,
+                "triangles": 9948,
+                "particles": 349,
+                "batches": 57,
+                "sharedTextureVramMB": 38.21799850463867
+            },
+            {
+                "frameIndex": 7,
+                "wave": 1,
+                "timeSeconds": 0.3619999885559082,
+                "activeInstances": 18,
+                "triangles": 9962,
+                "particles": 357,
+                "batches": 56,
+                "sharedTextureVramMB": 38.21799850463867
+            },
+            {
+                "frameIndex": 8,
+                "wave": 1,
+                "timeSeconds": 0.414000004529953,
+                "activeInstances": 18,
+                "triangles": 10006,
+                "particles": 380,
+                "batches": 55,
+                "sharedTextureVramMB": 38.047000885009769
+            },
+            {
+                "frameIndex": 9,
+                "wave": 1,
+                "timeSeconds": 0.4659999907016754,
+                "activeInstances": 18,
+                "triangles": 10018,
+                "particles": 387,
+                "batches": 54,
+                "sharedTextureVramMB": 38.047000885009769
+            },
+            {
+                "frameIndex": 10,
+                "wave": 1,
+                "timeSeconds": 0.5170000195503235,
+                "activeInstances": 18,
+                "triangles": 10022,
+                "particles": 390,
+                "batches": 53,
+                "sharedTextureVramMB": 38.047000885009769
+            },
+            {
+                "frameIndex": 11,
+                "wave": 1,
+                "timeSeconds": 0.5690000057220459,
+                "activeInstances": 18,
+                "triangles": 11286,
+                "particles": 423,
+                "batches": 59,
+                "sharedTextureVramMB": 38.05699920654297
+            },
+            {
+                "frameIndex": 12,
+                "wave": 1,
+                "timeSeconds": 0.6209999918937683,
+                "activeInstances": 18,
+                "triangles": 15068,
+                "particles": 522,
+                "batches": 64,
+                "sharedTextureVramMB": 37.555999755859378
+            },
+            {
+                "frameIndex": 13,
+                "wave": 1,
+                "timeSeconds": 0.671999990940094,
+                "activeInstances": 18,
+                "triangles": 15050,
+                "particles": 513,
+                "batches": 64,
+                "sharedTextureVramMB": 37.555999755859378
+            },
+            {
+                "frameIndex": 14,
+                "wave": 1,
+                "timeSeconds": 0.7239999771118164,
+                "activeInstances": 18,
+                "triangles": 14904,
+                "particles": 512,
+                "batches": 63,
+                "sharedTextureVramMB": 37.555999755859378
+            },
+            {
+                "frameIndex": 15,
+                "wave": 1,
+                "timeSeconds": 0.7760000228881836,
+                "activeInstances": 18,
+                "triangles": 14880,
+                "particles": 500,
+                "batches": 63,
+                "sharedTextureVramMB": 37.555999755859378
+            },
+            {
+                "frameIndex": 16,
+                "wave": 1,
+                "timeSeconds": 0.828000009059906,
+                "activeInstances": 18,
+                "triangles": 14530,
+                "particles": 493,
+                "batches": 61,
+                "sharedTextureVramMB": 37.555999755859378
+            },
+            {
+                "frameIndex": 17,
+                "wave": 1,
+                "timeSeconds": 0.8790000081062317,
+                "activeInstances": 18,
+                "triangles": 14340,
+                "particles": 470,
+                "batches": 60,
+                "sharedTextureVramMB": 37.555999755859378
+            },
+            {
+                "frameIndex": 18,
+                "wave": 1,
+                "timeSeconds": 0.9309999942779541,
+                "activeInstances": 18,
+                "triangles": 14088,
+                "particles": 440,
+                "batches": 58,
+                "sharedTextureVramMB": 37.555999755859378
+            },
+            {
+                "frameIndex": 19,
+                "wave": 1,
+                "timeSeconds": 0.9829999804496765,
+                "activeInstances": 18,
+                "triangles": 13688,
+                "particles": 408,
+                "batches": 56,
+                "sharedTextureVramMB": 37.05500030517578
+            },
+            {
+                "frameIndex": 20,
+                "wave": 1,
+                "timeSeconds": 1.034000039100647,
+                "activeInstances": 18,
+                "triangles": 13632,
+                "particles": 380,
+                "batches": 55,
+                "sharedTextureVramMB": 37.05500030517578
+            },
+            {
+                "frameIndex": 21,
+                "wave": 1,
+                "timeSeconds": 1.0859999656677247,
+                "activeInstances": 18,
+                "triangles": 13364,
+                "particles": 342,
+                "batches": 53,
+                "sharedTextureVramMB": 35.05400085449219
+            },
+            {
+                "frameIndex": 22,
+                "wave": 1,
+                "timeSeconds": 1.1380000114440919,
+                "activeInstances": 18,
+                "triangles": 12952,
+                "particles": 313,
+                "batches": 53,
+                "sharedTextureVramMB": 35.05400085449219
+            },
+            {
+                "frameIndex": 23,
+                "wave": 1,
+                "timeSeconds": 1.190000057220459,
+                "activeInstances": 18,
+                "triangles": 12723,
+                "particles": 287,
+                "batches": 52,
+                "sharedTextureVramMB": 34.88399887084961
+            },
+            {
+                "frameIndex": 24,
+                "wave": 1,
+                "timeSeconds": 1.2410000562667847,
+                "activeInstances": 18,
+                "triangles": 8916,
+                "particles": 242,
+                "batches": 52,
+                "sharedTextureVramMB": 34.88399887084961
+            },
+            {
+                "frameIndex": 25,
+                "wave": 1,
+                "timeSeconds": 1.2929999828338624,
+                "activeInstances": 18,
+                "triangles": 7832,
+                "particles": 231,
+                "batches": 52,
+                "sharedTextureVramMB": 34.88399887084961
+            },
+            {
+                "frameIndex": 26,
+                "wave": 1,
+                "timeSeconds": 1.3450000286102296,
+                "activeInstances": 18,
+                "triangles": 6191,
+                "particles": 207,
+                "batches": 52,
+                "sharedTextureVramMB": 34.88399887084961
+            },
+            {
+                "frameIndex": 27,
+                "wave": 1,
+                "timeSeconds": 1.3969999551773072,
+                "activeInstances": 18,
+                "triangles": 5435,
+                "particles": 183,
+                "batches": 51,
+                "sharedTextureVramMB": 34.88399887084961
+            },
+            {
+                "frameIndex": 28,
+                "wave": 1,
+                "timeSeconds": 1.4479999542236329,
+                "activeInstances": 18,
+                "triangles": 4168,
+                "particles": 170,
+                "batches": 48,
+                "sharedTextureVramMB": 34.88399887084961
+            },
+            {
+                "frameIndex": 29,
+                "wave": 1,
+                "timeSeconds": 1.5,
+                "activeInstances": 18,
+                "triangles": 3233,
+                "particles": 147,
+                "batches": 41,
+                "sharedTextureVramMB": 34.874000549316409
+            },
+            {
+                "frameIndex": 30,
+                "wave": 2,
+                "timeSeconds": 1.5,
+                "activeInstances": 18,
+                "triangles": 2074,
+                "particles": 0,
+                "batches": 28,
+                "sharedTextureVramMB": 15.847999572753907
+            },
+            {
+                "frameIndex": 31,
+                "wave": 2,
+                "timeSeconds": 1.5520000457763672,
+                "activeInstances": 18,
+                "triangles": 2260,
+                "particles": 18,
+                "batches": 35,
+                "sharedTextureVramMB": 35.69599914550781
+            },
+            {
+                "frameIndex": 32,
+                "wave": 2,
+                "timeSeconds": 1.6030000448226929,
+                "activeInstances": 18,
+                "triangles": 4664,
+                "particles": 85,
+                "batches": 43,
+                "sharedTextureVramMB": 38.20800018310547
+            },
+            {
+                "frameIndex": 33,
+                "wave": 2,
+                "timeSeconds": 1.6549999713897706,
+                "activeInstances": 18,
+                "triangles": 7222,
+                "particles": 189,
+                "batches": 50,
+                "sharedTextureVramMB": 38.21799850463867
+            },
+            {
+                "frameIndex": 34,
+                "wave": 2,
+                "timeSeconds": 1.7070000171661378,
+                "activeInstances": 18,
+                "triangles": 9658,
+                "particles": 275,
+                "batches": 56,
+                "sharedTextureVramMB": 38.21799850463867
+            },
+            {
+                "frameIndex": 35,
+                "wave": 2,
+                "timeSeconds": 1.7589999437332154,
+                "activeInstances": 18,
+                "triangles": 9708,
+                "particles": 300,
+                "batches": 56,
+                "sharedTextureVramMB": 38.21799850463867
+            },
+            {
+                "frameIndex": 36,
+                "wave": 2,
+                "timeSeconds": 1.809999942779541,
+                "activeInstances": 18,
+                "triangles": 9948,
+                "particles": 349,
+                "batches": 57,
+                "sharedTextureVramMB": 38.21799850463867
+            },
+            {
+                "frameIndex": 37,
+                "wave": 2,
+                "timeSeconds": 1.8619999885559083,
+                "activeInstances": 18,
+                "triangles": 9962,
+                "particles": 357,
+                "batches": 56,
+                "sharedTextureVramMB": 38.21799850463867
+            },
+            {
+                "frameIndex": 38,
+                "wave": 2,
+                "timeSeconds": 1.9140000343322755,
+                "activeInstances": 18,
+                "triangles": 10006,
+                "particles": 380,
+                "batches": 55,
+                "sharedTextureVramMB": 38.047000885009769
+            },
+            {
+                "frameIndex": 39,
+                "wave": 2,
+                "timeSeconds": 1.965999960899353,
+                "activeInstances": 18,
+                "triangles": 10024,
+                "particles": 390,
+                "batches": 54,
+                "sharedTextureVramMB": 38.047000885009769
+            },
+            {
+                "frameIndex": 40,
+                "wave": 2,
+                "timeSeconds": 2.0169999599456789,
+                "activeInstances": 18,
+                "triangles": 10020,
+                "particles": 389,
+                "batches": 53,
+                "sharedTextureVramMB": 38.047000885009769
+            },
+            {
+                "frameIndex": 41,
+                "wave": 2,
+                "timeSeconds": 2.069000005722046,
+                "activeInstances": 18,
+                "triangles": 11288,
+                "particles": 424,
+                "batches": 59,
+                "sharedTextureVramMB": 38.05699920654297
+            },
+            {
+                "frameIndex": 42,
+                "wave": 2,
+                "timeSeconds": 2.121000051498413,
+                "activeInstances": 18,
+                "triangles": 15082,
+                "particles": 529,
+                "batches": 64,
+                "sharedTextureVramMB": 37.555999755859378
+            },
+            {
+                "frameIndex": 43,
+                "wave": 2,
+                "timeSeconds": 2.171999931335449,
+                "activeInstances": 18,
+                "triangles": 15060,
+                "particles": 518,
+                "batches": 64,
+                "sharedTextureVramMB": 37.555999755859378
+            },
+            {
+                "frameIndex": 44,
+                "wave": 2,
+                "timeSeconds": 2.2239999771118166,
+                "activeInstances": 18,
+                "triangles": 14902,
+                "particles": 511,
+                "batches": 63,
+                "sharedTextureVramMB": 37.555999755859378
+            },
+            {
+                "frameIndex": 45,
+                "wave": 2,
+                "timeSeconds": 2.2760000228881838,
+                "activeInstances": 18,
+                "triangles": 14846,
+                "particles": 483,
+                "batches": 63,
+                "sharedTextureVramMB": 37.555999755859378
+            },
+            {
+                "frameIndex": 46,
+                "wave": 2,
+                "timeSeconds": 2.328000068664551,
+                "activeInstances": 18,
+                "triangles": 14502,
+                "particles": 479,
+                "batches": 61,
+                "sharedTextureVramMB": 37.555999755859378
+            },
+            {
+                "frameIndex": 47,
+                "wave": 2,
+                "timeSeconds": 2.378999948501587,
+                "activeInstances": 18,
+                "triangles": 14294,
+                "particles": 447,
+                "batches": 60,
+                "sharedTextureVramMB": 37.555999755859378
+            },
+            {
+                "frameIndex": 48,
+                "wave": 2,
+                "timeSeconds": 2.430999994277954,
+                "activeInstances": 18,
+                "triangles": 14068,
+                "particles": 430,
+                "batches": 58,
+                "sharedTextureVramMB": 37.555999755859378
+            },
+            {
+                "frameIndex": 49,
+                "wave": 2,
+                "timeSeconds": 2.4830000400543215,
+                "activeInstances": 18,
+                "triangles": 13676,
+                "particles": 402,
+                "batches": 56,
+                "sharedTextureVramMB": 37.05500030517578
+            },
+            {
+                "frameIndex": 50,
+                "wave": 2,
+                "timeSeconds": 2.5339999198913576,
+                "activeInstances": 18,
+                "triangles": 13630,
+                "particles": 379,
+                "batches": 55,
+                "sharedTextureVramMB": 37.05500030517578
+            },
+            {
+                "frameIndex": 51,
+                "wave": 2,
+                "timeSeconds": 2.5859999656677248,
+                "activeInstances": 18,
+                "triangles": 13382,
+                "particles": 351,
+                "batches": 53,
+                "sharedTextureVramMB": 35.05400085449219
+            },
+            {
+                "frameIndex": 52,
+                "wave": 2,
+                "timeSeconds": 2.638000011444092,
+                "activeInstances": 18,
+                "triangles": 13167,
+                "particles": 332,
+                "batches": 53,
+                "sharedTextureVramMB": 35.05400085449219
+            },
+            {
+                "frameIndex": 53,
+                "wave": 2,
+                "timeSeconds": 2.690000057220459,
+                "activeInstances": 18,
+                "triangles": 12015,
+                "particles": 287,
+                "batches": 52,
+                "sharedTextureVramMB": 34.88399887084961
+            },
+            {
+                "frameIndex": 54,
+                "wave": 2,
+                "timeSeconds": 2.740999937057495,
+                "activeInstances": 18,
+                "triangles": 10893,
+                "particles": 257,
+                "batches": 52,
+                "sharedTextureVramMB": 34.88399887084961
+            },
+            {
+                "frameIndex": 55,
+                "wave": 2,
+                "timeSeconds": 2.7929999828338625,
+                "activeInstances": 18,
+                "triangles": 9612,
+                "particles": 236,
+                "batches": 52,
+                "sharedTextureVramMB": 34.88399887084961
+            },
+            {
+                "frameIndex": 56,
+                "wave": 2,
+                "timeSeconds": 2.8450000286102297,
+                "activeInstances": 18,
+                "triangles": 8343,
+                "particles": 221,
+                "batches": 52,
+                "sharedTextureVramMB": 34.88399887084961
+            },
+            {
+                "frameIndex": 57,
+                "wave": 2,
+                "timeSeconds": 2.8970000743865969,
+                "activeInstances": 18,
+                "triangles": 7211,
+                "particles": 186,
+                "batches": 51,
+                "sharedTextureVramMB": 34.88399887084961
+            },
+            {
+                "frameIndex": 58,
+                "wave": 2,
+                "timeSeconds": 2.947999954223633,
+                "activeInstances": 18,
+                "triangles": 4862,
+                "particles": 163,
+                "batches": 48,
+                "sharedTextureVramMB": 34.88399887084961
+            },
+            {
+                "frameIndex": 59,
+                "wave": 2,
+                "timeSeconds": 3.0,
+                "activeInstances": 18,
+                "triangles": 3227,
+                "particles": 144,
+                "batches": 41,
+                "sharedTextureVramMB": 34.874000549316409
+            }
+        ]
+    },
+    "lowLod": {
+        "lodTier": "Low",
+        "peakActiveInstances": 18,
+        "totalSpawnedOver2Waves": 36,
+        "poolTotalCreated": 18,
+        "poolTotalReused": 18,
+        "wave2PoolReuseRatePct": 100.0,
+        "postCleanupActiveInstances": 0,
+        "postCleanupPooledInstances": 18,
+        "danglingHandles": 0,
+        "peakTotalTriangles": 5228,
+        "peakTotalParticles": 162,
+        "peakTotalBatches": 50,
+        "deduplicatedUniqueTextureCount": 25,
+        "deduplicatedSharedTextureVramMB": 38.23500061035156,
+        "naiveUnsharedTextureVramMB": 143.177001953125,
+        "vramSharingSavingsPct": 73.30000305175781,
+        "pinkMaterials": 0,
+        "consoleErrors": 0,
+        "framesDirectory": "D:\\WorkWork\\Assist\\image_to_smart\\vfx-forge\\Reports\\m3_stress_test\\frames_low_lod",
+        "capturedFrameCount": 60,
+        "frames": [
+            {
+                "frameIndex": 0,
+                "wave": 1,
+                "timeSeconds": 0.0,
+                "activeInstances": 18,
+                "triangles": 2060,
+                "particles": 0,
+                "batches": 21,
+                "sharedTextureVramMB": 15.354000091552735
+            },
+            {
+                "frameIndex": 1,
+                "wave": 1,
+                "timeSeconds": 0.052000001072883609,
+                "activeInstances": 18,
+                "triangles": 2222,
+                "particles": 6,
+                "batches": 27,
+                "sharedTextureVramMB": 35.70500183105469
+            },
+            {
+                "frameIndex": 2,
+                "wave": 1,
+                "timeSeconds": 0.10300000011920929,
+                "activeInstances": 18,
+                "triangles": 3112,
+                "particles": 24,
+                "batches": 34,
+                "sharedTextureVramMB": 38.215999603271487
+            },
+            {
+                "frameIndex": 3,
+                "wave": 1,
+                "timeSeconds": 0.1550000011920929,
+                "activeInstances": 18,
+                "triangles": 4112,
+                "particles": 57,
+                "batches": 41,
+                "sharedTextureVramMB": 38.22600173950195
+            },
+            {
+                "frameIndex": 4,
+                "wave": 1,
+                "timeSeconds": 0.2070000022649765,
+                "activeInstances": 18,
+                "triangles": 5014,
+                "particles": 84,
+                "batches": 46,
+                "sharedTextureVramMB": 38.22600173950195
+            },
+            {
+                "frameIndex": 5,
+                "wave": 1,
+                "timeSeconds": 0.2590000033378601,
+                "activeInstances": 18,
+                "triangles": 5034,
+                "particles": 94,
+                "batches": 46,
+                "sharedTextureVramMB": 38.22600173950195
+            },
+            {
+                "frameIndex": 6,
+                "wave": 1,
+                "timeSeconds": 0.3100000023841858,
+                "activeInstances": 18,
+                "triangles": 5206,
+                "particles": 109,
+                "batches": 47,
+                "sharedTextureVramMB": 38.22600173950195
+            },
+            {
+                "frameIndex": 7,
+                "wave": 1,
+                "timeSeconds": 0.3619999885559082,
+                "activeInstances": 18,
+                "triangles": 5212,
+                "particles": 113,
+                "batches": 46,
+                "sharedTextureVramMB": 38.22600173950195
+            },
+            {
+                "frameIndex": 8,
+                "wave": 1,
+                "timeSeconds": 0.414000004529953,
+                "activeInstances": 18,
+                "triangles": 5228,
+                "particles": 122,
+                "batches": 45,
+                "sharedTextureVramMB": 38.04800033569336
+            },
+            {
+                "frameIndex": 9,
+                "wave": 1,
+                "timeSeconds": 0.4659999907016754,
+                "activeInstances": 18,
+                "triangles": 5224,
+                "particles": 121,
+                "batches": 44,
+                "sharedTextureVramMB": 38.04800033569336
+            },
+            {
+                "frameIndex": 10,
+                "wave": 1,
+                "timeSeconds": 0.5170000195503235,
+                "activeInstances": 18,
+                "triangles": 5220,
+                "particles": 120,
+                "batches": 43,
+                "sharedTextureVramMB": 38.04800033569336
+            },
+            {
+                "frameIndex": 11,
+                "wave": 1,
+                "timeSeconds": 0.5690000057220459,
+                "activeInstances": 18,
+                "triangles": 5022,
+                "particles": 130,
+                "batches": 47,
+                "sharedTextureVramMB": 37.55699920654297
+            },
+            {
+                "frameIndex": 12,
+                "wave": 1,
+                "timeSeconds": 0.6209999918937683,
+                "activeInstances": 18,
+                "triangles": 4412,
+                "particles": 157,
+                "batches": 50,
+                "sharedTextureVramMB": 37.055999755859378
+            },
+            {
+                "frameIndex": 13,
+                "wave": 1,
+                "timeSeconds": 0.671999990940094,
+                "activeInstances": 18,
+                "triangles": 4412,
+                "particles": 157,
+                "batches": 50,
+                "sharedTextureVramMB": 37.055999755859378
+            },
+            {
+                "frameIndex": 14,
+                "wave": 1,
+                "timeSeconds": 0.7239999771118164,
+                "activeInstances": 18,
+                "triangles": 4268,
+                "particles": 157,
+                "batches": 49,
+                "sharedTextureVramMB": 37.055999755859378
+            },
+            {
+                "frameIndex": 15,
+                "wave": 1,
+                "timeSeconds": 0.7760000228881836,
+                "activeInstances": 18,
+                "triangles": 4266,
+                "particles": 156,
+                "batches": 49,
+                "sharedTextureVramMB": 37.055999755859378
+            },
+            {
+                "frameIndex": 16,
+                "wave": 1,
+                "timeSeconds": 0.828000009059906,
+                "activeInstances": 18,
+                "triangles": 3924,
+                "particles": 153,
+                "batches": 47,
+                "sharedTextureVramMB": 37.055999755859378
+            },
+            {
+                "frameIndex": 17,
+                "wave": 1,
+                "timeSeconds": 0.8790000081062317,
+                "activeInstances": 18,
+                "triangles": 3770,
+                "particles": 148,
+                "batches": 46,
+                "sharedTextureVramMB": 37.055999755859378
+            },
+            {
+                "frameIndex": 18,
+                "wave": 1,
+                "timeSeconds": 0.9309999942779541,
+                "activeInstances": 18,
+                "triangles": 3552,
+                "particles": 135,
+                "batches": 44,
+                "sharedTextureVramMB": 37.055999755859378
+            },
+            {
+                "frameIndex": 19,
+                "wave": 1,
+                "timeSeconds": 0.9829999804496765,
+                "activeInstances": 18,
+                "triangles": 3198,
+                "particles": 126,
+                "batches": 42,
+                "sharedTextureVramMB": 36.55500030517578
+            },
+            {
+                "frameIndex": 20,
+                "wave": 1,
+                "timeSeconds": 1.034000039100647,
+                "activeInstances": 18,
+                "triangles": 3178,
+                "particles": 116,
+                "batches": 41,
+                "sharedTextureVramMB": 36.55500030517578
+            },
+            {
+                "frameIndex": 21,
+                "wave": 1,
+                "timeSeconds": 1.0859999656677247,
+                "activeInstances": 18,
+                "triangles": 2960,
+                "particles": 103,
+                "batches": 39,
+                "sharedTextureVramMB": 34.55400085449219
+            },
+            {
+                "frameIndex": 22,
+                "wave": 1,
+                "timeSeconds": 1.1380000114440919,
+                "activeInstances": 18,
+                "triangles": 2936,
+                "particles": 91,
+                "batches": 39,
+                "sharedTextureVramMB": 34.55400085449219
+            },
+            {
+                "frameIndex": 23,
+                "wave": 1,
+                "timeSeconds": 1.190000057220459,
+                "activeInstances": 18,
+                "triangles": 2914,
+                "particles": 80,
+                "batches": 38,
+                "sharedTextureVramMB": 34.38399887084961
+            },
+            {
+                "frameIndex": 24,
+                "wave": 1,
+                "timeSeconds": 1.2410000562667847,
+                "activeInstances": 18,
+                "triangles": 2896,
+                "particles": 71,
+                "batches": 38,
+                "sharedTextureVramMB": 34.38399887084961
+            },
+            {
+                "frameIndex": 25,
+                "wave": 1,
+                "timeSeconds": 1.2929999828338624,
+                "activeInstances": 18,
+                "triangles": 2890,
+                "particles": 68,
+                "batches": 38,
+                "sharedTextureVramMB": 34.38399887084961
+            },
+            {
+                "frameIndex": 26,
+                "wave": 1,
+                "timeSeconds": 1.3450000286102296,
+                "activeInstances": 18,
+                "triangles": 2888,
+                "particles": 67,
+                "batches": 38,
+                "sharedTextureVramMB": 34.38399887084961
+            },
+            {
+                "frameIndex": 27,
+                "wave": 1,
+                "timeSeconds": 1.3969999551773072,
+                "activeInstances": 18,
+                "triangles": 2870,
+                "particles": 58,
+                "batches": 37,
+                "sharedTextureVramMB": 34.38399887084961
+            },
+            {
+                "frameIndex": 28,
+                "wave": 1,
+                "timeSeconds": 1.4479999542236329,
+                "activeInstances": 18,
+                "triangles": 2868,
+                "particles": 58,
+                "batches": 35,
+                "sharedTextureVramMB": 34.38399887084961
+            },
+            {
+                "frameIndex": 29,
+                "wave": 1,
+                "timeSeconds": 1.5,
+                "activeInstances": 18,
+                "triangles": 2852,
+                "particles": 52,
+                "batches": 30,
+                "sharedTextureVramMB": 34.374000549316409
+            },
+            {
+                "frameIndex": 30,
+                "wave": 2,
+                "timeSeconds": 1.5,
+                "activeInstances": 18,
+                "triangles": 2060,
+                "particles": 0,
+                "batches": 21,
+                "sharedTextureVramMB": 15.354000091552735
+            },
+            {
+                "frameIndex": 31,
+                "wave": 2,
+                "timeSeconds": 1.5520000457763672,
+                "activeInstances": 18,
+                "triangles": 2222,
+                "particles": 6,
+                "batches": 27,
+                "sharedTextureVramMB": 35.70500183105469
+            },
+            {
+                "frameIndex": 32,
+                "wave": 2,
+                "timeSeconds": 1.6030000448226929,
+                "activeInstances": 18,
+                "triangles": 3112,
+                "particles": 24,
+                "batches": 34,
+                "sharedTextureVramMB": 38.215999603271487
+            },
+            {
+                "frameIndex": 33,
+                "wave": 2,
+                "timeSeconds": 1.6549999713897706,
+                "activeInstances": 18,
+                "triangles": 4112,
+                "particles": 57,
+                "batches": 41,
+                "sharedTextureVramMB": 38.22600173950195
+            },
+            {
+                "frameIndex": 34,
+                "wave": 2,
+                "timeSeconds": 1.7070000171661378,
+                "activeInstances": 18,
+                "triangles": 5014,
+                "particles": 84,
+                "batches": 46,
+                "sharedTextureVramMB": 38.22600173950195
+            },
+            {
+                "frameIndex": 35,
+                "wave": 2,
+                "timeSeconds": 1.7589999437332154,
+                "activeInstances": 18,
+                "triangles": 5034,
+                "particles": 94,
+                "batches": 46,
+                "sharedTextureVramMB": 38.22600173950195
+            },
+            {
+                "frameIndex": 36,
+                "wave": 2,
+                "timeSeconds": 1.809999942779541,
+                "activeInstances": 18,
+                "triangles": 5206,
+                "particles": 109,
+                "batches": 47,
+                "sharedTextureVramMB": 38.22600173950195
+            },
+            {
+                "frameIndex": 37,
+                "wave": 2,
+                "timeSeconds": 1.8619999885559083,
+                "activeInstances": 18,
+                "triangles": 5212,
+                "particles": 113,
+                "batches": 46,
+                "sharedTextureVramMB": 38.22600173950195
+            },
+            {
+                "frameIndex": 38,
+                "wave": 2,
+                "timeSeconds": 1.9140000343322755,
+                "activeInstances": 18,
+                "triangles": 5228,
+                "particles": 122,
+                "batches": 45,
+                "sharedTextureVramMB": 38.04800033569336
+            },
+            {
+                "frameIndex": 39,
+                "wave": 2,
+                "timeSeconds": 1.965999960899353,
+                "activeInstances": 18,
+                "triangles": 5224,
+                "particles": 121,
+                "batches": 44,
+                "sharedTextureVramMB": 38.04800033569336
+            },
+            {
+                "frameIndex": 40,
+                "wave": 2,
+                "timeSeconds": 2.0169999599456789,
+                "activeInstances": 18,
+                "triangles": 5226,
+                "particles": 123,
+                "batches": 43,
+                "sharedTextureVramMB": 38.04800033569336
+            },
+            {
+                "frameIndex": 41,
+                "wave": 2,
+                "timeSeconds": 2.069000005722046,
+                "activeInstances": 18,
+                "triangles": 5026,
+                "particles": 132,
+                "batches": 47,
+                "sharedTextureVramMB": 37.55699920654297
+            },
+            {
+                "frameIndex": 42,
+                "wave": 2,
+                "timeSeconds": 2.121000051498413,
+                "activeInstances": 18,
+                "triangles": 4422,
+                "particles": 162,
+                "batches": 50,
+                "sharedTextureVramMB": 37.055999755859378
+            },
+            {
+                "frameIndex": 43,
+                "wave": 2,
+                "timeSeconds": 2.171999931335449,
+                "activeInstances": 18,
+                "triangles": 4414,
+                "particles": 158,
+                "batches": 50,
+                "sharedTextureVramMB": 37.055999755859378
+            },
+            {
+                "frameIndex": 44,
+                "wave": 2,
+                "timeSeconds": 2.2239999771118166,
+                "activeInstances": 18,
+                "triangles": 4272,
+                "particles": 159,
+                "batches": 49,
+                "sharedTextureVramMB": 37.055999755859378
+            },
+            {
+                "frameIndex": 45,
+                "wave": 2,
+                "timeSeconds": 2.2760000228881838,
+                "activeInstances": 18,
+                "triangles": 4254,
+                "particles": 150,
+                "batches": 49,
+                "sharedTextureVramMB": 37.055999755859378
+            },
+            {
+                "frameIndex": 46,
+                "wave": 2,
+                "timeSeconds": 2.328000068664551,
+                "activeInstances": 18,
+                "triangles": 3910,
+                "particles": 146,
+                "batches": 47,
+                "sharedTextureVramMB": 37.055999755859378
+            },
+            {
+                "frameIndex": 47,
+                "wave": 2,
+                "timeSeconds": 2.378999948501587,
+                "activeInstances": 18,
+                "triangles": 3754,
+                "particles": 140,
+                "batches": 46,
+                "sharedTextureVramMB": 37.055999755859378
+            },
+            {
+                "frameIndex": 48,
+                "wave": 2,
+                "timeSeconds": 2.430999994277954,
+                "activeInstances": 18,
+                "triangles": 3540,
+                "particles": 129,
+                "batches": 44,
+                "sharedTextureVramMB": 37.055999755859378
+            },
+            {
+                "frameIndex": 49,
+                "wave": 2,
+                "timeSeconds": 2.4830000400543215,
+                "activeInstances": 18,
+                "triangles": 3190,
+                "particles": 122,
+                "batches": 42,
+                "sharedTextureVramMB": 36.55500030517578
+            },
+            {
+                "frameIndex": 50,
+                "wave": 2,
+                "timeSeconds": 2.5339999198913576,
+                "activeInstances": 18,
+                "triangles": 3166,
+                "particles": 110,
+                "batches": 41,
+                "sharedTextureVramMB": 36.55500030517578
+            },
+            {
+                "frameIndex": 51,
+                "wave": 2,
+                "timeSeconds": 2.5859999656677248,
+                "activeInstances": 18,
+                "triangles": 2962,
+                "particles": 104,
+                "batches": 39,
+                "sharedTextureVramMB": 34.55400085449219
+            },
+            {
+                "frameIndex": 52,
+                "wave": 2,
+                "timeSeconds": 2.638000011444092,
+                "activeInstances": 18,
+                "triangles": 2958,
+                "particles": 102,
+                "batches": 39,
+                "sharedTextureVramMB": 34.55400085449219
+            },
+            {
+                "frameIndex": 53,
+                "wave": 2,
+                "timeSeconds": 2.690000057220459,
+                "activeInstances": 18,
+                "triangles": 2926,
+                "particles": 86,
+                "batches": 38,
+                "sharedTextureVramMB": 34.38399887084961
+            },
+            {
+                "frameIndex": 54,
+                "wave": 2,
+                "timeSeconds": 2.740999937057495,
+                "activeInstances": 18,
+                "triangles": 2896,
+                "particles": 71,
+                "batches": 38,
+                "sharedTextureVramMB": 34.38399887084961
+            },
+            {
+                "frameIndex": 55,
+                "wave": 2,
+                "timeSeconds": 2.7929999828338625,
+                "activeInstances": 18,
+                "triangles": 2892,
+                "particles": 69,
+                "batches": 38,
+                "sharedTextureVramMB": 34.38399887084961
+            },
+            {
+                "frameIndex": 56,
+                "wave": 2,
+                "timeSeconds": 2.8450000286102297,
+                "activeInstances": 18,
+                "triangles": 2888,
+                "particles": 67,
+                "batches": 38,
+                "sharedTextureVramMB": 34.38399887084961
+            },
+            {
+                "frameIndex": 57,
+                "wave": 2,
+                "timeSeconds": 2.8970000743865969,
+                "activeInstances": 18,
+                "triangles": 2870,
+                "particles": 58,
+                "batches": 37,
+                "sharedTextureVramMB": 34.38399887084961
+            },
+            {
+                "frameIndex": 58,
+                "wave": 2,
+                "timeSeconds": 2.947999954223633,
+                "activeInstances": 18,
+                "triangles": 2868,
+                "particles": 58,
+                "batches": 35,
+                "sharedTextureVramMB": 34.38399887084961
+            },
+            {
+                "frameIndex": 59,
+                "wave": 2,
+                "timeSeconds": 3.0,
+                "activeInstances": 18,
+                "triangles": 2856,
+                "particles": 54,
+                "batches": 30,
+                "sharedTextureVramMB": 34.374000549316409
+            }
+        ]
+    },
+    "highVsLowComparison": {
+        "triangleReductionPct": 65.33999633789063,
+        "particleReductionPct": 69.37999725341797,
+        "batchReductionPct": 21.8799991607666,
+        "highLodPeakTriangles": 15082,
+        "lowLodPeakTriangles": 5228,
+        "highLodPeakParticles": 529,
+        "lowLodPeakParticles": 162,
+        "highLodPeakBatches": 64,
+        "lowLodPeakBatches": 50
+    }
+}

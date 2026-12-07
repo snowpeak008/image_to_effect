@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vfx-forge"
+version = "2.0.0"
+description = "VFX-Forge v2.0 — Pure-output cross-engine real-time game VFX platform, MCP stdio server, multi-version exporter & CLI"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+  { name = "VFX-Forge Team" }
+]
+keywords = ["vfx", "unity", "urp", "godot", "unreal", "threejs", "mcp", "game-dev"]
+dependencies = []
+
+[project.optional-dependencies]
+media = ["Pillow>=10.0.0"]
+dev = ["Pillow>=10.0.0", "pytest>=8.0.0"]
+
+[project.scripts]
+vfx-forge = "vfx_forge.cli:main"
+vfx-forge-mcp = "vfx_forge.mcp_server:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["vfx_forge*"]

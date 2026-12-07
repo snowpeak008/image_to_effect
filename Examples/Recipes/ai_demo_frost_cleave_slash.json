@@ -1,0 +1,103 @@
+{
+  "$schema": "../../Schemas/vfx_recipe.schema.json",
+  "schemaVersion": "1.0.0",
+  "recipeId": "ai_demo_frost_cleave_slash",
+  "displayName": "AI Demo: Frost Cleave Heavy Slash",
+  "description": "Declarative AI-authored Dark ARPG glacial melee cleave (Slash_Trail + OneShot): 240-degree ice-blue heavy arc, crisp high-sharpness crystal erosion, brisk 1.2x tempo, and tight low-VRAM budget.",
+  "archetype": "Slash_Trail",
+  "lifecycleMode": "OneShot",
+  "styleFamily": "DarkARPG_Realistic",
+  "durations": {
+    "oneShot": 1.0
+  },
+  "styleProfile": {
+    "schemaVersion": "1.0.0",
+    "styleId": "dark_arpg_frost_cleave",
+    "displayName": "Dark ARPG - Glacial Frost Cleave",
+    "styleFamily": "DarkARPG_Realistic",
+    "primaryColorHdr": [0.22, 1.38, 2.85, 1.0],
+    "secondaryColorHdr": [0.08, 0.42, 1.75, 1.0],
+    "coreHotHdrColor": [1.85, 2.75, 3.45, 1.0],
+    "transientLightColor": [0.32, 0.82, 1.0, 1.0],
+    "particleAccentColor": [0.55, 0.90, 1.0, 1.0],
+    "forceTempRampOn6Way": false,
+    "recolorParticles": true,
+    "emissionGain": 1.65,
+    "erosionSharpness": 1.35,
+    "distortionStrength": 0.05,
+    "lightingResponse": 1.2,
+    "tempoScale": 1.2
+  },
+  "modules": [
+    {
+      "moduleId": "frost_cleave_arc_240",
+      "displayName": "Primary 240deg Glacial Cleave Arc",
+      "category": "Mesh_Erosion_Scroll",
+      "carrier": "Mesh_Erosion_Scroll",
+      "massRole": "Primary",
+      "styleFamily": "DarkARPG_Realistic",
+      "mountSlot": "WeaponBlade",
+      "anchorPolicy": "AttachSocket",
+      "nominalRadius": 2.4,
+      "delaySec": 0.0,
+      "durationSec": 0.8,
+      "scale": 1.0
+    },
+    {
+      "moduleId": "frost_crystal_accent_180",
+      "displayName": "Additive Ice Caustic Edge Accent",
+      "category": "Ribbon_Trail_Arc",
+      "carrier": "Mesh_Erosion_Scroll",
+      "massRole": "Secondary",
+      "styleFamily": "DarkARPG_Realistic",
+      "mountSlot": "WeaponBlade",
+      "anchorPolicy": "AttachSocket",
+      "nominalRadius": 2.5,
+      "delaySec": 0.02,
+      "durationSec": 0.68,
+      "scale": 1.0
+    },
+    {
+      "moduleId": "frost_shard_sparks",
+      "displayName": "Tangential Frost Shards & Sparks",
+      "category": "Debris_Embers_Swarm",
+      "carrier": "Decal_Particle_Swarm",
+      "massRole": "Accent",
+      "styleFamily": "DarkARPG_Realistic",
+      "mountSlot": "WeaponBlade",
+      "anchorPolicy": "AttachSocket",
+      "nominalRadius": 2.1,
+      "delaySec": 0.03,
+      "durationSec": 0.84,
+      "scale": 1.0
+    }
+  ],
+  "defaultParameters": {
+    "spatial.arcAngleDegrees": 240.0,
+    "timing.tempoScale": 1.2,
+    "timing.deterministicSeed": 4096,
+    "visual.emissionGain": 1.2,
+    "visual.erosionSharpness": 1.35,
+    "feedback.enableDynamicLight": true,
+    "feedback.lightIntensityScale": 1.15,
+    "feedback.enableCameraShake": true,
+    "feedback.cameraShakeAmplitude": 0.045,
+    "quality.lodTier": "High",
+    "quality.enableDistortionPass": false
+  },
+  "exposedParameters": [
+    "spatial.arcAngleDegrees",
+    "spatial.yawOffsetDegrees",
+    "timing.tempoScale",
+    "visual.primaryColorHdr",
+    "visual.emissionGain",
+    "visual.erosionSharpness",
+    "quality.lodTier"
+  ],
+  "budgetLimits": {
+    "maxTriangles": 600,
+    "maxActiveParticles": 90,
+    "maxBatches": 6,
+    "maxTextureVramMB": 10.0
+  }
+}

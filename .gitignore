@@ -1,0 +1,33 @@
+# ==============================================================================
+# VFX-Forge .gitignore
+# Keep pure source code, UPM package, JSON schemas, examples, tools, and docs.
+# Ignore generated export bundles (Dist/), Python/IDE/OS caches, and temp files.
+# ==============================================================================
+
+# Generated export packages & build artifacts
+Dist/
+dist/
+build/
+*.unitypackage
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# OS & editor temporary files
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
+*.log
+
+# Local multi-agent workbench & IDE metadata (keep local, do not commit)
+.ffpane/
+.workbench/
+.claude/
+.mcp.json

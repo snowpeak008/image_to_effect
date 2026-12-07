@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "2.0.0",
+  "projectName": "vfx-forge",
+  "assetRoot": "F:\\workwork\\tools\\vfx-forge-assets",
+  "envVar": "VFX_FORGE_ASSET_ROOT",
+  "defaultExportDir": "Dist",
+  "notes": "External asset library path. Override via VFX_FORGE_ASSET_ROOT env var, CLI --asset-root, or MCP vfx_set_asset_root."
+}

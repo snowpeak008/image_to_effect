@@ -1,0 +1,51 @@
+{
+  "$schema": "../../Schemas/vfx_recipe.schema.json",
+  "schemaVersion": "1.0.0",
+  "recipeId": "invalid_cross_family_reject",
+  "displayName": "Intentional Invalid Counterexample (Cross-Family + Spatial Lock Violation)",
+  "description": "Deliberately violates Layer 3/4 cross-family boundary, Layer 4 1.0~1.3x decal spatial lock ratio (2.11x), and parameter range bounds to verify instant offline and compiler hard rejection.",
+  "archetype": "Burst_Impact",
+  "lifecycleMode": "OneShot",
+  "styleFamily": "DarkARPG_Realistic",
+  "styleProfile": {
+    "schemaVersion": "1.0.0",
+    "styleId": "illegal_anime_cel_mix",
+    "displayName": "Illegal Anime Cel Cross-Family Mix",
+    "styleFamily": "Anime_Cel",
+    "primaryColorHdr": [3.0, 0.2, 2.5, 1.0],
+    "emissionGain": 2.0
+  },
+  "modules": [
+    {
+      "moduleId": "primary_plume",
+      "category": "Fluid_Volume_6Way",
+      "carrier": "Flipbook_6Way",
+      "massRole": "Primary",
+      "styleFamily": "DarkARPG_Realistic",
+      "nominalRadius": 1.8,
+      "delaySec": 0.0,
+      "durationSec": 1.2
+    },
+    {
+      "moduleId": "oversized_scifi_crater",
+      "category": "Ground_Decal_Overlay",
+      "carrier": "Decal_Particle_Swarm",
+      "massRole": "Secondary",
+      "styleFamily": "SciFi_HardSurface",
+      "mountSlot": "GroundSurface",
+      "anchorPolicy": "ImpactSurfaceAligned",
+      "nominalRadius": 3.8,
+      "delaySec": 0.02,
+      "durationSec": 1.4
+    }
+  ],
+  "defaultParameters": {
+    "spatial.uniformScale": 25.0
+  },
+  "budgetLimits": {
+    "maxTriangles": 2500,
+    "maxActiveParticles": 180,
+    "maxBatches": 8,
+    "maxTextureVramMB": 24.0
+  }
+}
