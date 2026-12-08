@@ -34,6 +34,7 @@ from .presets import (
     MODULE_CATEGORIES,
     MOUNT_SLOTS,
     STYLE_FAMILIES,
+    canonicalize_style_family,
 )
 
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,63}$")
@@ -131,9 +132,10 @@ def validate_recipe_dict(
     if lifecycle and lifecycle not in LIFECYCLE_MODES:
         add_err("V2_INVALID_LIFECYCLE", "lifecycleMode", f"Unknown lifecycleMode '{lifecycle}'.", "lifecycleMode", lifecycle)
 
-    style_family = str(recipe.get("styleFamily") or "")
-    if style_family and style_family not in STYLE_FAMILIES:
-        add_err("V2_INVALID_STYLE_FAMILY", "styleFamily", f"Unknown styleFamily '{style_family}'.", "styleFamily", style_family)
+    style_family_raw = str(recipe.get("styleFamily") or "")
+    style_family = canonicalize_style_family(style_family_raw)
+    if style_family_raw and style_family not in STYLE_FAMILIES:
+        add_err("V2_INVALID_STYLE_FAMILY", "styleFamily", f"Unknown styleFamily '{style_family_raw}'.", "styleFamily", style_family_raw)
 
     # 2. Inline StyleProfile (Layer 3 same-family boundary)
     sp = recipe.get("styleProfile")
@@ -141,18 +143,19 @@ def validate_recipe_dict(
         if not isinstance(sp, dict):
             add_err("V2_STYLE_PROFILE_TYPE", "styleProfile", "styleProfile must be an object.", "styleProfile")
         else:
-            sp_fam = str(sp.get("styleFamily") or "")
-            if not sp_fam:
+            sp_fam_raw = str(sp.get("styleFamily") or "")
+            sp_fam = canonicalize_style_family(sp_fam_raw)
+            if not sp_fam_raw:
                 add_err("V2_STYLE_FAMILY_MISSING", "styleProfile.styleFamily", "styleProfile.styleFamily is required.", "styleFamily")
             elif sp_fam not in STYLE_FAMILIES:
-                add_err("V2_INVALID_STYLE_FAMILY", "styleProfile.styleFamily", f"Unknown styleProfile.styleFamily '{sp_fam}'.", "styleFamily", sp_fam)
+                add_err("V2_INVALID_STYLE_FAMILY", "styleProfile.styleFamily", f"Unknown styleProfile.styleFamily '{sp_fam_raw}'.", "styleFamily", sp_fam_raw)
             elif style_family and sp_fam != style_family:
                 add_err(
                     "L4_STYLE_FAMILY_MISMATCH",
                     "styleProfile.styleFamily",
                     f"Cross-family style mix hard-rejected: recipe.styleFamily='{style_family}' != styleProfile.styleFamily='{sp_fam}'.",
                     "styleFamily",
-                    sp_fam,
+                    sp_fam_raw,
                 )
 
             sp_id = str(sp.get("styleId") or "")
@@ -218,17 +221,18 @@ def validate_recipe_dict(
                 if bmode is not None and bmode not in BILLBOARD_MODES:
                     add_err("V2_INVALID_BILLBOARD_MODE", f"{mpath}.billboardMode", f"Unknown billboardMode '{bmode}'.", "billboardMode", str(bmode))
 
-                m_fam = mod.get("styleFamily")
-                if m_fam is not None:
+                m_fam_raw = mod.get("styleFamily")
+                if m_fam_raw is not None:
+                    m_fam = canonicalize_style_family(str(m_fam_raw))
                     if m_fam not in STYLE_FAMILIES:
-                        add_err("V2_INVALID_STYLE_FAMILY", f"{mpath}.styleFamily", f"Unknown module styleFamily '{m_fam}'.", "styleFamily", str(m_fam))
+                        add_err("V2_INVALID_STYLE_FAMILY", f"{mpath}.styleFamily", f"Unknown module styleFamily '{m_fam_raw}'.", "styleFamily", str(m_fam_raw))
                     elif style_family and m_fam != style_family:
                         add_err(
                             "L4_MODULE_STYLE_CONFLICT",
                             f"{mpath}.styleFamily",
                             f"Module '{mid}' styleFamily='{m_fam}' conflicts with recipe.styleFamily='{style_family}'.",
                             "styleFamily",
-                            str(m_fam),
+                            str(m_fam_raw),
                         )
 
                 delay_sec = mod.get("delaySec")

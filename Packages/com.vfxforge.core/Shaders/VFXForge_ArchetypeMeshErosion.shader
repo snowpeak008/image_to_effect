@@ -78,6 +78,7 @@ Shader "VFXForge/URP17/ArchetypeMeshErosion"
             Tags { "LightMode" = "UniversalForward" }
 
             HLSLPROGRAM
+            #pragma target 3.5
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fog
@@ -187,7 +188,7 @@ Shader "VFXForge/URP17/ArchetypeMeshErosion"
 
             Varyings vert(Attributes input)
             {
-                Varyings output;
+                Varyings output = (Varyings)0;
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
 
@@ -203,7 +204,7 @@ Shader "VFXForge/URP17/ArchetypeMeshErosion"
                 return output;
             }
 
-            half4 frag(Varyings input, half facing : VFACE) : SV_Target
+            half4 frag(Varyings input, FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
 
@@ -235,10 +236,10 @@ Shader "VFXForge/URP17/ArchetypeMeshErosion"
                 float verticalMask = 1.0 - smoothstep(_VerticalReveal - revSoft, _VerticalReveal + revSoft, input.localY);
                 float revealBand = smoothstep(_VerticalReveal - revSoft * 1.5, _VerticalReveal, input.localY) * verticalMask;
 
-                float maskField;
-                float3 coreColor;
-                float erosionAlpha;
-                float edgeBand;
+                float maskField = 0.0;
+                float3 coreColor = float3(0.0, 0.0, 0.0);
+                float erosionAlpha = 0.0;
+                float edgeBand = 0.0;
 
                 if (_UseSlashRGBA > 0.5)
                 {
@@ -255,7 +256,7 @@ Shader "VFXForge/URP17/ArchetypeMeshErosion"
 
                     float3 outerCol = _SecondaryColor.rgb * 0.55;
                     float3 midCol = lerp(outerCol, _PrimaryColor.rgb, saturate(wake * 1.3 + bladeCore * 0.5));
-                    coreColor = lerp(midCol, _CoreHotColor.rgb, saturate(pow(bladeCore, 1.6) * 1.35));
+                    coreColor = lerp(midCol, _CoreHotColor.rgb, saturate(pow(max(0.0, bladeCore), 1.6) * 1.35));
                 }
                 else if (_StatusDissolveMode > 0.5)
                 {
@@ -327,8 +328,9 @@ Shader "VFXForge/URP17/ArchetypeMeshErosion"
                     coreColor = lerp(secondaryChoice, primaryChoice, saturate(maskField + 0.25));
                 }
 
-                // Fresnel rim
-                float3 nWS = normalize(input.normalWS) * (facing >= 0.0 ? 1.0 : -1.0);
+                // Fresnel rim (cross-API DX11/DX12/Vulkan/Metal front-face handling)
+                half faceSign = IS_FRONT_VFACE(facing, 1.0h, -1.0h);
+                float3 nWS = normalize(input.normalWS) * faceSign;
                 float3 vWS = normalize(GetWorldSpaceViewDir(input.positionWS));
                 float fresnel = pow(1.0 - saturate(dot(nWS, vWS)), max(0.5, _FresnelPower)) * _FresnelIntensity * verticalMask;
 

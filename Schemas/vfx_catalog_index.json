@@ -1,16 +1,16 @@
 {
   "$schema": "./vfx_catalog_index.schema.json",
   "schemaVersion": "2.0.0",
-  "catalogVersion": "2.0.0",
-  "generatedAtUtc": "2026-12-07T08:51:11.541873+00:00",
+  "catalogVersion": "2.0.1",
+  "generatedAtUtc": "2026-12-08T00:05:59.295568+00:00",
   "generator": "vfx_forge.catalog (offline Python, zero Unity dependency)",
   "summary": {
     "archetypeCoverage": "6/6",
     "totalArchetypes": 6,
     "coveredArchetypes": 6,
     "parameterCount": 64,
-    "recipeCount": 8,
-    "styleProfileCount": 10,
+    "recipeCount": 10,
+    "styleProfileCount": 14,
     "qualityPresetCount": 5,
     "layer7Redlines": {
       "maxTrianglesBurst": 2500,
@@ -28,7 +28,7 @@
       "recommendedLifecycle": "OneShot",
       "triangleLimit": 2500,
       "defaultTemplateId": "burst_hellfire",
-      "recipeCount": 2,
+      "recipeCount": 3,
       "summary": "Explosions, slams, hit impacts, ground craters with 6-Way volumetric smoke & debris."
     },
     {
@@ -68,7 +68,7 @@
       "recommendedLifecycle": "StartLoopEnd",
       "triangleLimit": 800,
       "defaultTemplateId": "status_arcane_portal",
-      "recipeCount": 1,
+      "recipeCount": 2,
       "summary": "Portals, buffs/debuffs, dissolve shells, curses, and character interaction states."
     }
   ],
@@ -81,7 +81,8 @@
     "DarkARPG_Realistic",
     "Stylized_Painted",
     "SciFi_HardSurface",
-    "Anime_Cel"
+    "Anime_Cel",
+    "OceanSurvival"
   ],
   "qualityPresets": [
     {
@@ -106,6 +107,56 @@
         "maxActiveParticles": 180,
         "maxBatches": 8,
         "maxTextureVramMB": 24.0
+      },
+      "archetypeBudgets": {
+        "Burst_Impact": {
+          "maxParticles": 180,
+          "maxTris": 2500,
+          "maxBatches": 8,
+          "maxOverdrawLayers": 4.0,
+          "maxVramMB": 24.0,
+          "recommendedTextureSize": 2048
+        },
+        "Slash_Trail": {
+          "maxParticles": 110,
+          "maxTris": 800,
+          "maxBatches": 6,
+          "maxOverdrawLayers": 3.0,
+          "maxVramMB": 14.0,
+          "recommendedTextureSize": 2048
+        },
+        "Projectile_Beam": {
+          "maxParticles": 120,
+          "maxTris": 800,
+          "maxBatches": 6,
+          "maxOverdrawLayers": 3.2,
+          "maxVramMB": 14.0,
+          "recommendedTextureSize": 2048
+        },
+        "Zone_Shield_Aura": {
+          "maxParticles": 130,
+          "maxTris": 800,
+          "maxBatches": 7,
+          "maxOverdrawLayers": 3.5,
+          "maxVramMB": 18.0,
+          "recommendedTextureSize": 2048
+        },
+        "Continuous_Fluid_Env": {
+          "maxParticles": 160,
+          "maxTris": 2500,
+          "maxBatches": 8,
+          "maxOverdrawLayers": 4.0,
+          "maxVramMB": 24.0,
+          "recommendedTextureSize": 2048
+        },
+        "Status_Interaction": {
+          "maxParticles": 120,
+          "maxTris": 800,
+          "maxBatches": 6,
+          "maxOverdrawLayers": 3.0,
+          "maxVramMB": 16.0,
+          "recommendedTextureSize": 2048
+        }
       },
       "parameterOverrides": {
         "qualityPreset": "PC_Ultra",
@@ -141,6 +192,56 @@
         "maxBatches": 8,
         "maxTextureVramMB": 18.0
       },
+      "archetypeBudgets": {
+        "Burst_Impact": {
+          "maxParticles": 140,
+          "maxTris": 2200,
+          "maxBatches": 7,
+          "maxOverdrawLayers": 3.5,
+          "maxVramMB": 18.0,
+          "recommendedTextureSize": 1024
+        },
+        "Slash_Trail": {
+          "maxParticles": 85,
+          "maxTris": 720,
+          "maxBatches": 6,
+          "maxOverdrawLayers": 2.6,
+          "maxVramMB": 10.0,
+          "recommendedTextureSize": 1024
+        },
+        "Projectile_Beam": {
+          "maxParticles": 95,
+          "maxTris": 720,
+          "maxBatches": 6,
+          "maxOverdrawLayers": 2.8,
+          "maxVramMB": 10.0,
+          "recommendedTextureSize": 1024
+        },
+        "Zone_Shield_Aura": {
+          "maxParticles": 105,
+          "maxTris": 750,
+          "maxBatches": 6,
+          "maxOverdrawLayers": 3.0,
+          "maxVramMB": 14.0,
+          "recommendedTextureSize": 1024
+        },
+        "Continuous_Fluid_Env": {
+          "maxParticles": 130,
+          "maxTris": 2100,
+          "maxBatches": 7,
+          "maxOverdrawLayers": 3.4,
+          "maxVramMB": 18.0,
+          "recommendedTextureSize": 1024
+        },
+        "Status_Interaction": {
+          "maxParticles": 90,
+          "maxTris": 720,
+          "maxBatches": 6,
+          "maxOverdrawLayers": 2.5,
+          "maxVramMB": 12.0,
+          "recommendedTextureSize": 1024
+        }
+      },
       "parameterOverrides": {
         "qualityPreset": "Console_High",
         "lodTier": "High",
@@ -175,6 +276,56 @@
         "maxBatches": 6,
         "maxTextureVramMB": 12.0
       },
+      "archetypeBudgets": {
+        "Burst_Impact": {
+          "maxParticles": 85,
+          "maxTris": 1500,
+          "maxBatches": 6,
+          "maxOverdrawLayers": 2.5,
+          "maxVramMB": 12.0,
+          "recommendedTextureSize": 1024
+        },
+        "Slash_Trail": {
+          "maxParticles": 55,
+          "maxTris": 520,
+          "maxBatches": 5,
+          "maxOverdrawLayers": 2.0,
+          "maxVramMB": 8.0,
+          "recommendedTextureSize": 1024
+        },
+        "Projectile_Beam": {
+          "maxParticles": 60,
+          "maxTris": 520,
+          "maxBatches": 5,
+          "maxOverdrawLayers": 2.2,
+          "maxVramMB": 8.0,
+          "recommendedTextureSize": 1024
+        },
+        "Zone_Shield_Aura": {
+          "maxParticles": 65,
+          "maxTris": 550,
+          "maxBatches": 5,
+          "maxOverdrawLayers": 2.3,
+          "maxVramMB": 9.0,
+          "recommendedTextureSize": 1024
+        },
+        "Continuous_Fluid_Env": {
+          "maxParticles": 80,
+          "maxTris": 1450,
+          "maxBatches": 6,
+          "maxOverdrawLayers": 2.6,
+          "maxVramMB": 11.0,
+          "recommendedTextureSize": 1024
+        },
+        "Status_Interaction": {
+          "maxParticles": 55,
+          "maxTris": 520,
+          "maxBatches": 5,
+          "maxOverdrawLayers": 2.0,
+          "maxVramMB": 8.0,
+          "recommendedTextureSize": 1024
+        }
+      },
       "parameterOverrides": {
         "qualityPreset": "Mobile_Mid",
         "lodTier": "Medium",
@@ -207,6 +358,56 @@
         "maxActiveParticles": 60,
         "maxBatches": 4,
         "maxTextureVramMB": 6.0
+      },
+      "archetypeBudgets": {
+        "Burst_Impact": {
+          "maxParticles": 48,
+          "maxTris": 900,
+          "maxBatches": 4,
+          "maxOverdrawLayers": 2.0,
+          "maxVramMB": 6.0,
+          "recommendedTextureSize": 512
+        },
+        "Slash_Trail": {
+          "maxParticles": 32,
+          "maxTris": 340,
+          "maxBatches": 4,
+          "maxOverdrawLayers": 1.6,
+          "maxVramMB": 4.5,
+          "recommendedTextureSize": 512
+        },
+        "Projectile_Beam": {
+          "maxParticles": 36,
+          "maxTris": 340,
+          "maxBatches": 4,
+          "maxOverdrawLayers": 1.8,
+          "maxVramMB": 4.5,
+          "recommendedTextureSize": 512
+        },
+        "Zone_Shield_Aura": {
+          "maxParticles": 38,
+          "maxTris": 350,
+          "maxBatches": 4,
+          "maxOverdrawLayers": 1.8,
+          "maxVramMB": 5.0,
+          "recommendedTextureSize": 512
+        },
+        "Continuous_Fluid_Env": {
+          "maxParticles": 45,
+          "maxTris": 850,
+          "maxBatches": 4,
+          "maxOverdrawLayers": 2.0,
+          "maxVramMB": 6.0,
+          "recommendedTextureSize": 512
+        },
+        "Status_Interaction": {
+          "maxParticles": 32,
+          "maxTris": 340,
+          "maxBatches": 4,
+          "maxOverdrawLayers": 1.6,
+          "maxVramMB": 4.5,
+          "recommendedTextureSize": 512
+        }
       },
       "parameterOverrides": {
         "qualityPreset": "Mobile_Low",
@@ -241,6 +442,56 @@
         "maxActiveParticles": 50,
         "maxBatches": 4,
         "maxTextureVramMB": 6.0
+      },
+      "archetypeBudgets": {
+        "Burst_Impact": {
+          "maxParticles": 40,
+          "maxTris": 800,
+          "maxBatches": 4,
+          "maxOverdrawLayers": 1.8,
+          "maxVramMB": 6.0,
+          "recommendedTextureSize": 512
+        },
+        "Slash_Trail": {
+          "maxParticles": 28,
+          "maxTris": 300,
+          "maxBatches": 3,
+          "maxOverdrawLayers": 1.5,
+          "maxVramMB": 4.0,
+          "recommendedTextureSize": 512
+        },
+        "Projectile_Beam": {
+          "maxParticles": 30,
+          "maxTris": 300,
+          "maxBatches": 3,
+          "maxOverdrawLayers": 1.6,
+          "maxVramMB": 4.0,
+          "recommendedTextureSize": 512
+        },
+        "Zone_Shield_Aura": {
+          "maxParticles": 32,
+          "maxTris": 300,
+          "maxBatches": 4,
+          "maxOverdrawLayers": 1.6,
+          "maxVramMB": 4.5,
+          "recommendedTextureSize": 512
+        },
+        "Continuous_Fluid_Env": {
+          "maxParticles": 36,
+          "maxTris": 750,
+          "maxBatches": 4,
+          "maxOverdrawLayers": 1.8,
+          "maxVramMB": 5.5,
+          "recommendedTextureSize": 512
+        },
+        "Status_Interaction": {
+          "maxParticles": 26,
+          "maxTris": 280,
+          "maxBatches": 3,
+          "maxOverdrawLayers": 1.5,
+          "maxVramMB": 4.0,
+          "recommendedTextureSize": 512
+        }
       },
       "parameterOverrides": {
         "qualityPreset": "WebGL_Lite",
@@ -1455,6 +1706,126 @@
       "lightingResponse": 1.05,
       "tempoScale": 1.1,
       "forceTempRampOn6Way": true
+    },
+    {
+      "presetKey": "OceanSurvival_SeaSprayFoam",
+      "styleId": "ocean_survival_sea_spray_foam",
+      "displayName": "Ocean Survival - Sea Spray & White Foam",
+      "styleFamily": "OceanSurvival",
+      "primaryColorHdr": [
+        0.42,
+        0.92,
+        1.08,
+        1.0
+      ],
+      "secondaryColorHdr": [
+        0.16,
+        0.48,
+        0.64,
+        1.0
+      ],
+      "smokeAlbedoTint": [
+        0.84,
+        0.91,
+        0.94,
+        1.0
+      ],
+      "emissionGain": 0.78,
+      "erosionSharpness": 0.52,
+      "distortionStrength": 0.06,
+      "lightingResponse": 1.45,
+      "tempoScale": 1.05,
+      "forceTempRampOn6Way": true
+    },
+    {
+      "presetKey": "OceanSurvival_WoodDebrisImpact",
+      "styleId": "ocean_survival_wood_debris_impact",
+      "displayName": "Ocean Survival - Driftwood & Plank Debris Impact",
+      "styleFamily": "OceanSurvival",
+      "primaryColorHdr": [
+        0.82,
+        0.56,
+        0.34,
+        1.0
+      ],
+      "secondaryColorHdr": [
+        0.44,
+        0.28,
+        0.16,
+        1.0
+      ],
+      "smokeAlbedoTint": [
+        0.64,
+        0.58,
+        0.5,
+        1.0
+      ],
+      "emissionGain": 0.55,
+      "erosionSharpness": 0.85,
+      "distortionStrength": 0.03,
+      "lightingResponse": 1.55,
+      "tempoScale": 1.12,
+      "forceTempRampOn6Way": true
+    },
+    {
+      "presetKey": "OceanSurvival_StoneChipImpact",
+      "styleId": "ocean_survival_stone_chip_impact",
+      "displayName": "Ocean Survival - Reef Stone Chip & Sand Dust",
+      "styleFamily": "OceanSurvival",
+      "primaryColorHdr": [
+        0.66,
+        0.71,
+        0.74,
+        1.0
+      ],
+      "secondaryColorHdr": [
+        0.38,
+        0.42,
+        0.45,
+        1.0
+      ],
+      "smokeAlbedoTint": [
+        0.74,
+        0.72,
+        0.67,
+        1.0
+      ],
+      "emissionGain": 0.52,
+      "erosionSharpness": 1.05,
+      "distortionStrength": 0.025,
+      "lightingResponse": 1.6,
+      "tempoScale": 1.15,
+      "forceTempRampOn6Way": true
+    },
+    {
+      "presetKey": "OceanSurvival_LootPickupGlint",
+      "styleId": "ocean_survival_loot_pickup_glint",
+      "displayName": "Ocean Survival - Pearl & Sunlit Gold Loot Glint",
+      "styleFamily": "OceanSurvival",
+      "primaryColorHdr": [
+        1.45,
+        1.32,
+        0.88,
+        1.0
+      ],
+      "secondaryColorHdr": [
+        0.82,
+        1.06,
+        1.12,
+        1.0
+      ],
+      "smokeAlbedoTint": [
+        0.9,
+        0.94,
+        0.95,
+        1.0
+      ],
+      "emissionGain": 1.18,
+      "erosionSharpness": 0.68,
+      "distortionStrength": 0.03,
+      "lightingResponse": 1.15,
+      "tempoScale": 1.0,
+      "forceTempRampOn6Way": true
     }
   ],
   "recipes": [
@@ -2124,6 +2495,157 @@
         "maxActiveParticles": 150,
         "maxBatches": 8,
         "maxTextureVramMB": 24.0
+      },
+      "layer4Passed": true
+    },
+    {
+      "recipeId": "ocean_loot_pickup_glint",
+      "displayName": "Ocean Survival: Floating Loot Pickup Glint & Beacon",
+      "description": "Clean sunlit maritime loot highlight and pickup interaction (Status_Interaction + StartLoopEnd): pearl-white and soft sunlit-gold flared light column, gentle sea-breeze glint motes, and low-overdraw readability on bright daytime oceans.",
+      "source": "Examples/Recipes/ocean_loot_pickup_glint.json",
+      "archetype": "Status_Interaction",
+      "lifecycleMode": "StartLoopEnd",
+      "styleFamily": "OceanSurvival",
+      "defaultStyleProfileId": "ocean_survival_loot_pickup_glint",
+      "durations": {
+        "start": 0.35,
+        "loop": 2.4,
+        "end": 0.55
+      },
+      "moduleCount": 3,
+      "modules": [
+        {
+          "moduleId": "loot_beacon_pillar",
+          "category": "Mesh_Erosion_Scroll",
+          "carrier": "Mesh_Erosion_Scroll",
+          "massRole": "Primary",
+          "anchorPolicy": "OriginWorldUp",
+          "nominalRadius": 0.95,
+          "delaySec": 0.0,
+          "durationSec": 3.3
+        },
+        {
+          "moduleId": "loot_pearl_glint_core",
+          "category": "Anticipation_FlashCore",
+          "carrier": "Mesh_Erosion_Scroll",
+          "massRole": "Secondary",
+          "anchorPolicy": "AttachSocket",
+          "nominalRadius": 0.75,
+          "delaySec": 0.05,
+          "durationSec": 3.2
+        },
+        {
+          "moduleId": "loot_rising_sparkles",
+          "category": "Debris_Embers_Swarm",
+          "carrier": "Decal_Particle_Swarm",
+          "massRole": "Accent",
+          "anchorPolicy": "OriginWorldUp",
+          "nominalRadius": 1.15,
+          "delaySec": 0.08,
+          "durationSec": 3.1
+        }
+      ],
+      "exposedParameters": [
+        "uniformScale",
+        "heightScale",
+        "loopDuration",
+        "primaryColorHdr",
+        "emissionGain",
+        "alphaScale",
+        "flowScrollSpeedV",
+        "qualityPreset",
+        "lodTier"
+      ],
+      "budgetLimits": {
+        "maxTriangles": 520,
+        "maxActiveParticles": 60,
+        "maxBatches": 5,
+        "maxTextureVramMB": 10.0
+      },
+      "layer4Passed": true
+    },
+    {
+      "recipeId": "ocean_sea_spray_impact",
+      "displayName": "Ocean Survival: Sea Spray & White Foam Impact",
+      "description": "Stylized-realistic maritime survival water splash and white sea-foam burst (Burst_Impact + OneShot): clear teal sea spray plume, sunlit white mist with natural low-saturation luminance, 1.15x locked foam ripple ring, and crisp droplet sparks.",
+      "source": "Examples/Recipes/ocean_sea_spray_impact.json",
+      "archetype": "Burst_Impact",
+      "lifecycleMode": "OneShot",
+      "styleFamily": "OceanSurvival",
+      "defaultStyleProfileId": "ocean_survival_sea_spray_foam",
+      "durations": {
+        "oneShot": 1.45
+      },
+      "moduleCount": 5,
+      "modules": [
+        {
+          "moduleId": "spray_flash_crest",
+          "category": "Anticipation_FlashCore",
+          "carrier": "Mesh_Erosion_Scroll",
+          "massRole": "Accent",
+          "anchorPolicy": "OriginWorldUp",
+          "nominalRadius": 1.1,
+          "delaySec": 0.0,
+          "durationSec": 0.22
+        },
+        {
+          "moduleId": "spray_6way_foam_plume",
+          "category": "Fluid_Volume_6Way",
+          "carrier": "Flipbook_6Way",
+          "massRole": "Primary",
+          "anchorPolicy": "ImpactNormalBurst",
+          "nominalRadius": 2.2,
+          "delaySec": 0.02,
+          "durationSec": 1.38
+        },
+        {
+          "moduleId": "spray_surface_foam_ring",
+          "category": "Ground_Decal_Overlay",
+          "carrier": "Decal_Particle_Swarm",
+          "massRole": "Secondary",
+          "anchorPolicy": "ImpactSurfaceAligned",
+          "nominalRadius": 2.53,
+          "delaySec": 0.02,
+          "durationSec": 1.4
+        },
+        {
+          "moduleId": "spray_wave_shockwave",
+          "category": "Mesh_Erosion_Scroll",
+          "carrier": "Mesh_Erosion_Scroll",
+          "massRole": "Secondary",
+          "anchorPolicy": "ImpactSurfaceAligned",
+          "nominalRadius": 2.6,
+          "delaySec": 0.02,
+          "durationSec": 0.45
+        },
+        {
+          "moduleId": "spray_droplet_swarm",
+          "category": "Debris_Embers_Swarm",
+          "carrier": "Decal_Particle_Swarm",
+          "massRole": "Accent",
+          "anchorPolicy": "ImpactReflectHemisphere",
+          "nominalRadius": 2.1,
+          "delaySec": 0.03,
+          "durationSec": 1.25
+        }
+      ],
+      "exposedParameters": [
+        "uniformScale",
+        "aoeRadiusMeters",
+        "tempoScale",
+        "primaryColorHdr",
+        "smokeAlbedoTint",
+        "emissionGain",
+        "lightingResponse",
+        "qualityPreset",
+        "lodTier",
+        "enableDecal"
+      ],
+      "budgetLimits": {
+        "maxTriangles": 1800,
+        "maxActiveParticles": 120,
+        "maxBatches": 7,
+        "maxTextureVramMB": 18.0
       },
       "layer4Passed": true
     }

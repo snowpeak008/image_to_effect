@@ -322,5 +322,116 @@ namespace VFXForge.Core.Tests
                 "VFXForge/BuiltIn/6WayLitMV",
                 VfxAutoMaterializer.RemapShaderNameForPipeline("VFXForge/URP17/6WayLitMV", VfxRenderPipelineKind.BuiltIn));
         }
+
+        // =====================================================================
+        // 6. v2.0.1 Per-Archetype Budgets (5 Presets x 6 Archetypes) & UPM Paths
+        // =====================================================================
+
+        [Test]
+        public void V201_QualityPresetUtility_ProvidesMonotonic5x6ArchetypeBudgetsWithinRedlines()
+        {
+            VfxQualityPreset[] tiers =
+            {
+                VfxQualityPreset.PC_Ultra,
+                VfxQualityPreset.Console_High,
+                VfxQualityPreset.Mobile_Mid,
+                VfxQualityPreset.Mobile_Low,
+                VfxQualityPreset.WebGL_Lite
+            };
+
+            VfxArchetype[] archetypes =
+            {
+                VfxArchetype.Burst_Impact,
+                VfxArchetype.Slash_Trail,
+                VfxArchetype.Projectile_Beam,
+                VfxArchetype.Zone_Shield_Aura,
+                VfxArchetype.Continuous_Fluid_Env,
+                VfxArchetype.Status_Interaction
+            };
+
+            for (int a = 0; a < archetypes.Length; a++)
+            {
+                VfxArchetype arch = archetypes[a];
+                int prevParticles = int.MaxValue;
+                int prevTris = int.MaxValue;
+                int prevBatches = int.MaxValue;
+                float prevOverdraw = float.MaxValue;
+                float prevVram = float.MaxValue;
+
+                for (int t = 0; t < tiers.Length; t++)
+                {
+                    VfxQualityPreset tier = tiers[t];
+                    var redline = VfxQualityPresetUtility.GetBudgetRedline(tier);
+                    var budget = VfxQualityPresetUtility.GetArchetypeBudget(tier, arch);
+
+                    Assert.AreEqual(tier, budget.Preset);
+                    Assert.AreEqual(arch, budget.Archetype);
+
+                    int tierTriCeiling = (arch == VfxArchetype.Burst_Impact || arch == VfxArchetype.Continuous_Fluid_Env)
+                        ? redline.maxTrianglesBurst
+                        : redline.maxTrianglesCompact;
+
+                    Assert.Greater(budget.MaxParticles, 0);
+                    Assert.LessOrEqual(budget.MaxParticles, redline.maxActiveParticles);
+                    Assert.LessOrEqual(budget.MaxTriangles, tierTriCeiling);
+                    Assert.LessOrEqual(budget.MaxBatches, redline.maxBatches);
+                    Assert.Greater(budget.MaxOverdrawLayers, 0f);
+                    Assert.LessOrEqual(budget.MaxTextureVramMB, redline.maxTextureVramMB);
+
+                    Assert.LessOrEqual(budget.MaxParticles, prevParticles);
+                    Assert.LessOrEqual(budget.MaxTriangles, prevTris);
+                    Assert.LessOrEqual(budget.MaxBatches, prevBatches);
+                    Assert.LessOrEqual(budget.MaxOverdrawLayers, prevOverdraw);
+                    Assert.LessOrEqual(budget.MaxTextureVramMB, prevVram);
+
+                    prevParticles = budget.MaxParticles;
+                    prevTris = budget.MaxTriangles;
+                    prevBatches = budget.MaxBatches;
+                    prevOverdraw = budget.MaxOverdrawLayers;
+                    prevVram = budget.MaxTextureVramMB;
+                }
+            }
+
+            // Spot-check Console_High and Mobile_Mid practical reference numbers
+            var consoleBurst = VfxQualityPresetUtility.GetArchetypeBudget(VfxQualityPreset.Console_High, VfxArchetype.Burst_Impact);
+            Assert.AreEqual(140, consoleBurst.MaxParticles);
+            Assert.AreEqual(5.0f, consoleBurst.MaxOverdrawLayers, 1e-4f);
+
+            var mobileStatus = VfxQualityPresetUtility.GetArchetypeBudget(VfxQualityPreset.Mobile_Mid, VfxArchetype.Status_Interaction);
+            Assert.AreEqual(36, mobileStatus.MaxParticles);
+            Assert.AreEqual(2.2f, mobileStatus.MaxOverdrawLayers, 1e-4f);
+        }
+
+        [Test]
+        public void V201_AutoMaterializerAndCompiler_ResolveUpmPackagePathsAndWritableOutputRoot()
+        {
+            // Writable output root protection: never allow writing into read-only Packages/
+            Assert.AreEqual(
+                VfxAutoMaterializer.MaterializedOutputRoot,
+                VfxAutoMaterializer.ResolveWritableOutputRoot(null));
+            Assert.AreEqual(
+                VfxAutoMaterializer.MaterializedOutputRoot,
+                VfxAutoMaterializer.ResolveWritableOutputRoot("Packages/com.vfxforge.core/Materialized"));
+            Assert.AreEqual(
+                "Assets/CustomVfx/Out",
+                VfxAutoMaterializer.ResolveWritableOutputRoot("Assets/CustomVfx/Out/"));
+
+            // Multi-root PoolAsset candidate priority order
+            var candidates = VfxRecipeJsonCompiler.BuildPoolAssetCandidatePaths(
+                "01_RawCC0/kenney_particles/flare_01.png",
+                "Packages/com.vfxforge.core");
+            Assert.GreaterOrEqual(candidates.Count, 4);
+            Assert.AreEqual("Packages/com.vfxforge.core/PoolAssets/01_RawCC0/kenney_particles/flare_01.png", candidates[0]);
+            Assert.AreEqual("Packages/com.vfxforge.core/Samples~/StarterVFX/PoolAssets/01_RawCC0/kenney_particles/flare_01.png", candidates[1]);
+            Assert.IsTrue(candidates.Contains("Assets/VFXForge/PoolAssets/01_RawCC0/kenney_particles/flare_01.png"));
+
+            // Package + Assets recipe path classifiers
+            Assert.IsTrue(VfxAutoMaterializer.IsMatchingPackageRecipePath("Packages/com.vfxforge.core/Recipes/water_splash.json"));
+            Assert.IsTrue(VfxAutoMaterializer.IsMatchingPackageRecipePath("Packages/com.vfxforge.core/Samples~/StarterVFX/Recipes/slash.json"));
+            Assert.IsTrue(VfxAutoMaterializer.IsMatchingPackageRecipePath("Packages/com.other.pkg/VFXForge/Recipes/custom.json"));
+            Assert.IsFalse(VfxAutoMaterializer.IsMatchingPackageRecipePath("Packages/com.vfxforge.core/package.json"));
+            Assert.IsTrue(VfxAutoMaterializer.IsMatchingAssetRecipePath("Assets/VFXForge/Recipes/burst.json"));
+            Assert.IsFalse(VfxAutoMaterializer.IsMatchingAssetRecipePath("Assets/Other/Recipes/not_vfxforge.json"));
+        }
     }
 }

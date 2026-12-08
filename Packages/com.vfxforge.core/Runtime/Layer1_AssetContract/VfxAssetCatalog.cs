@@ -58,7 +58,8 @@ namespace VFXForge.Core.Layer1
         DarkARPG_Realistic = 0,
         Stylized_Painted = 1,
         SciFi_HardSurface = 2,
-        Anime_Cel = 3
+        Anime_Cel = 3,
+        OceanSurvival = 4
     }
 
     [Serializable]

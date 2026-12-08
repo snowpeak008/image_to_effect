@@ -44,7 +44,7 @@ VFX-Forge v2.0 is a pure-output, zero-Unity-dependency VFX authoring and multi-e
 ## Recommended 4-Step AI Agent Workflow
 1. **Inspect health & catalog**: Call `vfx_health_check`, `vfx_list_catalog`, and `vfx_describe_parameters` (64 params across 8 domains).
 2. **Search external assets**: Call `vfx_search_assets` to query commercial-safe CC0/MIT assets in `VFX_FORGE_ASSET_ROOT`.
-3. **Compose & validate**: Call `vfx_compose_recipe` with `archetype`, `stylePreset` (10 presets across 4 families), `qualityPreset` (5 platform tiers), and `parameterOverrides`, then verify via `vfx_validate_recipe` (<1ms).
+3. **Compose & validate**: Call `vfx_compose_recipe` with `archetype`, `stylePreset` (14 presets across 5 families including `OceanSurvival`), `qualityPreset` (5 platform tiers with per-archetype particle & overdraw budgets), and `parameterOverrides`, then verify via `vfx_validate_recipe` (<1ms).
 4. **Export & integrate**: Call `vfx_export_package` (`unity6_urp17_upm`, `unity2022_urp14_upm`, `unity_builtin_pack`, `unitypackage`, `universal_bundle`, or `preset_matrix`) and `vfx_generate_integration_code` (`unity_csharp`, `godot_gdscript`, `unreal_json`, `cli_command`).
 """
 
@@ -93,8 +93,9 @@ def _build_tool_definitions() -> List[Dict[str, Any]]:
         {
             "name": "vfx_list_catalog",
             "description": (
-                "List built-in full-spectrum recipes (6/6 archetypes), 10 bounded style presets, "
-                "5 cross-platform quality presets, Layer 7 redlines, and stress-test benchmarks."
+                "List built-in full-spectrum recipes (6/6 archetypes), 14 bounded style presets "
+                "(5 style families including OceanSurvival), 5 cross-platform quality presets with "
+                "per-archetype particle & overdraw budgets, Layer 7 redlines, and stress-test benchmarks."
             ),
             "inputSchema": {
                 "type": "object",
@@ -295,7 +296,12 @@ def _build_tool_definitions() -> List[Dict[str, Any]]:
                         "enum": ["unity_csharp", "godot_gdscript", "unreal_json", "cli_command"],
                     },
                     "parameterOverrides": {"type": "object"},
-                    "surfaceMode": {"type": "string", "default": "raycast"},
+                    "surfaceMode": {
+                        "type": "string",
+                        "enum": ["raycast", "surface", "play", "projectile", "attached", "all"],
+                        "default": "raycast",
+                        "description": "Unity C# runtime invocation mode: raycast/surface (PlayAtSurface), play (Play), projectile (PlayProjectile), attached (PlayAttached+StopLoop), or all.",
+                    },
                 },
                 "additionalProperties": False,
             },
@@ -331,7 +337,7 @@ def _build_resource_definitions() -> List[Dict[str, Any]]:
         {
             "uri": "vfxforge://catalog",
             "name": "VFX-Forge v2.0 Full-Spectrum Catalog",
-            "description": "Machine-readable catalog index (6/6 archetypes, 64 parameters, 10 styles, 5 qualities, asset summary).",
+            "description": "Machine-readable catalog index (6/6 archetypes, 64 parameters, 14 styles across 5 families, 5 qualities with archetypeBudgets, asset summary).",
             "mimeType": "application/json",
         },
         {

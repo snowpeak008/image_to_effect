@@ -340,8 +340,10 @@ def build_catalog_index_schema_v2() -> Dict[str, Any]:
         "title": "VFX-Forge v2.0 Offline Machine-Readable Full-Spectrum Catalog Index",
         "description": (
             "Offline-generated catalog index (zero Unity dependency) exposing all 6/6 archetypes, "
-            "64 self-describing parameters, 10 bounded style presets, 5 cross-platform quality presets, "
-            "built-in & example recipes, external asset-root summary, and stress-test benchmarks."
+            "64 self-describing parameters, 14 bounded style presets across 5 style families "
+            "(including 4 OceanSurvival maritime presets), 5 cross-platform quality presets with "
+            "per-archetype particle & overdraw budgets, built-in & example recipes, external "
+            "asset-root summary, and stress-test benchmarks."
         ),
         "type": "object",
         "required": [
@@ -391,7 +393,53 @@ def build_catalog_index_schema_v2() -> Dict[str, Any]:
             "archetypes": {"type": "array"},
             "lifecycleModes": {"type": "array", "items": {"type": "string"}},
             "styleFamilies": {"type": "array", "items": {"type": "string"}},
-            "qualityPresets": {"type": "array"},
+            "qualityPresets": {
+                "type": "array",
+                "minItems": 5,
+                "maxItems": 5,
+                "items": {
+                    "type": "object",
+                    "required": ["presetId", "maxTextureSize", "lodTier", "budgetLimits", "archetypeBudgets"],
+                    "properties": {
+                        "presetId": {"type": "string"},
+                        "enumIndex": {"type": "integer"},
+                        "displayName": {"type": "string"},
+                        "targetPlatforms": {"type": "array", "items": {"type": "string"}},
+                        "maxTextureSize": {"type": "integer"},
+                        "lodTier": {"type": "string"},
+                        "particleRateMultiplier": {"type": "number"},
+                        "enableDistortionPass": {"type": "boolean"},
+                        "enableDebris": {"type": "boolean"},
+                        "enableDecal": {"type": "boolean"},
+                        "enableDynamicLight": {"type": "boolean"},
+                        "budgetLimits": {"type": "object"},
+                        "archetypeBudgets": {
+                            "type": "object",
+                            "description": "Per-archetype particle, triangle, batch, overdraw layer, VRAM, and texture size budgets.",
+                            "additionalProperties": {
+                                "type": "object",
+                                "required": [
+                                    "maxParticles",
+                                    "maxTris",
+                                    "maxBatches",
+                                    "maxOverdrawLayers",
+                                    "maxVramMB",
+                                    "recommendedTextureSize",
+                                ],
+                                "properties": {
+                                    "maxParticles": {"type": "integer", "minimum": 1, "maximum": 180},
+                                    "maxTris": {"type": "integer", "minimum": 1, "maximum": 2500},
+                                    "maxBatches": {"type": "integer", "minimum": 1, "maximum": 8},
+                                    "maxOverdrawLayers": {"type": "number", "minimum": 1.0, "maximum": 6.0},
+                                    "maxVramMB": {"type": "number", "minimum": 0.5, "maximum": 24.0},
+                                    "recommendedTextureSize": {"type": "integer", "enum": [256, 512, 1024, 2048]},
+                                },
+                            },
+                        },
+                        "parameterOverrides": {"type": "object"},
+                    },
+                },
+            },
             "parameters": {"type": "array", "minItems": 64, "maxItems": 64},
             "styleProfiles": {"type": "array", "minItems": 10},
             "recipes": {"type": "array", "minItems": 6},

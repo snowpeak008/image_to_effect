@@ -30,7 +30,7 @@ if str(FORGE_ROOT) not in sys.path:
 
 from vfx_forge.assets import ingest_asset, search_assets
 from vfx_forge.catalog import build_catalog_index
-from vfx_forge.composer import compose_recipe
+from vfx_forge.composer import compose_recipe, generate_integration_code
 from vfx_forge.config import (
     DEFAULT_ASSET_ROOT,
     ENV_VAR_NAME,
@@ -49,8 +49,12 @@ from vfx_forge.params_schema import (
     validate_parameter_value,
 )
 from vfx_forge.presets import (
+    ARCHETYPES,
     BASE_RECIPE_TEMPLATES,
+    LAYER7_GLOBAL_REDLINES,
     QUALITY_PRESET_SPECS,
+    QUALITY_PRESETS,
+    SHARED_COMPILER_ASSETS,
     STYLE_FAMILIES,
     STYLE_PRESETS,
 )
@@ -184,10 +188,11 @@ class TestParametersPresetsAndValidation(unittest.TestCase):
                 self.assertEqual(py_qids, cs_ids, "Python 64 qualified IDs diverged from C# VfxParamId.cs!")
 
     def test_presets_and_validation_rules(self) -> None:
-        # 6/6 archetypes, 10 styles across 4 families, 5 quality presets
+        # 6/6 archetypes, 14 styles across 5 families (including 4 OceanSurvival), 5 quality presets
         self.assertEqual(len(BASE_RECIPE_TEMPLATES), 6)
-        self.assertEqual(len(STYLE_PRESETS), 10)
+        self.assertEqual(len(STYLE_PRESETS), 14)
         self.assertEqual(len(QUALITY_PRESET_SPECS), 5)
+        self.assertIs(QUALITY_PRESETS, QUALITY_PRESET_SPECS)
 
         covered_families = {s["styleFamily"] for s in STYLE_PRESETS.values()}
         self.assertEqual(covered_families, set(STYLE_FAMILIES))
@@ -702,6 +707,435 @@ class TestUnifiedCliSubprocesses(unittest.TestCase):
                 "--dry-run", "--json",
             ])
             self.assertEqual(p_ing_bad.returncode, 1)
+
+
+class TestUpmClosureRoslynAndOceanSurvival(unittest.TestCase):
+    """v2.0.1 Track 1B hard acceptance gates:
+    1) Static zero-missing UPM closure check against every asset referenced by VfxRecipeJsonCompiler.cs
+    2) Real Roslyn csc.dll compilation of generated Unity C# code linked against VFXForge.Core.dll (zero VFX Graph DLLs)
+    3) OceanSurvival 4 style presets + 2 example recipes + 5-tier per-archetype particle & overdraw budgets + MCP E2E
+    """
+
+    UNITY_6000_DATA = Path(r"E:\workwork\steamgamework\unit\6000.3.24f1\Editor\Data")
+
+    def _parse_compiler_referenced_pool_paths(self) -> List[str]:
+        compiler_cs = (
+            FORGE_ROOT
+            / "Packages"
+            / "com.vfxforge.core"
+            / "Editor"
+            / "Layer2_Authoring"
+            / "VfxRecipeJsonCompiler.cs"
+        )
+        self.assertTrue(compiler_cs.exists(), f"Compiler source not found: {compiler_cs}")
+        text = compiler_cs.read_text(encoding="utf-8")
+
+        refs = set(re.findall(r'"((?:0[1-9]_[^"]+)\.(?:png|obj|fbx|tga))"', text))
+        # Expand dynamic 6-Way prefix: "02_Flipbooks_6Way/embergen_ground_exp/embergen_ground_exp"
+        dyn_prefixes = re.findall(r'string\s+p\s*=\s*"(02_Flipbooks_6Way/[^"]+)"\s*;', text)
+        for prefix in dyn_prefixes:
+            for suffix in ("_6way_rlt.png", "_6way_bbf.png", "_fire_alpha.png", "_temp.png", "_mv.png"):
+                refs.add(f"{prefix}{suffix}")
+
+        self.assertGreaterEqual(len(refs), 30, f"Expected >= 30 compiler asset refs, got {len(refs)}")
+        return sorted(refs)
+
+    def test_upm_export_compiler_closure_zero_missing_and_valid_metas(self) -> None:
+        compiler_refs = self._parse_compiler_referenced_pool_paths()
+
+        with tempfile.TemporaryDirectory() as td:
+            out_dir = Path(td) / "u6_upm_ocean_closure"
+            res = export_package(
+                recipes="Examples/Recipes/ocean_sea_spray_impact.json",
+                export_format="unity6_urp17_upm",
+                quality_preset="Console_High",
+                out_dir=out_dir,
+            )
+            self.assertTrue(res["passed"])
+            self.assertEqual(res["auditReport"]["tierBLeakageCount"], 0)
+            self.assertEqual(
+                res["closureStats"]["missingAssets"],
+                [],
+                f"Expected zero missingAssets in UPM closure, got: {res['closureStats']['missingAssets']}",
+            )
+
+            # package.json version synced to 2.0.1 & no Samples~ hiding assets
+            pkg = json.loads((out_dir / "package.json").read_text(encoding="utf-8"))
+            self.assertEqual(pkg["version"], "2.0.1")
+            self.assertFalse((out_dir / "Samples~").exists(), "Assets/Recipes must not be hidden inside Samples~/")
+            self.assertTrue((out_dir / "PoolAssets").is_dir())
+            self.assertTrue((out_dir / "PoolAssets.meta").is_file())
+            self.assertTrue((out_dir / "Recipes").is_dir())
+            self.assertTrue((out_dir / "Recipes.meta").is_file())
+            self.assertTrue((out_dir / "Recipes" / "ocean_sea_spray_impact.json").is_file())
+            self.assertTrue((out_dir / "Recipes" / "ocean_sea_spray_impact.json.meta").is_file())
+
+            # Every single texture & mesh referenced by VfxRecipeJsonCompiler.cs MUST exist under PoolAssets/ + valid .meta
+            required_explicit = [
+                "01_RawCC0/kenney_particles/flare_01.png",
+                "01_RawCC0/kenney_particles/spark_01.png",
+                "01_RawCC0/kenney_particles/spark_05.png",
+                "04_Textures/vfx_noise_domain_warp_1k.png",
+                "04_Textures/vfx_noise_perlin_fbm_1k.png",
+                "04_Textures/vfx_mask_soft_radial_glow_512.png",
+                "04_Textures/vfx_mask_magic_ring_1k.png",
+            ]
+            all_expected = sorted(set(compiler_refs) | set(required_explicit))
+            for rel in all_expected:
+                asset_file = out_dir / "PoolAssets" / rel
+                meta_file = Path(f"{asset_file}.meta")
+                self.assertTrue(asset_file.is_file(), f"Missing compiler-referenced asset in UPM PoolAssets/: {rel}")
+                self.assertGreater(asset_file.stat().st_size, 0, f"Empty exported asset: {rel}")
+                self.assertTrue(meta_file.is_file(), f"Missing .meta for UPM PoolAssets asset: {rel}")
+                meta_text = meta_file.read_text(encoding="utf-8")
+                self.assertRegex(meta_text, r"guid:\s+[0-9a-f]{32}")
+                if rel.endswith(".obj"):
+                    self.assertIn("ModelImporter:", meta_text)
+                elif rel.endswith(".png"):
+                    self.assertIn("TextureImporter:", meta_text)
+                    if any(tok in rel for tok in ("vfx_noise_", "_6way_rlt", "_6way_bbf", "_mv.png", "_temp.png", "_normal")):
+                        self.assertIn("sRGBTexture: 0", meta_text, f"Expected Linear sRGBTexture: 0 for {rel}")
+                    elif rel.endswith(("flare_01.png", "spark_01.png", "spark_05.png")):
+                        self.assertIn("sRGBTexture: 1", meta_text, f"Expected sRGB sRGBTexture: 1 for {rel}")
+
+            # Every folder under PoolAssets/ and Recipes/ must have a valid folderAsset .meta
+            for base_name in ("PoolAssets", "Recipes"):
+                base_dir = out_dir / base_name
+                for sub_dir in [base_dir, *[p for p in base_dir.rglob("*") if p.is_dir()]]:
+                    fmeta = Path(f"{sub_dir}.meta")
+                    self.assertTrue(fmeta.is_file(), f"Missing folder .meta for {sub_dir}")
+                    ftext = fmeta.read_text(encoding="utf-8")
+                    self.assertIn("folderAsset: yes", ftext)
+                    self.assertRegex(ftext, r"guid:\s+[0-9a-f]{32}")
+
+            # Verify SHARED_COMPILER_ASSETS also guarantees zero missing in unitypackage format
+            upkg_res = export_package(
+                recipes="Examples/Recipes/ocean_loot_pickup_glint.json",
+                export_format="unitypackage",
+                unity_target="unity6_urp17",
+                quality_preset="Mobile_Mid",
+                out_dir=Path(td) / "upkg_ocean",
+            )
+            self.assertTrue(upkg_res["passed"])
+            self.assertEqual(upkg_res["closureStats"]["missingAssets"], [])
+            self.assertGreaterEqual(len(SHARED_COMPILER_ASSETS["textures"]), 20)
+            self.assertGreaterEqual(len(SHARED_COMPILER_ASSETS["meshes"]), 10)
+
+    def test_codegen_unity_csharp_roslyn_compile_zero_errors_zero_warnings(self) -> None:
+        dotnet = self.UNITY_6000_DATA / "NetCoreRuntime" / "dotnet.exe"
+        csc = self.UNITY_6000_DATA / "DotNetSdkRoslyn" / "csc.dll"
+        managed_ue = self.UNITY_6000_DATA / "Managed" / "UnityEngine"
+        netstandard_ref = self.UNITY_6000_DATA / "NetStandard" / "ref" / "2.1.0" / "netstandard.dll"
+        urp_candidates = sorted(
+            (self.UNITY_6000_DATA / "Resources" / "PackageManager" / "ProjectTemplates" / "libcache").glob(
+                "com.unity.template.3d-cross-platform-*/ScriptAssemblies"
+            )
+        )
+        self.assertTrue(dotnet.is_file(), f"Unity NetCoreRuntime dotnet.exe not found: {dotnet}")
+        self.assertTrue(csc.is_file(), f"Unity Roslyn csc.dll not found: {csc}")
+        self.assertTrue(netstandard_ref.is_file(), f"netstandard.dll not found: {netstandard_ref}")
+        self.assertTrue(urp_candidates, "URP ScriptAssemblies not found under Unity 6000.3.24f1 libcache")
+        urp_dir = urp_candidates[0]
+
+        base_refs = [
+            netstandard_ref,
+            managed_ue / "UnityEngine.CoreModule.dll",
+            managed_ue / "UnityEngine.PhysicsModule.dll",
+            managed_ue / "UnityEngine.ParticleSystemModule.dll",
+            managed_ue / "UnityEngine.JSONSerializeModule.dll",
+            managed_ue / "UnityEngine.AnimationModule.dll",
+            managed_ue / "UnityEngine.AudioModule.dll",
+            urp_dir / "Unity.RenderPipelines.Core.Runtime.dll",
+            urp_dir / "Unity.RenderPipelines.Universal.Runtime.dll",
+        ]
+        # Hard guard: NEVER pass any VFX Graph / VFXModule DLL!
+        for ref_dll in base_refs:
+            self.assertTrue(ref_dll.is_file(), f"Required Unity reference DLL missing: {ref_dll}")
+            self.assertNotIn("visualeffect", ref_dll.name.lower())
+            self.assertNotIn("vfxmodule", ref_dll.name.lower())
+
+        runtime_cs = sorted(str(p) for p in (FORGE_ROOT / "Packages" / "com.vfxforge.core" / "Runtime").rglob("*.cs"))
+        self.assertGreaterEqual(len(runtime_cs), 15)
+
+        # Generate C# code covering ALL major runtime modes + Float/Int/Bool/Color/ColorHdr/Enum overrides
+        sample_overrides = {
+            "uniformScale": 1.25,
+            "deterministicSeed": 4242,
+            "enableDynamicLight": True,
+            "primaryColorHdr": [0.42, 0.92, 1.08, 1.0],
+            "smokeAlbedoTint": [0.84, 0.91, 0.94, 1.0],
+            "qualityPreset": "Console_High",
+            "surfaceKind": "Water",
+            "emissionGain": 1.15,
+            "hitStopMs": 35.0,
+        }
+        codegen_cases = [
+            ("burst_hellfire", "raycast"),
+            ("ocean_sea_spray_impact", "play"),
+            ("projectile_storm_bolt", "projectile"),
+            ("ocean_loot_pickup_glint", "attached"),
+            ("slash_crimson_heavy", "all"),
+        ]
+
+        generated_sources: Dict[str, str] = {}
+        for rid, mode in codegen_cases:
+            res = generate_integration_code(
+                recipe_or_id=rid,
+                target="unity_csharp",
+                parameter_overrides=sample_overrides,
+                surface_mode=mode,
+            )
+            code = res["code"]
+            # Hard regression assertions against previously broken signatures
+            self.assertNotIn("VfxForge.Prewarm(vfxPrefab", code)
+            self.assertNotIn("VfxForge.PlayAtSurface(vfxPrefab", code)
+            self.assertNotIn("p.SetFloat(", code)
+            self.assertNotIn("p.SetInt(", code)
+            self.assertNotIn("p.SetBool(", code)
+            self.assertNotIn("p.SetColor(", code)
+            self.assertIn("VfxForge.RegisterRecipe(RecipeId, vfxPrefab", code)
+            self.assertIn("VfxForge.Prewarm(RecipeId,", code)
+            self.assertIn("p.TrySetFloat(", code)
+            self.assertIn("p.TrySetInt(", code)
+            self.assertIn("p.TrySetBool(", code)
+            self.assertIn("p.TrySetColor(", code)
+            if mode in ("raycast", "all"):
+                self.assertIn("VfxForge.PlayAtSurface(RecipeId, hit,", code)
+            if mode in ("play", "all"):
+                self.assertIn("VfxForge.Play(RecipeId, in spawn, in p)", code)
+            if mode in ("projectile", "all"):
+                self.assertIn("VfxForge.PlayProjectile(RecipeId,", code)
+                self.assertIn("handle.OnImpactTriggered(", code)
+            if mode in ("attached", "all"):
+                self.assertIn("VfxForge.PlayAttached(RecipeId,", code)
+                self.assertIn(".StopLoop()", code)
+            generated_sources[f"{rid}_{mode}.cs"] = code
+
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            core_dll = td_path / "VFXForge.Core.dll"
+
+            # Step 1: Compile Packages/com.vfxforge.core/Runtime/**/*.cs -> VFXForge.Core.dll (ZERO VFX Graph DLL!)
+            cmd_core = [
+                str(dotnet), str(csc),
+                "-nologo",
+                "-target:library",
+                "-langversion:9.0",
+                "-nostdlib+",
+                *[f"-r:{r}" for r in base_refs],
+                f"-out:{core_dll}",
+                *runtime_cs,
+            ]
+            p_core = subprocess.run(cmd_core, capture_output=True, text=True, encoding="utf-8", errors="replace")
+            self.assertEqual(
+                p_core.returncode,
+                0,
+                f"Failed to compile VFXForge.Core.dll without VFX Graph DLL:\nSTDOUT:\n{p_core.stdout}\nSTDERR:\n{p_core.stderr}",
+            )
+            self.assertTrue(core_dll.is_file())
+
+            # Step 2: Compile ALL generated C# files linked against VFXForge.Core.dll with -warnaserror+ (0 errors, 0 warnings)
+            gen_cs_paths: List[str] = []
+            for fname, src in generated_sources.items():
+                fp = td_path / fname
+                fp.write_text(src, encoding="utf-8")
+                gen_cs_paths.append(str(fp))
+
+            gen_dll = td_path / "VFXForge.GeneratedCodegenCheck.dll"
+            cmd_gen = [
+                str(dotnet), str(csc),
+                "-nologo",
+                "-target:library",
+                "-langversion:9.0",
+                "-nostdlib+",
+                "-warnaserror+",
+                *[f"-r:{r}" for r in base_refs],
+                f"-r:{core_dll}",
+                f"-out:{gen_dll}",
+                *gen_cs_paths,
+            ]
+            p_gen = subprocess.run(cmd_gen, capture_output=True, text=True, encoding="utf-8", errors="replace")
+            self.assertEqual(
+                p_gen.returncode,
+                0,
+                f"Roslyn compilation of codegen C# failed (expected 0 errors, 0 warnings):\nSTDOUT:\n{p_gen.stdout}\nSTDERR:\n{p_gen.stderr}",
+            )
+            self.assertEqual(p_gen.stdout.strip(), "", f"Unexpected compiler warnings/diagnostics:\n{p_gen.stdout}")
+            self.assertTrue(gen_dll.is_file())
+
+    def test_ocean_survival_presets_recipes_archetype_budgets_and_mcp(self) -> None:
+        # 1. Style family & 4 OceanSurvival presets
+        self.assertIn("OceanSurvival", STYLE_FAMILIES)
+        ocean_styles = [
+            "OceanSurvival_SeaSprayFoam",
+            "OceanSurvival_WoodDebrisImpact",
+            "OceanSurvival_StoneChipImpact",
+            "OceanSurvival_LootPickupGlint",
+        ]
+        for sk in ocean_styles:
+            self.assertIn(sk, STYLE_PRESETS)
+            sp = STYLE_PRESETS[sk]
+            self.assertEqual(sp["styleFamily"], "OceanSurvival")
+            # Natural sunlit ocean palette (no garish >2.0 neon/hellfire HDR primaries)
+            self.assertLessEqual(max(sp["primaryColorHdr"][:3]), 2.0)
+
+        # Compose & validate all 4 OceanSurvival presets across archetypes
+        for idx, (sk, arch) in enumerate([
+            ("OceanSurvival_SeaSprayFoam", "Burst_Impact"),
+            ("OceanSurvival_WoodDebrisImpact", "Burst_Impact"),
+            ("OceanSurvival_StoneChipImpact", "Burst_Impact"),
+            ("OceanSurvival_LootPickupGlint", "Status_Interaction"),
+        ]):
+            comp = compose_recipe(
+                recipe_id=f"ocean_test_{idx}",
+                archetype=arch,
+                style_preset=sk,
+                quality_preset="Console_High",
+            )
+            self.assertTrue(comp["passed"], f"Compose failed for {sk}: {comp}")
+            self.assertEqual(comp["recipe"]["styleFamily"], "OceanSurvival")
+
+        # Compatible alias Stylized_Ocean must pass, while cross-family OceanSurvival vs DarkARPG_Realistic must REJECT
+        comp_ok = compose_recipe("ocean_alias_test", archetype="Burst_Impact", style_preset="OceanSurvival_SeaSprayFoam")
+        alias_rec = comp_ok["recipe"]
+        alias_rec["styleFamily"] = "Stylized_Ocean"
+        self.assertTrue(validate_recipe_dict(alias_rec)["passed"])
+
+        bad_mix = comp_ok["recipe"]
+        bad_mix["styleFamily"] = "OceanSurvival"
+        bad_mix["styleProfile"]["styleFamily"] = "DarkARPG_Realistic"
+        bad_val = validate_recipe_dict(bad_mix)
+        self.assertFalse(bad_val["passed"])
+        self.assertIn("L4_STYLE_FAMILY_MISMATCH", {e["ruleCode"] for e in bad_val["errors"]})
+
+        # 2. Both new OceanSurvival example recipes must PASS validate & UPM export
+        ocean_example_paths = [
+            FORGE_ROOT / "Examples" / "Recipes" / "ocean_sea_spray_impact.json",
+            FORGE_ROOT / "Examples" / "Recipes" / "ocean_loot_pickup_glint.json",
+        ]
+        for ep in ocean_example_paths:
+            self.assertTrue(ep.is_file(), f"Missing OceanSurvival example recipe: {ep}")
+            vr = validate_recipe_file(ep)
+            self.assertTrue(vr["passed"], f"Ocean example recipe '{ep.name}' failed validation: {vr['errors']}")
+
+        # 3. All 5 quality presets must include complete 6-archetype archetypeBudgets with overdraw limits
+        required_budget_keys = {
+            "maxParticles",
+            "maxTris",
+            "maxBatches",
+            "maxOverdrawLayers",
+            "maxVramMB",
+            "recommendedTextureSize",
+        }
+        tier_order = ["PC_Ultra", "Console_High", "Mobile_Mid", "Mobile_Low", "WebGL_Lite"]
+        for qname in tier_order:
+            qspec = QUALITY_PRESETS[qname]
+            self.assertIn("archetypeBudgets", qspec)
+            ab = qspec["archetypeBudgets"]
+            self.assertEqual(set(ab.keys()), set(ARCHETYPES))
+            for arch in ARCHETYPES:
+                entry = ab[arch]
+                self.assertTrue(required_budget_keys.issubset(entry.keys()), f"Missing budget keys in {qname}.{arch}")
+                tri_redline = (
+                    LAYER7_GLOBAL_REDLINES["maxTrianglesBurst"]
+                    if arch in ("Burst_Impact", "Continuous_Fluid_Env")
+                    else LAYER7_GLOBAL_REDLINES["maxTrianglesCompact"]
+                )
+                self.assertLessEqual(entry["maxTris"], tri_redline)
+                self.assertLessEqual(entry["maxParticles"], LAYER7_GLOBAL_REDLINES["maxActiveParticles"])
+                self.assertLessEqual(entry["maxBatches"], LAYER7_GLOBAL_REDLINES["maxBatches"])
+                self.assertLessEqual(entry["maxVramMB"], LAYER7_GLOBAL_REDLINES["maxTextureVramMB"])
+                self.assertGreaterEqual(entry["maxOverdrawLayers"], 1.0)
+                self.assertLessEqual(entry["maxOverdrawLayers"], 4.5)
+
+        # Monotonic budget ordering PC_Ultra >= Console_High >= Mobile_Mid >= Mobile_Low >= WebGL_Lite
+        for arch in ARCHETYPES:
+            for idx in range(len(tier_order) - 1):
+                hi = QUALITY_PRESETS[tier_order[idx]]["archetypeBudgets"][arch]
+                lo = QUALITY_PRESETS[tier_order[idx + 1]]["archetypeBudgets"][arch]
+                self.assertGreaterEqual(hi["maxParticles"], lo["maxParticles"])
+                self.assertGreaterEqual(hi["maxOverdrawLayers"], lo["maxOverdrawLayers"])
+                self.assertGreaterEqual(hi["maxTris"], lo["maxTris"])
+
+        # Verify persisted Schemas/vfx_catalog_index.json reflects OceanSurvival + archetypeBudgets
+        cat_disk = json.loads((FORGE_ROOT / "Schemas" / "vfx_catalog_index.json").read_text(encoding="utf-8"))
+        self.assertIn("OceanSurvival", cat_disk["styleFamilies"])
+        self.assertEqual(cat_disk["summary"]["styleProfileCount"], 14)
+        self.assertGreaterEqual(cat_disk["summary"]["recipeCount"], 10)
+        for qp in cat_disk["qualityPresets"]:
+            self.assertIn("archetypeBudgets", qp)
+            self.assertEqual(set(qp["archetypeBudgets"].keys()), set(ARCHETYPES))
+
+        # 4. End-to-end MCP stdio verification for OceanSurvival + UPM export + codegen
+        proc = subprocess.Popen(
+            [sys.executable, "-m", "vfx_forge.mcp_server"],
+            cwd=str(FORGE_ROOT),
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        try:
+            assert proc.stdin is not None and proc.stdout is not None
+
+            def rpc(req_id: int, method: str, params: Dict[str, Any]) -> Dict[str, Any]:
+                proc.stdin.write((json.dumps({"jsonrpc": "2.0", "id": req_id, "method": method, "params": params}) + "\n").encode("utf-8"))
+                proc.stdin.flush()
+                line = proc.stdout.readline()
+                self.assertTrue(line)
+                resp = json.loads(line.decode("utf-8"))
+                self.assertNotIn("error", resp, f"MCP error on {method}: {resp}")
+                return resp["result"]
+
+            rpc(1, "initialize", {"protocolVersion": "2024-11-05"})
+            cat_ocean = rpc(2, "tools/call", {"name": "vfx_list_catalog", "arguments": {"styleFamily": "OceanSurvival"}})["structuredContent"]
+            self.assertEqual(len(cat_ocean["styleProfiles"]), 4)
+            self.assertGreaterEqual(len(cat_ocean["recipes"]), 2)
+
+            with tempfile.TemporaryDirectory() as td:
+                save_p = Path(td) / "mcp_wood_hit.json"
+                comp_m = rpc(3, "tools/call", {
+                    "name": "vfx_compose_recipe",
+                    "arguments": {
+                        "recipeId": "mcp_ocean_wood_hit",
+                        "archetype": "Burst_Impact",
+                        "stylePreset": "OceanSurvival_WoodDebrisImpact",
+                        "qualityPreset": "Mobile_Mid",
+                        "savePath": str(save_p),
+                    },
+                })["structuredContent"]
+                self.assertTrue(comp_m["passed"])
+
+                exp_m = rpc(4, "tools/call", {
+                    "name": "vfx_export_package",
+                    "arguments": {
+                        "recipes": [str(save_p), str(ocean_example_paths[0]), str(ocean_example_paths[1])],
+                        "exportFormat": "unity6_urp17_upm",
+                        "qualityPreset": "Console_High",
+                        "outDir": str(Path(td) / "mcp_ocean_upm"),
+                    },
+                })["structuredContent"]
+                self.assertTrue(exp_m["passed"])
+                self.assertEqual(exp_m["closureStats"]["missingAssets"], [])
+
+                cg_m = rpc(5, "tools/call", {
+                    "name": "vfx_generate_integration_code",
+                    "arguments": {
+                        "recipeId": "ocean_sea_spray_impact",
+                        "target": "unity_csharp",
+                        "surfaceMode": "projectile",
+                    },
+                })["structuredContent"]
+                self.assertIn("VfxForge.PlayProjectile(RecipeId,", cg_m["code"])
+                self.assertIn("VfxForge.RegisterRecipe(RecipeId, vfxPrefab", cg_m["code"])
+        finally:
+            if proc.stdin:
+                proc.stdin.close()
+            if proc.stdout:
+                proc.stdout.close()
+            if proc.stderr:
+                proc.stderr.close()
+            proc.wait(timeout=10)
+            self.assertEqual(proc.returncode, 0)
 
 
 if __name__ == "__main__":

@@ -48,10 +48,14 @@ from .params_schema import PARAMETERS_64, build_parameters_schema_document
 from .presets import (
     BASE_RECIPE_TEMPLATES,
     QUALITY_PRESET_SPECS,
+    SHARED_COMPILER_ASSET_SOURCE_ALIASES,
+    SHARED_COMPILER_ASSETS,
     STYLE_PRESETS,
     get_base_template,
     list_styles_for_family,
+    normalize_pool_rel_path,
     resolve_quality_preset,
+    resolve_style_preset,
 )
 from .validator import validate_recipe_dict
 
@@ -316,6 +320,19 @@ def _read_and_maybe_resize_texture(src: Path, max_size: int) -> Tuple[bytes, Dic
         return raw, meta
 
 
+def _ensure_inline_style_profile(recipe: Dict[str, Any]) -> Dict[str, Any]:
+    """Ensure every exported recipe embeds its resolved styleProfile for self-contained portability
+    in standalone downstream Unity projects (which do not pre-contain author Style_*.asset files)."""
+    if not recipe.get("styleProfile"):
+        ref_id = recipe.get("styleProfileId")
+        if ref_id:
+            prof = resolve_style_preset(ref_id)
+            if prof is not None:
+                prof.pop("presetKey", None)
+                recipe["styleProfile"] = prof
+    return recipe
+
+
 def _resolve_recipes(recipes_spec: Sequence[str] | str) -> List[Dict[str, Any]]:
     if isinstance(recipes_spec, str):
         tokens = [t.strip() for t in recipes_spec.split(",") if t.strip()]
@@ -323,7 +340,7 @@ def _resolve_recipes(recipes_spec: Sequence[str] | str) -> List[Dict[str, Any]]:
         tokens = [str(t).strip() for t in recipes_spec if str(t).strip()]
 
     if not tokens or any(t.lower() == "all" for t in tokens):
-        return [copy.deepcopy(v) for v in BASE_RECIPE_TEMPLATES.values()]
+        return [_ensure_inline_style_profile(copy.deepcopy(v)) for v in BASE_RECIPE_TEMPLATES.values()]
 
     resolved: List[Dict[str, Any]] = []
     for tok in tokens:
@@ -333,12 +350,12 @@ def _resolve_recipes(recipes_spec: Sequence[str] | str) -> List[Dict[str, Any]]:
             val = validate_recipe_dict(data, source_path=str(p))
             if not val["passed"]:
                 raise ValueError(f"Recipe '{p}' failed validation: {val['errors']}")
-            resolved.append(data)
+            resolved.append(_ensure_inline_style_profile(data))
             continue
 
         tmpl = get_base_template(tok)
         if tmpl is not None:
-            resolved.append(tmpl)
+            resolved.append(_ensure_inline_style_profile(tmpl))
             continue
 
         ex_path = EXAMPLES_RECIPES_DIR / f"{tok}.json"
@@ -352,23 +369,90 @@ def _resolve_recipes(recipes_spec: Sequence[str] | str) -> List[Dict[str, Any]]:
                 arch_tmpl = get_base_template(data.get("archetype", "Burst_Impact"))
                 if arch_tmpl:
                     data["assetDependencies"] = copy.deepcopy(arch_tmpl.get("assetDependencies", {}))
-            resolved.append(data)
+            resolved.append(_ensure_inline_style_profile(data))
             continue
 
         raise ValueError(f"Unknown recipe id or file path: '{tok}'")
     return resolved
 
 
+def _resolve_pool_asset_source(raw_rel: str, asset_root: Path) -> Tuple[str, Optional[Path]]:
+    """Resolve a recipe or shared compiler asset path to (canonical_pool_rel, source_file_path)."""
+    pool_rel = normalize_pool_rel_path(raw_rel)
+    candidates: List[str] = []
+
+    alias_cands = SHARED_COMPILER_ASSET_SOURCE_ALIASES.get(pool_rel)
+    if alias_cands:
+        candidates.extend(alias_cands)
+
+    norm_raw = raw_rel.replace("\\", "/").lstrip("/")
+    if norm_raw and norm_raw not in candidates:
+        candidates.append(norm_raw)
+
+    pool_prefixed = f"AssetPool/{pool_rel}"
+    if pool_prefixed not in candidates:
+        candidates.append(pool_prefixed)
+
+    for cand in candidates:
+        src = asset_root / cand
+        if src.exists() and src.is_file():
+            return pool_rel, src
+
+    return pool_rel, None
+
+
 def _collect_asset_closure(
     recipes: List[Dict[str, Any]],
     asset_root: Path,
     max_texture_size: int,
+    include_shared_compiler_assets: bool = True,
 ) -> Tuple[Dict[str, bytes], Dict[str, Any]]:
-    """Collect minimal deduplicated textures & meshes needed by the selected recipes."""
-    collected: Dict[str, bytes] = {}
-    stats = {"textures": 0, "meshes": 0, "resizedTextures": 0, "missingAssets": []}
+    """Collect deduplicated textures & meshes under canonical PoolAssets/<pool_rel> paths.
 
-    seen_rel = set()
+    When include_shared_compiler_assets=True (default for all Unity package exports),
+    automatically merges every shared texture & mesh referenced by VfxRecipeJsonCompiler.cs
+    (including flare_01.png, spark_01.png, spark_05.png, vfx_noise_domain_warp_1k.png, etc.)
+    so exported Unity packages have missingAssets == [] and zero broken AssetDatabase loads.
+    """
+    collected: Dict[str, bytes] = {}
+    stats: Dict[str, Any] = {
+        "textures": 0,
+        "meshes": 0,
+        "sharedCompilerAssetsAdded": 0,
+        "resizedTextures": 0,
+        "missingAssets": [],
+    }
+
+    seen_pool_rel = set()
+
+    def _add_asset(raw_rel: str, kind: str, is_shared: bool = False) -> None:
+        pool_rel, src = _resolve_pool_asset_source(raw_rel, asset_root)
+        if pool_rel in seen_pool_rel:
+            return
+        seen_pool_rel.add(pool_rel)
+
+        err = _audit_single_path(pool_rel, str(src) if src else raw_rel)
+        if err:
+            raise ExportAuditError(err)
+
+        if src is None:
+            stats["missingAssets"].append(pool_rel)
+            return
+
+        out_rel = f"PoolAssets/{pool_rel}"
+        if kind == "texture":
+            data, tmeta = _read_and_maybe_resize_texture(src, max_texture_size)
+            collected[out_rel] = data
+            stats["textures"] += 1
+            if tmeta.get("resized"):
+                stats["resizedTextures"] += 1
+        else:
+            collected[out_rel] = src.read_bytes()
+            stats["meshes"] += 1
+
+        if is_shared:
+            stats["sharedCompilerAssetsAdded"] += 1
+
     for rec in recipes:
         deps = rec.get("assetDependencies") or {}
         if not deps:
@@ -376,37 +460,16 @@ def _collect_asset_closure(
             deps = (arch_tmpl or {}).get("assetDependencies", {})
 
         for tex_rel in deps.get("textures", []):
-            if tex_rel in seen_rel:
-                continue
-            seen_rel.add(tex_rel)
-            err = _audit_single_path(tex_rel, tex_rel)
-            if err:
-                raise ExportAuditError(err)
-            src = asset_root / tex_rel
-            if not src.exists():
-                stats["missingAssets"].append(tex_rel)
-                continue
-            data, tmeta = _read_and_maybe_resize_texture(src, max_texture_size)
-            out_rel = f"Assets/Textures/{Path(tex_rel).name}"
-            collected[out_rel] = data
-            stats["textures"] += 1
-            if tmeta.get("resized"):
-                stats["resizedTextures"] += 1
+            _add_asset(tex_rel, "texture", is_shared=False)
 
         for mesh_rel in deps.get("meshes", []):
-            if mesh_rel in seen_rel:
-                continue
-            seen_rel.add(mesh_rel)
-            err = _audit_single_path(mesh_rel, mesh_rel)
-            if err:
-                raise ExportAuditError(err)
-            src = asset_root / mesh_rel
-            if not src.exists():
-                stats["missingAssets"].append(mesh_rel)
-                continue
-            out_rel = f"Assets/Meshes/{Path(mesh_rel).name}"
-            collected[out_rel] = src.read_bytes()
-            stats["meshes"] += 1
+            _add_asset(mesh_rel, "mesh", is_shared=False)
+
+    if include_shared_compiler_assets:
+        for tex_rel in SHARED_COMPILER_ASSETS["textures"]:
+            _add_asset(tex_rel, "texture", is_shared=True)
+        for mesh_rel in SHARED_COMPILER_ASSETS["meshes"]:
+            _add_asset(mesh_rel, "mesh", is_shared=True)
 
     return collected, stats
 
@@ -576,16 +639,31 @@ def _export_upm_family(
         rid = rec["recipeId"]
         file_map[f"Recipes/{rid}.json"] = (json.dumps(rec, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
 
-    asset_files, closure_stats = _collect_asset_closure(recipes, asset_root, max_tex)
+    asset_files, closure_stats = _collect_asset_closure(
+        recipes,
+        asset_root,
+        max_tex,
+        include_shared_compiler_assets=True,
+    )
     file_map.update(asset_files)
 
-    # Also write .meta files inside UPM package for clean Unity import
+    # Write deterministic .meta files for ALL files AND parent folders inside UPM package
+    # so Unity AssetDatabase immediately recognizes PoolAssets/, Recipes/, Linear/sRGB settings, etc.
     meta_files: Dict[str, bytes] = {}
+    folders = set()
     for rel in list(file_map.keys()):
         if rel.endswith(".meta"):
             continue
         guid = deterministic_unity_guid(f"{unity_target}:{rel}")
-        meta_files[f"{rel}.meta"] = generate_unity_meta(rel, guid, max_texture_size=max_tex).encode("utf-8")
+        meta_files[f"{rel}.meta"] = generate_unity_meta(rel, guid, max_texture_size=max_tex, is_folder=False).encode("utf-8")
+        parts = rel.split("/")[:-1]
+        for idx in range(1, len(parts) + 1):
+            folders.add("/".join(parts[:idx]))
+
+    for folder in sorted(folders):
+        fguid = deterministic_unity_guid(f"folder:{unity_target}:{folder}")
+        meta_files[f"{folder}.meta"] = generate_unity_meta(folder, fguid, max_texture_size=max_tex, is_folder=True).encode("utf-8")
+
     file_map.update(meta_files)
 
     return _write_file_map(
@@ -617,7 +695,12 @@ def _export_unitypackage(
     max_tex = int(qspec["maxTextureSize"])
 
     code_files = _collect_unity_package_code(unity_target)
-    asset_files, closure_stats = _collect_asset_closure(recipes, asset_root, max_tex)
+    asset_files, closure_stats = _collect_asset_closure(
+        recipes,
+        asset_root,
+        max_tex,
+        include_shared_compiler_assets=True,
+    )
 
     # Map every payload into Unity project's Assets/VFXForge/... hierarchy
     unity_assets: Dict[str, bytes] = {}
@@ -729,6 +812,7 @@ def _export_unitypackage(
         "folderCount": len(folders),
         "totalSizeBytes": len(pkg_bytes),
         "packageSha256": pkg_sha,
+        "closureStats": closure_stats,
         "auditReport": manifest["auditReport"],
         "recipeIds": [r["recipeId"] for r in recipes],
     }
@@ -743,18 +827,24 @@ def _export_universal_bundle(
     qspec = resolve_quality_preset(quality_preset) or QUALITY_PRESET_SPECS["Console_High"]
     max_tex = int(qspec["maxTextureSize"])
 
-    asset_files, closure_stats = _collect_asset_closure(recipes, asset_root, max_tex)
+    asset_files, closure_stats = _collect_asset_closure(
+        recipes,
+        asset_root,
+        max_tex,
+        include_shared_compiler_assets=False,
+    )
     file_map: Dict[str, bytes] = {}
 
-    # Re-map Assets/Textures -> textures/, Assets/Meshes -> meshes/
+    # Re-map PoolAssets textures -> textures/, meshes -> meshes/
     texture_list: List[str] = []
     mesh_list: List[str] = []
     for rel, content in asset_files.items():
-        if rel.startswith("Assets/Textures/"):
+        ext = Path(rel).suffix.lower()
+        if ext in (".png", ".tga", ".jpg", ".jpeg", ".tif", ".tiff"):
             new_rel = f"textures/{Path(rel).name}"
             file_map[new_rel] = content
             texture_list.append(new_rel)
-        elif rel.startswith("Assets/Meshes/"):
+        elif ext in (".obj", ".fbx"):
             new_rel = f"meshes/{Path(rel).name}"
             file_map[new_rel] = content
             mesh_list.append(new_rel)

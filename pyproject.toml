@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vfx-forge"
-version = "2.0.0"
+version = "2.0.1"
 description = "VFX-Forge v2.0 — Pure-output cross-engine real-time game VFX platform, MCP stdio server, multi-version exporter & CLI"
 readme = "README.md"
 requires-python = ">=3.10"

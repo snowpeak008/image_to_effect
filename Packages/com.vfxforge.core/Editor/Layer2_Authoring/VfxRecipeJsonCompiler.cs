@@ -443,22 +443,25 @@ namespace VFXForge.Editor.Layer2
         public float vramLimitMB;
         public int pinkMaterialCount;
         public int consoleErrorCount;
+        public List<string> missingPoolAssets = new List<string>();
         public List<VfxCompileIssue> issues = new List<VfxCompileIssue>();
         public List<BudgetCheckItem> budgetChecks = new List<BudgetCheckItem>();
     }
 
     /// <summary>
-    /// Bidirectional JSON &lt;-&gt; Unity Compiler (Milestone M2).
-    /// - CompileRecipeFromJson: validates schema, 39 params, and Layer 4 CompositionRuleValidator; generates persistent
-    ///   RecipeAsset, BoundedStyleProfile, baked Material assets, and out-of-the-box Prefab; optionally executes
-    ///   Layer 7 PerformanceBudgetGate verification and 20fps capture.
+    /// Bidirectional JSON &lt;-&gt; Unity Compiler (Milestone M2 / v2.0.1).
+    /// - CompileRecipeFromJson: validates schema, 64 params, and Layer 4 CompositionRuleValidator; generates persistent
+    ///   RecipeAsset, BoundedStyleProfile, baked Material assets, and out-of-the-box Prefab using multi-root UPM/Assets
+    ///   pool asset resolution; optionally executes Layer 7 PerformanceBudgetGate verification and 20fps capture.
     /// - ExportRecipeToJson: losslessly serializes any VfxRecipeAsset + BoundedStyleProfile back to Draft 2020-12 JSON.
     /// </summary>
     public static class VfxRecipeJsonCompiler
     {
-        private const string PoolRoot = "Assets/VFXForge/PoolAssets";
+        private const string DefaultPackageRoot = "Packages/com.vfxforge.core";
+        private const string LegacyAssetsPoolRoot = "Assets/VFXForge/PoolAssets";
         private const string GeneratedRoot = "Assets/VFXForge/Generated";
         private static int _consoleErrorCounter;
+        [ThreadStatic] private static List<string> _activeMissingPoolAssets;
 
         private static void OnLogMessageReceived(string condition, string stackTrace, LogType type)
         {
@@ -521,7 +524,9 @@ namespace VFXForge.Editor.Layer2
             bool runVerify = false,
             bool runCapture = false,
             string captureOutputDir = null,
-            bool persistAssets = true)
+            bool persistAssets = true,
+            string outputRootAssetPath = null,
+            bool failOnMissingPoolAssets = false)
         {
             var result = new VfxCompileResult
             {
@@ -535,7 +540,15 @@ namespace VFXForge.Editor.Layer2
             }
 
             string rawJson = File.ReadAllText(jsonPath, Encoding.UTF8);
-            return CompileRecipeFromJsonText(rawJson, jsonPath, runVerify, runCapture, captureOutputDir, persistAssets);
+            return CompileRecipeFromJsonText(
+                rawJson,
+                jsonPath,
+                runVerify,
+                runCapture,
+                captureOutputDir,
+                persistAssets,
+                outputRootAssetPath,
+                failOnMissingPoolAssets);
         }
 
         public static VfxCompileResult CompileRecipeFromJsonText(
@@ -544,7 +557,9 @@ namespace VFXForge.Editor.Layer2
             bool runVerify = false,
             bool runCapture = false,
             string captureOutputDir = null,
-            bool persistAssets = true)
+            bool persistAssets = true,
+            string outputRootAssetPath = null,
+            bool failOnMissingPoolAssets = false)
         {
             var result = new VfxCompileResult
             {
@@ -723,7 +738,23 @@ namespace VFXForge.Editor.Layer2
                     return result;
                 }
 
-                string genDir = $"{GeneratedRoot}/{recipeId}";
+                string effectiveOutputRoot = string.IsNullOrWhiteSpace(outputRootAssetPath)
+                    ? GeneratedRoot
+                    : outputRootAssetPath.Replace('\\', '/').TrimEnd('/');
+
+                if (!effectiveOutputRoot.StartsWith("Assets/", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(effectiveOutputRoot, "Assets", StringComparison.OrdinalIgnoreCase))
+                {
+                    AddError(
+                        result,
+                        "M2_READONLY_OUTPUT_ROOT",
+                        "outputRootAssetPath",
+                        $"Materialized output root '{effectiveOutputRoot}' must reside under writable 'Assets/' (never under read-only 'Packages/').");
+                    result.passed = false;
+                    return result;
+                }
+
+                string genDir = $"{effectiveOutputRoot}/{recipeId}";
                 string matDir = $"{genDir}/Materials";
                 EnsureAssetFolder(genDir);
                 EnsureAssetFolder(matDir);
@@ -736,7 +767,53 @@ namespace VFXForge.Editor.Layer2
                 var persistedRecipe = SaveOrUpdateRecipe(recipeAssetPath, tempRecipe, persistedStyle);
 
                 // Build visual Prefab with persisted Materials and baked style/defaultParameters
-                var tempRoot = BuildRuntimePrefabHierarchy(persistedRecipe, persistedStyle, matDir, out var createdMaterials);
+                var missingAssets = new List<string>();
+                List<string> previousMissingTracker = _activeMissingPoolAssets;
+                _activeMissingPoolAssets = missingAssets;
+                GameObject tempRoot = null;
+                try
+                {
+                    tempRoot = BuildRuntimePrefabHierarchy(persistedRecipe, persistedStyle, matDir, out var createdMaterials);
+                }
+                finally
+                {
+                    _activeMissingPoolAssets = previousMissingTracker;
+                }
+
+                if (missingAssets.Count > 0)
+                {
+                    result.missingPoolAssets.AddRange(missingAssets);
+                    for (int mIdx = 0; mIdx < missingAssets.Count; mIdx++)
+                    {
+                        string missingRel = missingAssets[mIdx];
+                        if (failOnMissingPoolAssets)
+                        {
+                            AddError(
+                                result,
+                                "M2_MISSING_POOL_ASSET",
+                                "poolAssets",
+                                $"Required PoolAsset not found: '{missingRel}'. Check UPM package PoolAssets or Assets/VFXForge/PoolAssets.");
+                        }
+                        else
+                        {
+                            result.issues.Add(new VfxCompileIssue
+                            {
+                                code = "M2_MISSING_POOL_ASSET",
+                                severity = "Warning",
+                                field = "poolAssets",
+                                message = $"PoolAsset not found: '{missingRel}'."
+                            });
+                        }
+                    }
+
+                    if (failOnMissingPoolAssets)
+                    {
+                        if (tempRoot != null) UnityEngine.Object.DestroyImmediate(tempRoot);
+                        result.passed = false;
+                        return result;
+                    }
+                }
+
                 try
                 {
                     GameObject savedPrefab = PrefabUtility.SaveAsPrefabAsset(tempRoot, prefabAssetPath);
@@ -749,7 +826,7 @@ namespace VFXForge.Editor.Layer2
                 }
                 finally
                 {
-                    UnityEngine.Object.DestroyImmediate(tempRoot);
+                    if (tempRoot != null) UnityEngine.Object.DestroyImmediate(tempRoot);
                 }
 
                 AssetDatabase.SaveAssets();
@@ -1098,7 +1175,14 @@ namespace VFXForge.Editor.Layer2
             style.displayName = $"{displayName} Style";
             style.styleFamily = recipeFamily;
 
-            // Optional reference to existing style profile as starting point
+            // Optional reference to existing style profile as starting point.
+            // In standalone downstream projects importing a self-contained UPM/unitypackage,
+            // recipes embed a full inline "styleProfile" dictionary alongside "styleProfileId";
+            // when the referenced asset does not yet exist in the host project, fall back cleanly
+            // to materializing from the inline styleProfile instead of failing with M2_STYLE_NOT_FOUND.
+            bool hasInlineStyleProfile =
+                rootObj.TryGetValue("styleProfile", out object inlineSpProbe) &&
+                inlineSpProbe is Dictionary<string, object>;
             string refStyleId = GetString(rootObj, "styleProfileId");
             if (!string.IsNullOrWhiteSpace(refStyleId))
             {
@@ -1106,6 +1190,10 @@ namespace VFXForge.Editor.Layer2
                 if (found != null)
                 {
                     CopyStyleFields(found, style);
+                }
+                else if (hasInlineStyleProfile)
+                {
+                    style.profileId = refStyleId;
                 }
                 else
                 {
@@ -2695,11 +2783,278 @@ namespace VFXForge.Editor.Layer2
             return l;
         }
 
-        private static Texture2D LoadPoolTex(string relPath) =>
-            AssetDatabase.LoadAssetAtPath<Texture2D>($"{PoolRoot}/{relPath}");
+        /// <summary>
+        /// Dynamically locates the active Unity package root asset path for <c>com.vfxforge.core</c>,
+        /// falling back to <c>Packages/com.vfxforge.core</c>.
+        /// </summary>
+        public static string GetCurrentPackageRootAssetPath()
+        {
+            var pkgInfo = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(VfxRecipeJsonCompiler).Assembly);
+            if (pkgInfo != null && !string.IsNullOrWhiteSpace(pkgInfo.assetPath))
+            {
+                return pkgInfo.assetPath.Replace('\\', '/').TrimEnd('/');
+            }
+            return DefaultPackageRoot;
+        }
 
-        private static Mesh LoadPoolMesh(string relPath) =>
-            AssetDatabase.LoadAssetAtPath<Mesh>($"{PoolRoot}/{relPath}");
+        /// <summary>
+        /// Builds the ordered multi-root candidate list for a pool asset relative or sub-path.
+        /// </summary>
+        public static List<string> BuildPoolAssetCandidatePaths(string relativeOrSubPath, string packageRootAssetPath)
+        {
+            var candidates = new List<string>(8);
+            if (string.IsNullOrWhiteSpace(relativeOrSubPath))
+            {
+                return candidates;
+            }
+
+            string normalized = relativeOrSubPath.Replace('\\', '/').Trim();
+            while (normalized.StartsWith("./", StringComparison.Ordinal))
+            {
+                normalized = normalized.Substring(2);
+            }
+            normalized = normalized.TrimStart('/');
+
+            // Priority 1: Direct Assets/... or Packages/... path as provided
+            if (normalized.StartsWith("Assets/", StringComparison.OrdinalIgnoreCase) ||
+                normalized.StartsWith("Packages/", StringComparison.OrdinalIgnoreCase))
+            {
+                AddUniquePath(candidates, normalized);
+            }
+
+            // Extract relative path under PoolAssets/ if a prefixed path was provided
+            string rel = ExtractPoolRelativeSubPath(normalized);
+            string pkgRoot = string.IsNullOrWhiteSpace(packageRootAssetPath)
+                ? DefaultPackageRoot
+                : packageRootAssetPath.Replace('\\', '/').TrimEnd('/');
+
+            // Priority 2: Active UPM package relative paths
+            AddUniquePath(candidates, $"{pkgRoot}/PoolAssets/{rel}");
+            AddUniquePath(candidates, $"{pkgRoot}/Samples~/StarterVFX/PoolAssets/{rel}");
+            AddUniquePath(candidates, $"{pkgRoot}/Samples/StarterVFX/PoolAssets/{rel}");
+            if (!string.Equals(pkgRoot, DefaultPackageRoot, StringComparison.OrdinalIgnoreCase))
+            {
+                AddUniquePath(candidates, $"{DefaultPackageRoot}/PoolAssets/{rel}");
+                AddUniquePath(candidates, $"{DefaultPackageRoot}/Samples~/StarterVFX/PoolAssets/{rel}");
+                AddUniquePath(candidates, $"{DefaultPackageRoot}/Samples/StarterVFX/PoolAssets/{rel}");
+            }
+
+            // Priority 3a: Project Assets/VFXForge/PoolAssets/<rel>
+            AddUniquePath(candidates, $"{LegacyAssetsPoolRoot}/{rel}");
+
+            return candidates;
+        }
+
+        /// <summary>
+        /// Resolves a PoolAsset relative path or full Unity asset path across:
+        /// 1) Direct existing Assets/... or Packages/... path;
+        /// 2) Current UPM package root (&lt;packageRoot&gt;/PoolAssets/&lt;rel&gt; and Samples~/StarterVFX/PoolAssets/&lt;rel&gt;);
+        /// 3) Project Assets/VFXForge/PoolAssets/&lt;rel&gt; and Assets/Samples/**/PoolAssets/&lt;rel&gt;;
+        /// 4) Exact filename + extension match via AssetDatabase.FindAssets across Packages/com.vfxforge.core and Assets/.
+        /// </summary>
+        public static string ResolvePoolAssetPath(string relativeOrSubPath)
+        {
+            if (string.IsNullOrWhiteSpace(relativeOrSubPath))
+            {
+                return null;
+            }
+
+            string pkgRoot = GetCurrentPackageRootAssetPath();
+            List<string> candidates = BuildPoolAssetCandidatePaths(relativeOrSubPath, pkgRoot);
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                if (AssetExistsAtPath(candidates[i]))
+                {
+                    return candidates[i];
+                }
+            }
+
+            string rel = ExtractPoolRelativeSubPath(relativeOrSubPath.Replace('\\', '/').Trim().TrimStart('/'));
+
+            // Priority 3b: Project Assets/Samples/**/PoolAssets/<rel>
+            string samplesHit = FindInAssetsSamplesPool(rel);
+            if (!string.IsNullOrEmpty(samplesHit))
+            {
+                return samplesHit;
+            }
+
+            // Priority 4: Exact filename + extension fallback via AssetDatabase.FindAssets
+            string fileName = Path.GetFileName(rel);
+            string baseName = Path.GetFileNameWithoutExtension(rel);
+            string expectedExt = Path.GetExtension(rel);
+            if (string.IsNullOrWhiteSpace(fileName) || string.IsNullOrWhiteSpace(baseName))
+            {
+                return null;
+            }
+
+            var searchRoots = new List<string>(3);
+            if (IsSearchableAssetRoot(pkgRoot)) AddUniquePath(searchRoots, pkgRoot);
+            if (IsSearchableAssetRoot(DefaultPackageRoot)) AddUniquePath(searchRoots, DefaultPackageRoot);
+            if (IsSearchableAssetRoot("Assets")) AddUniquePath(searchRoots, "Assets");
+
+            if (searchRoots.Count == 0)
+            {
+                return null;
+            }
+
+            string[] guids = AssetDatabase.FindAssets(baseName, searchRoots.ToArray());
+            if (guids == null || guids.Length == 0)
+            {
+                return null;
+            }
+
+            string relSuffix = "/" + rel;
+            string bestPath = null;
+            int bestScore = int.MinValue;
+
+            for (int i = 0; i < guids.Length; i++)
+            {
+                string candidatePath = AssetDatabase.GUIDToAssetPath(guids[i]);
+                if (string.IsNullOrWhiteSpace(candidatePath)) continue;
+
+                string normalizedCand = candidatePath.Replace('\\', '/');
+                if (!string.Equals(Path.GetFileName(normalizedCand), fileName, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+                if (!string.Equals(Path.GetExtension(normalizedCand), expectedExt, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                int score = 0;
+                if (normalizedCand.EndsWith(relSuffix, StringComparison.OrdinalIgnoreCase)) score += 100;
+                if (normalizedCand.IndexOf("/PoolAssets/", StringComparison.OrdinalIgnoreCase) >= 0) score += 40;
+                if (normalizedCand.StartsWith(pkgRoot + "/", StringComparison.OrdinalIgnoreCase)) score += 20;
+                else if (normalizedCand.StartsWith(DefaultPackageRoot + "/", StringComparison.OrdinalIgnoreCase)) score += 15;
+                else if (normalizedCand.StartsWith(LegacyAssetsPoolRoot + "/", StringComparison.OrdinalIgnoreCase)) score += 10;
+
+                if (bestPath == null ||
+                    score > bestScore ||
+                    (score == bestScore && string.Compare(normalizedCand, bestPath, StringComparison.OrdinalIgnoreCase) < 0))
+                {
+                    bestPath = normalizedCand;
+                    bestScore = score;
+                }
+            }
+
+            return bestPath;
+        }
+
+        private static string ExtractPoolRelativeSubPath(string normalized)
+        {
+            const string marker = "PoolAssets/";
+            int idx = normalized.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
+            if (idx >= 0)
+            {
+                return normalized.Substring(idx + marker.Length).TrimStart('/');
+            }
+            return normalized;
+        }
+
+        private static void AddUniquePath(List<string> list, string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return;
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (string.Equals(list[i], path, StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
+            }
+            list.Add(path);
+        }
+
+        private static bool AssetExistsAtPath(string assetPath)
+        {
+            if (string.IsNullOrWhiteSpace(assetPath)) return false;
+            string guid = AssetDatabase.AssetPathToGUID(assetPath);
+            if (!string.IsNullOrEmpty(guid)) return true;
+            return AssetDatabase.LoadMainAssetAtPath(assetPath) != null;
+        }
+
+        private static bool IsSearchableAssetRoot(string folderPath)
+        {
+            if (string.IsNullOrWhiteSpace(folderPath)) return false;
+            if (string.Equals(folderPath, "Assets", StringComparison.OrdinalIgnoreCase)) return true;
+            return AssetDatabase.IsValidFolder(folderPath);
+        }
+
+        private static string FindInAssetsSamplesPool(string rel)
+        {
+            if (string.IsNullOrWhiteSpace(rel) || string.IsNullOrWhiteSpace(Application.dataPath))
+            {
+                return null;
+            }
+
+            string samplesDir = Path.Combine(Application.dataPath, "Samples");
+            if (!Directory.Exists(samplesDir))
+            {
+                return null;
+            }
+
+            string[] poolDirs = Directory.GetDirectories(samplesDir, "PoolAssets", SearchOption.AllDirectories);
+            Array.Sort(poolDirs, StringComparer.OrdinalIgnoreCase);
+
+            string relOs = rel.Replace('/', Path.DirectorySeparatorChar);
+            string dataPathNorm = Application.dataPath.Replace('\\', '/').TrimEnd('/');
+
+            for (int i = 0; i < poolDirs.Length; i++)
+            {
+                string fullCandidate = Path.Combine(poolDirs[i], relOs);
+                if (!File.Exists(fullCandidate)) continue;
+
+                string fullNorm = fullCandidate.Replace('\\', '/');
+                if (fullNorm.StartsWith(dataPathNorm + "/", StringComparison.OrdinalIgnoreCase))
+                {
+                    string assetPath = "Assets/" + fullNorm.Substring(dataPathNorm.Length + 1);
+                    if (AssetExistsAtPath(assetPath))
+                    {
+                        return assetPath;
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        private static void RecordMissingPoolAsset(string kind, string relPath, string resolvedPath)
+        {
+            string entry = string.IsNullOrWhiteSpace(relPath) ? $"<{kind}:empty>" : relPath;
+            if (_activeMissingPoolAssets != null && !_activeMissingPoolAssets.Contains(entry))
+            {
+                _activeMissingPoolAssets.Add(entry);
+            }
+            Debug.LogError(
+                $"[VfxRecipeJsonCompiler] Missing required PoolAsset ({kind}): '{entry}' " +
+                $"(resolvedPath='{resolvedPath ?? "<unresolved>"}', packageRoot='{GetCurrentPackageRootAssetPath()}').");
+        }
+
+        private static Texture2D LoadPoolTex(string relPath)
+        {
+            string resolved = ResolvePoolAssetPath(relPath);
+            Texture2D tex = !string.IsNullOrEmpty(resolved)
+                ? AssetDatabase.LoadAssetAtPath<Texture2D>(resolved)
+                : null;
+            if (tex == null)
+            {
+                RecordMissingPoolAsset("Texture2D", relPath, resolved);
+            }
+            return tex;
+        }
+
+        private static Mesh LoadPoolMesh(string relPath)
+        {
+            string resolved = ResolvePoolAssetPath(relPath);
+            Mesh mesh = !string.IsNullOrEmpty(resolved)
+                ? AssetDatabase.LoadAssetAtPath<Mesh>(resolved)
+                : null;
+            if (mesh == null)
+            {
+                RecordMissingPoolAsset("Mesh", relPath, resolved);
+            }
+            return mesh;
+        }
 
         private static void FaceCamera(Transform t, Camera cam)
         {
@@ -2736,6 +3091,7 @@ namespace VFXForge.Editor.Layer2
 
         private static BoundedStyleProfile FindStyleProfileById(string styleId)
         {
+            if (!AssetDatabase.IsValidFolder("Assets/VFXForge")) return null;
             var guids = AssetDatabase.FindAssets("t:BoundedStyleProfile", new[] { "Assets/VFXForge" });
             for (int i = 0; i < guids.Length; i++)
             {
@@ -2747,6 +3103,7 @@ namespace VFXForge.Editor.Layer2
 
         private static VfxRecipeAsset FindRecipeById(string recipeId)
         {
+            if (!AssetDatabase.IsValidFolder("Assets/VFXForge")) return null;
             var guids = AssetDatabase.FindAssets("t:VfxRecipeAsset", new[] { "Assets/VFXForge" });
             for (int i = 0; i < guids.Length; i++)
             {

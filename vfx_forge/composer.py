@@ -103,25 +103,30 @@ def compose_recipe(
     for pk, pv in qspec["parameterOverrides"].items():
         def_params[pk] = pv
 
-    # Sync budget limits with quality preset while staying under Layer 7 global redlines
+    # Sync budget limits with quality preset (per-archetype budget when available) under Layer 7 redlines
     is_burst = recipe["archetype"] in ("Burst_Impact", "Continuous_Fluid_Env")
     q_budget = qspec["budgetLimits"]
+    arch_budget = (qspec.get("archetypeBudgets") or {}).get(recipe["archetype"]) or {}
+    q_max_tris = int(arch_budget.get("maxTris", q_budget["maxTrianglesBurst" if is_burst else "maxTrianglesCompact"]))
+    q_max_parts = int(arch_budget.get("maxParticles", q_budget["maxActiveParticles"]))
+    q_max_batches = int(arch_budget.get("maxBatches", q_budget["maxBatches"]))
+    q_max_vram = float(arch_budget.get("maxVramMB", q_budget["maxTextureVramMB"]))
     recipe["budgetLimits"] = {
         "maxTriangles": min(
-            int(recipe.get("budgetLimits", {}).get("maxTriangles", q_budget["maxTrianglesBurst" if is_burst else "maxTrianglesCompact"])),
-            int(q_budget["maxTrianglesBurst" if is_burst else "maxTrianglesCompact"]),
+            int(recipe.get("budgetLimits", {}).get("maxTriangles", q_max_tris)),
+            q_max_tris,
         ),
         "maxActiveParticles": min(
-            int(recipe.get("budgetLimits", {}).get("maxActiveParticles", q_budget["maxActiveParticles"])),
-            int(q_budget["maxActiveParticles"]),
+            int(recipe.get("budgetLimits", {}).get("maxActiveParticles", q_max_parts)),
+            q_max_parts,
         ),
         "maxBatches": min(
-            int(recipe.get("budgetLimits", {}).get("maxBatches", q_budget["maxBatches"])),
-            int(q_budget["maxBatches"]),
+            int(recipe.get("budgetLimits", {}).get("maxBatches", q_max_batches)),
+            q_max_batches,
         ),
         "maxTextureVramMB": min(
-            float(recipe.get("budgetLimits", {}).get("maxTextureVramMB", q_budget["maxTextureVramMB"])),
-            float(q_budget["maxTextureVramMB"]),
+            float(recipe.get("budgetLimits", {}).get("maxTextureVramMB", q_max_vram)),
+            q_max_vram,
         ),
     }
 
@@ -184,6 +189,26 @@ def _to_csharp_param_const(param_id: str) -> str:
     return param_id[0].upper() + param_id[1:]
 
 
+def _to_csharp_class_name(recipe_id: str, mode: str) -> str:
+    tokens = [t for t in re.split(r"[^a-zA-Z0-9]+", recipe_id) if t]
+    pascal = "".join(t[0].upper() + t[1:] for t in tokens) or "CustomVfx"
+    if pascal[0].isdigit():
+        pascal = f"Vfx{pascal}"
+    mode_suffix = {
+        "raycast": "",
+        "surface": "",
+        "play": "Play",
+        "projectile": "Projectile",
+        "attached": "Attached",
+        "all": "AllModes",
+    }.get(mode, "")
+    return f"VfxInvoker_{pascal}{mode_suffix}"
+
+
+def _escape_csharp_string(value: str) -> str:
+    return value.replace("\\", "\\\\").replace('"', '\\"')
+
+
 def generate_integration_code(
     recipe_or_id: str | Dict[str, Any],
     target: str = "unity_csharp",
@@ -203,73 +228,206 @@ def generate_integration_code(
     archetype = recipe.get("archetype", "Burst_Impact")
     quality = recipe.get("qualityPreset", recipe.get("defaultParameters", {}).get("qualityPreset", "Console_High"))
     merged_params = dict(recipe.get("defaultParameters") or {})
+    explicit_keys: List[str] = []
     if parameter_overrides:
         for k, v in parameter_overrides.items():
             spec = resolve_param(k)
-            merged_params[spec.id if spec else k] = v
+            norm_k = spec.id if spec else k
+            merged_params[norm_k] = v
+            if norm_k not in explicit_keys:
+                explicit_keys.append(norm_k)
+
+    # Prioritize all explicit parameter_overrides so caller overrides are never truncated,
+    # then fill remaining slots up to 14 with recipe default parameters.
+    ordered_param_items: List[tuple[str, Any]] = [(k, merged_params[k]) for k in explicit_keys]
+    for k, v in merged_params.items():
+        if k not in explicit_keys:
+            if len(ordered_param_items) >= 14:
+                break
+            ordered_param_items.append((k, v))
 
     target_norm = target.strip().lower()
     if target_norm == "unity_csharp":
+        mode_norm = (surface_mode or "raycast").strip().lower()
+        if mode_norm not in ("raycast", "surface", "play", "projectile", "attached", "all"):
+            mode_norm = "raycast"
+
+        class_name = _to_csharp_class_name(recipe_id, mode_norm)
+        escaped_rid = _escape_csharp_string(recipe_id)
+        needs_surface_mask = mode_norm in ("raycast", "surface", "all")
+        needs_attach_socket = mode_norm in ("attached", "all")
+
         lines = [
+            "using System;",
             "using UnityEngine;",
-            "using VFXForge.Core.Layer1;",
             "using VFXForge.Core.Layer3;",
             "using VFXForge.Core.Layer5;",
-            "using VFXForge.Core.Layer6;",
             "",
-            f"// VFX-Forge v2.0 Zero-GC Runtime Playback for '{recipe_id}' ({archetype})",
-            "public sealed class VfxSkillInvoker : MonoBehaviour",
+            f"// VFX-Forge v2.0.1 Zero-GC Runtime Playback for '{recipe_id}' ({archetype}, mode={mode_norm})",
+            f"public sealed class {class_name} : MonoBehaviour",
             "{",
-            "    [SerializeField] private GameObject vfxPrefab;",
-            "    [SerializeField] private LayerMask surfaceMask = ~0;",
+            f'    public const string RecipeId = "{escaped_rid}";',
             "",
-            "    private void Start()",
-            "    {",
-            "        // Prewarm object pool during scene load (zero runtime GC spikes)",
-            "        VfxForge.Prewarm(vfxPrefab, count: 6);",
-            "    }",
-            "",
-            "    public VfxHandle CastAtSurface(Ray castRay, float maxDistance = 40f)",
-            "    {",
-            "        var p = VfxParameterBlock.CreateDefault();",
+            "    [SerializeField] private GameObject vfxPrefab = null;",
         ]
-        for k, v in list(merged_params.items())[:14]:
+        if needs_surface_mask:
+            lines.append("    [SerializeField] private LayerMask surfaceMask = ~0;")
+        if needs_attach_socket:
+            lines.append("    [SerializeField] private Transform attachSocket = null;")
+            lines.append("    private VfxHandle _activeLoopHandle;")
+
+        lines.extend(
+            [
+                "",
+                "    private void Start()",
+                "    {",
+                "        // Register recipe and prewarm object pool during scene load (zero runtime GC spikes)",
+                "        if (vfxPrefab != null)",
+                "        {",
+                "            VfxForge.RegisterRecipe(RecipeId, vfxPrefab, prewarmCount: 0, maxPoolSize: 64);",
+                "            VfxForge.Prewarm(RecipeId, 6);",
+                "        }",
+                "    }",
+                "",
+                "    public VfxParameterBlock BuildParameterBlock()",
+                "    {",
+                "        var p = VfxParameterBlock.CreateDefault();",
+            ]
+        )
+
+        for k, v in ordered_param_items:
             spec = resolve_param(k)
             if not spec:
                 continue
             cname = f"VfxParamId.{_to_csharp_param_const(spec.id)}"
             if spec.param_type == "Float":
-                lines.append(f"        p.SetFloat({cname}, {float(v):.3f}f);")
+                lines.append(f"        p.TrySetFloat({cname}, {float(v):.3f}f);")
             elif spec.param_type == "Int":
-                lines.append(f"        p.SetInt({cname}, {int(v)});")
+                lines.append(f"        p.TrySetInt({cname}, {int(v)});")
             elif spec.param_type == "Bool":
-                lines.append(f"        p.SetBool({cname}, {'true' if v else 'false'});")
+                lines.append(f"        p.TrySetBool({cname}, {'true' if v else 'false'});")
             elif spec.param_type in ("Color", "ColorHdr") and isinstance(v, list) and len(v) >= 3:
-                a = v[3] if len(v) > 3 else 1.0
-                lines.append(f"        p.SetColor({cname}, new Color({v[0]:.2f}f, {v[1]:.2f}f, {v[2]:.2f}f, {a:.2f}f));")
+                a = float(v[3]) if len(v) > 3 else 1.0
+                lines.append(
+                    f"        p.TrySetColor({cname}, new Color({float(v[0]):.3f}f, {float(v[1]):.3f}f, {float(v[2]):.3f}f, {a:.3f}f));"
+                )
             elif spec.param_type == "Enum":
                 if isinstance(v, str) and v in spec.enum_values:
                     idx = spec.enum_values.index(v)
                 else:
-                    idx = int(v)
-                lines.append(f"        p.SetInt({cname}, {idx}); // {spec.enum_values[idx]}")
+                    idx = max(0, min(len(spec.enum_values) - 1, int(v)))
+                lines.append(f"        p.TrySetInt({cname}, {idx}); // {spec.enum_values[idx]}")
+
         lines.extend(
             [
-                "",
-                "        // Dynamic Ground / Vertical Wall / 45-deg Slope orthogonal alignment",
-                "        if (Physics.Raycast(castRay, out RaycastHit hit, maxDistance, surfaceMask))",
-                "        {",
-                "            return VfxForge.PlayAtSurface(vfxPrefab, hit.point, hit.normal, in p);",
-                "        }",
-                "        return VfxForge.Play(vfxPrefab, transform.position, transform.rotation, in p);",
+                "        return p;",
                 "    }",
-                "}",
             ]
         )
+
+        if mode_norm in ("raycast", "surface", "all"):
+            lines.extend(
+                [
+                    "",
+                    "    public VfxHandle CastAtSurface(Ray castRay, float maxDistance = 40f, Action<VfxDirectorController> onCompleted = null)",
+                    "    {",
+                    "        var p = BuildParameterBlock();",
+                    "        VfxHandle handle;",
+                    "        // Dynamic Ground / Vertical Wall / 45-deg Slope orthogonal alignment",
+                    "        if (Physics.Raycast(castRay, out RaycastHit hit, maxDistance, surfaceMask))",
+                    "        {",
+                    "            handle = VfxForge.PlayAtSurface(RecipeId, hit, castRay.direction, in p);",
+                    "        }",
+                    "        else",
+                    "        {",
+                    "            var spawn = VfxSpawnContext.FromOrigin(transform.position, transform.forward);",
+                    "            handle = VfxForge.Play(RecipeId, in spawn, in p);",
+                    "        }",
+                    "        if (onCompleted != null)",
+                    "        {",
+                    "            handle.OnCompleted(onCompleted);",
+                    "        }",
+                    "        return handle;",
+                    "    }",
+                ]
+            )
+
+        if mode_norm in ("play", "all"):
+            lines.extend(
+                [
+                    "",
+                    "    public VfxHandle PlayAtOrigin(Vector3 worldPosition, Vector3 forwardDirection, Action<VfxDirectorController> onCompleted = null)",
+                    "    {",
+                    "        var p = BuildParameterBlock();",
+                    "        var spawn = VfxSpawnContext.FromOrigin(worldPosition, forwardDirection);",
+                    "        var handle = VfxForge.Play(RecipeId, in spawn, in p);",
+                    "        if (onCompleted != null)",
+                    "        {",
+                    "            handle.OnCompleted(onCompleted);",
+                    "        }",
+                    "        return handle;",
+                    "    }",
+                ]
+            )
+
+        if mode_norm in ("projectile", "all"):
+            lines.extend(
+                [
+                    "",
+                    "    public VfxHandle LaunchProjectile(",
+                    "        Vector3 launchOrigin,",
+                    "        RaycastHit hit,",
+                    "        Action<VfxDirectorController, VfxImpactContext> onImpact = null,",
+                    "        Action<VfxDirectorController> onCompleted = null)",
+                    "    {",
+                    "        var p = BuildParameterBlock();",
+                    "        var handle = VfxForge.PlayProjectile(RecipeId, launchOrigin, hit, in p);",
+                    "        if (onImpact != null)",
+                    "        {",
+                    "            handle.OnImpactTriggered(onImpact);",
+                    "        }",
+                    "        if (onCompleted != null)",
+                    "        {",
+                    "            handle.OnCompleted(onCompleted);",
+                    "        }",
+                    "        return handle;",
+                    "    }",
+                ]
+            )
+
+        if mode_norm in ("attached", "all"):
+            lines.extend(
+                [
+                    "",
+                    "    public VfxHandle PlayAttachedToSocket(Transform socket = null, Action<VfxDirectorController> onCompleted = null)",
+                    "    {",
+                    "        var p = BuildParameterBlock();",
+                    "        Transform targetSocket = socket != null ? socket : attachSocket;",
+                    "        _activeLoopHandle = VfxForge.PlayAttached(RecipeId, targetSocket, in p);",
+                    "        if (onCompleted != null)",
+                    "        {",
+                    "            _activeLoopHandle.OnCompleted(onCompleted);",
+                    "        }",
+                    "        return _activeLoopHandle;",
+                    "    }",
+                    "",
+                    "    public void StopAttachedLoop()",
+                    "    {",
+                    "        if (_activeLoopHandle.IsValid)",
+                    "        {",
+                    "            _activeLoopHandle.StopLoop();",
+                    "        }",
+                    "    }",
+                ]
+            )
+
+        lines.append("}")
         return {
             "target": "unity_csharp",
             "language": "csharp",
             "recipeId": recipe_id,
+            "surfaceMode": mode_norm,
+            "className": class_name,
             "code": "\n".join(lines),
         }
 

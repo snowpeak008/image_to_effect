@@ -1,12 +1,16 @@
-# VFX-Forge Runtime API 程序员接入手册（v2.0）
+# VFX-Forge Runtime API 程序员接入手册（v2.0.1）
 
-本文档面向游戏玩法程序员、技术美术与 AI 编程助手，提供 `com.vfxforge.core`（**v2.0.0**）多版本通用 Unity 包生产级运行时 API、**8 大域全量 64 项自描述参数目录**、**128-bit 零 GC 稀疏掩码**、**5 档跨平台画质预设**、**三管线着色器（URP 17 / URP 14 / Built-in RP）** 以及 **`VfxAutoMaterializer` 一键 JSON 物化工作流**。
+本文档面向游戏玩法程序员、技术美术与 AI 编程助手，提供 `com.vfxforge.core`（**v2.0.1**）多版本通用 Unity 包生产级运行时 API、**无需 VFX Graph 硬依赖的纯 Shuriken 开箱接入**、**8 大域全量 64 项自描述参数目录**、**128-bit 零 GC 稀疏掩码**、**5 档跨平台画质预设 × 6 大谱系粒子/Overdraw 预算参考表**、**三管线 DX11/DX12/Vulkan/Metal 跨 API 着色器（URP 17 / URP 14 / Built-in RP）** 以及 **UPM 原生感知的 `VfxAutoMaterializer` 一键 JSON 物化工作流**。
 
 ---
 
-## 1. 多版本 Unity 管线接入指引（Unity 6 / Unity 2022.3 LTS / Built-in RP）
+## 1. 多版本 Unity 管线与零 VFX Graph 依赖接入指引
 
-`com.vfxforge.core` v2.0.0 将最低兼容版本下探至 **`unity: "2022.3"`**，移除了对特定 URP 版本的硬锁依赖，外部用户可将纯产出的 UPM 包或 `.unitypackage` 直接拖入以下任意目标工程零报错开箱即用：
+`com.vfxforge.core` v2.0.1 最低兼容 **`unity: "2022.3"`**，彻底移除对 `Unity.VisualEffectGraph.Runtime` 的硬引用，并通过官方 `versionDefines` 实现**可选 VFX Graph 支持**：
+
+- **无需安装 VFX Graph（默认推荐路径）**：未安装 `com.unity.visualeffectgraph` 的工程（如 URP + Shuriken `ParticleSystem` 项目）可直接导入零编译错误、零警告，100% 走高性能 Shuriken `ParticleSystem` + `MaterialPropertyBlock` 渲染路径。
+- **可选自动启用 VFX Graph**：当工程安装了 `com.unity.visualeffectgraph >= 14.0.0` 时，`VFXForge.Core.asmdef` 与 `VFXForge.Editor.asmdef` 自动定义 `VFXFORGE_HAS_VFXGRAPH`，`VfxDirectorController` 自动编译并接管子节点 `VisualEffect` 的 `Reinit()` 与确定性 `Simulate()`。
+- **DX11 / DX12 / Vulkan / Metal 跨图形 API 兼容**：URP 17 与 URP 14 的双面着色器统一采用 URP 官方跨 API 宏 `FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC` 与 `IS_FRONT_VFACE(facing, 1.0h, -1.0h)`，全部着色器显式声明 `#pragma target 3.5` 并严格初始化输出结构体，在 DX11 SM5.0 下零告警编译。
 
 | 目标 Unity 版本与渲染管线 | 自动识别类型 (`VfxRenderPipelineKind`) | 内置着色器路径 | 默认映射 Shader 名称 |
 | :--- | :--- | :--- | :--- |
@@ -45,22 +49,36 @@ using VFXForge.Core.Layer5; // VfxForge, VfxHandle, VfxPoolManager, VfxDirectorC
 
 ---
 
-## 2. `VfxAutoMaterializer` 自动物化器使用说明
+## 2. `VfxAutoMaterializer` 自动物化器与 UPM 相对路径资源定位
 
-在纯 Python / MCP 导出配方 JSON 或 `.unitypackage` 后，无需内置 `UnityProject`，只需将包与 JSON 放入目标 Unity 项目的 `Assets/**/VFXForge/**/Recipes/*.json` 目录，然后在 Unity Editor 中点击：
+在 UPM（`Packages/com.vfxforge.core/`）、`Samples~/` 或 `.unitypackage`（`Assets/VFXForge/`）导出后，无需内置 `UnityProject`，直接导入目标 Unity 工程即可一键物化：
 
 - **菜单入口**：`Tools/VFX-Forge/Materialize Imported JSON Recipes`
-- **自动化流程**：
+- **无参批处理入口（CI/自动化推荐）**：
+  ```text
+  -batchmode -quit -executeMethod VFXForge.Editor.Layer2.VfxAutoMaterializer.MaterializeAllImportedRecipesBatch
+  ```
+- **自动化物化流程（v2.0.1 UPM 感知升级）**：
   1. 调用 `VfxAutoMaterializer.DetectActiveRenderPipeline()` 自动识别 `Unity6_URP17` / `Unity2022_URP14` / `BuiltIn`。
-  2. 扫描 `Assets/**/VFXForge/**/Recipes/*.json`（自动跳过 `invalid_*.json` 校验反例）。
-  3. 调用 `VfxRecipeJsonCompiler.CompileRecipeFromJson(...)` 通过 Layer 4 组合规则校验后，使用 `VfxAutoMaterializer.FindShaderForActivePipeline(...)` 按当前管线自动映射着色器（含跨管线回退链，杜绝粉红 `InternalErrorShader`），落盘持久化材质、`BoundedStyleProfile`、`VfxRecipeAsset` 与开箱即用 Prefab。
+  2. 调用 `VfxAutoMaterializer.DiscoverRecipeJsonAssetPaths()` **同时扫描并去重**以下目录（自动跳过 `invalid_*.json` 校验反例）：
+     - `Packages/com.vfxforge.core/**/Recipes/*.json`（支持嵌入式、本地 `file:` 与只读 `PackageCache` 安装包）
+     - `Packages/**/VFXForge/**/Recipes/*.json` 与 `Packages/**/Samples~/**/Recipes/*.json`
+     - `Assets/**/VFXForge/**/Recipes/*.json`
+  3. 资源定位通过 `VfxRecipeJsonCompiler.ResolvePoolAssetPath(relativeOrSubPath)` 按 4 级优先级自动解析贴图（含 6-Way 图集、Decal、法阵、刀光、`flare_01`、`spark_01`、`vfx_noise_domain_warp_1k` 等）与 OBJ 网格，**不再硬编码 `Assets/VFXForge/PoolAssets/`**：
+     1. 直接传入的已存在 `Assets/...` 或 `Packages/...` 路径；
+     2. 当前 UPM 包根相对路径：`<packageRoot>/PoolAssets/<rel>` 与 `<packageRoot>/Samples~/StarterVFX/PoolAssets/<rel>`；
+     3. 项目目录：`Assets/VFXForge/PoolAssets/<rel>` 与 `Assets/Samples/**/PoolAssets/<rel>`；
+     4. 最终兜底：按精确文件名与扩展名通过 `AssetDatabase.FindAssets` 在 `Packages/com.vfxforge.core` 与 `Assets/` 中精准匹配。
+  4. **只写可写 `Assets/` 目录 & 严禁静默空材质**：所有物化产物（`Materials/`、`Style_<id>.asset`、`Recipe_<id>.asset`、`PF_<id>.prefab`）默认写入可写目录 **`Assets/VFXForge/Materialized/<recipeId>/`**（绝不向只读 `Packages/` 写盘）。若任何贴图或网格缺失，编译器直接产出 `M2_MISSING_POOL_ASSET` 错误并中止该配方的静默成功，确保零空贴图/粉红材质流入生产。
 - **脚本化 API**（用于 CI/CD 或自定义导入管线）：
   ```csharp
   using VFXForge.Editor.Layer2;
 
   VfxRenderPipelineKind pipe = VfxAutoMaterializer.DetectActiveRenderPipeline();
   string shaderName = VfxAutoMaterializer.ResolveShaderName(VfxShaderKind.SixWayLitMV, pipe);
+  string texAssetPath = VfxRecipeJsonCompiler.ResolvePoolAssetPath("01_RawCC0/kenney_particles/flare_01.png");
   VfxMaterializeSummary summary = VfxAutoMaterializer.MaterializeImportedRecipes();
+  // summary.outputRootAssetPath == "Assets/VFXForge/Materialized"
   ```
 
 ---
@@ -198,7 +216,9 @@ using VFXForge.Core.Layer5; // VfxForge, VfxHandle, VfxPoolManager, VfxDirectorC
 
 ---
 
-## 5. 五档跨平台画质预设红线（`VfxQualityPresetUtility`）
+## 5. 五档跨平台画质预设红线与每谱系粒子/Overdraw 参考表（`VfxQualityPresetUtility`）
+
+### 5.1 全局画质档位红线（`GetBudgetRedline`）
 
 | 预设 (`VfxQualityPreset`) | 推荐 LOD | Burst / Compact 三角面红线 | 活跃粒子红线 | 批处理红线 | 贴图显存红线 | 粒子默认倍率 | 动态光 / 扭曲 / 碎石 / Decal |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -207,6 +227,27 @@ using VFXForge.Core.Layer5; // VfxForge, VfxHandle, VfxPoolManager, VfxDirectorC
 | `Mobile_Mid` (2) | `Medium` | `1200 / 500` | `<= 90` | `<= 5` | `<= 12.0 MB` | `0.75x` | 开 / 关 / 开 / 开 |
 | `Mobile_Low` (3) | `Low` | `600 / 300` | `<= 48` | `<= 4` | `<= 8.0 MB` | `0.45x` | 关 / 关 / 关 / 开 |
 | `WebGL_Lite` (4) | `Low` | `500 / 250` | `<= 36` | `<= 3` | `<= 6.0 MB` | `0.35x` | 关 / 关 / 关 / 关 |
+
+### 5.2 五档画质 × 六大谱系粒子上限与 Overdraw 参考表（`GetArchetypeBudget`）
+
+针对不同谱系的几何复杂度与屏幕透明叠加特征，`VfxQualityPresetUtility.GetArchetypeBudget(preset, archetype)` 提供精细务实的单特效参考预算（尤其适合 `Console_High` 与 `Mobile_Mid` 实战项目做性能门禁与 TA 验收）：
+
+| 谱系 (`VfxArchetype`) | `PC_Ultra`<br>(粒子 / 面数 / 批次 / Overdraw / VRAM) | `Console_High`（主机/PC高）<br>(粒子 / 面数 / 批次 / Overdraw / VRAM) | `Mobile_Mid`（中端移动）<br>(粒子 / 面数 / 批次 / Overdraw / VRAM) | `Mobile_Low`<br>(粒子 / 面数 / 批次 / Overdraw / VRAM) | `WebGL_Lite`<br>(粒子 / 面数 / 批次 / Overdraw / VRAM) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `Burst_Impact`（爆发/撞击/水花） | `180 / 2500 / 8 / 6.0x / 24 MB` | **`140 / 2000 / 7 / 5.0x / 20 MB`** | **`80 / 1200 / 5 / 3.5x / 12 MB`** | `44 / 600 / 4 / 2.5x / 8 MB` | `32 / 500 / 3 / 2.0x / 6 MB` |
+| `Slash_Trail`（刀光/挥砍拖尾） | `80 / 800 / 5 / 4.0x / 12 MB` | **`64 / 700 / 4 / 3.5x / 10 MB`** | **`40 / 480 / 3 / 2.5x / 6 MB`** | `24 / 280 / 3 / 2.0x / 4 MB` | `18 / 220 / 2 / 1.5x / 3 MB` |
+| `Projectile_Beam`（弹道/射线） | `120 / 800 / 6 / 4.5x / 14 MB` | **`96 / 700 / 5 / 4.0x / 12 MB`** | **`56 / 480 / 4 / 3.0x / 8 MB`** | `32 / 280 / 3 / 2.0x / 5 MB` | `24 / 240 / 3 / 1.8x / 4 MB` |
+| `Zone_Shield_Aura`（法阵/护盾/光环） | `110 / 800 / 6 / 5.0x / 16 MB` | **`90 / 700 / 5 / 4.0x / 14 MB`** | **`52 / 500 / 4 / 3.0x / 9 MB`** | `30 / 300 / 3 / 2.0x / 6 MB` | `20 / 240 / 2 / 1.5x / 4 MB` |
+| `Continuous_Fluid_Env`（持续流体/环境） | `160 / 2400 / 7 / 5.5x / 22 MB` | **`128 / 1800 / 6 / 4.5x / 18 MB`** | **`72 / 1100 / 5 / 3.0x / 11 MB`** | `40 / 550 / 4 / 2.2x / 7 MB` | `28 / 450 / 3 / 1.8x / 5 MB` |
+| `Status_Interaction`（状态/拾取闪光） | `72 / 640 / 5 / 3.5x / 10 MB` | **`56 / 560 / 4 / 3.0x / 8 MB`** | **`36 / 400 / 3 / 2.2x / 6 MB`** | `20 / 240 / 2 / 1.6x / 4 MB` | `16 / 200 / 2 / 1.2x / 3 MB` |
+
+```csharp
+// 运行时或 Editor 验收工具按谱系查询参考预算
+VfxArchetypeBudgetReference splashBudget = VfxQualityPresetUtility.GetArchetypeBudget(
+    VfxQualityPreset.Console_High,
+    VfxArchetype.Burst_Impact);
+// splashBudget.MaxParticles == 140, splashBudget.MaxOverdrawLayers == 5.0f
+```
 
 ---
 

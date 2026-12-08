@@ -1,7 +1,8 @@
-"""Built-in v2.0 VFX-Forge Preset Matrix:
+"""Built-in v2.0.1 VFX-Forge Preset Matrix:
   - 6 Full-Spectrum Base Archetype Templates (all 6 archetypes, 3 lifecycles, 4 carriers)
-  - 10 Bounded Style Presets covering all 4 Style Families (strict Layer 3 boundaries)
-  - 5 Cross-Platform Quality Presets (PC_Ultra -> WebGL_Lite)
+  - 14 Bounded Style Presets covering all 5 Style Families (including 4 OceanSurvival presets)
+  - 5 Cross-Platform Quality Presets (PC_Ultra -> WebGL_Lite) with per-archetype particle & overdraw budgets
+  - Authoritative SHARED_COMPILER_ASSETS table guaranteeing zero missing textures/meshes in Unity exports
 """
 
 from __future__ import annotations
@@ -29,7 +30,112 @@ STYLE_FAMILIES: Tuple[str, ...] = (
     "Stylized_Painted",
     "SciFi_HardSurface",
     "Anime_Cel",
+    "OceanSurvival",
 )
+
+# Compatible style-family aliases mapped to canonical Layer 3 family names
+STYLE_FAMILY_ALIASES: Dict[str, str] = {
+    "stylized_ocean": "OceanSurvival",
+    "ocean_survival": "OceanSurvival",
+    "oceansurvival": "OceanSurvival",
+}
+
+
+def canonicalize_style_family(name: Optional[str]) -> str:
+    if not name:
+        return ""
+    raw = name.strip()
+    if raw in STYLE_FAMILIES:
+        return raw
+    low = raw.lower()
+    for fam in STYLE_FAMILIES:
+        if fam.lower() == low:
+            return fam
+    return STYLE_FAMILY_ALIASES.get(low, raw)
+
+
+# =============================================================================
+# SHARED COMPILER CORE ASSETS (100% ALIGNED WITH VfxRecipeJsonCompiler.cs)
+# =============================================================================
+# Every relative path below matches the exact PoolAssets/<poolRelPath> lookup
+# performed by Packages/com.vfxforge.core/Editor/Layer2_Authoring/VfxRecipeJsonCompiler.cs.
+# For assets stored under nested raw extraction folders in VFX_FORGE_ASSET_ROOT
+# (e.g. Kenney CC0 transparent particles), sourceCandidates maps them cleanly to
+# the canonical PoolAssets/ relative path so Unity exports have zero missing assets.
+
+SHARED_COMPILER_ASSET_SOURCE_ALIASES: Dict[str, Tuple[str, ...]] = {
+    "01_RawCC0/kenney_particles/flare_01.png": (
+        "AssetPool/01_RawCC0/kenney_particles/flare_01.png",
+        "AssetPool/01_RawCC0/kenney_particles/extracted/PNG (Transparent)/flare_01.png",
+    ),
+    "01_RawCC0/kenney_particles/spark_01.png": (
+        "AssetPool/01_RawCC0/kenney_particles/spark_01.png",
+        "AssetPool/01_RawCC0/kenney_particles/extracted/PNG (Transparent)/spark_01.png",
+    ),
+    "01_RawCC0/kenney_particles/spark_05.png": (
+        "AssetPool/01_RawCC0/kenney_particles/spark_05.png",
+        "AssetPool/01_RawCC0/kenney_particles/extracted/PNG (Transparent)/spark_05.png",
+    ),
+}
+
+SHARED_COMPILER_ASSETS: Dict[str, Tuple[str, ...]] = {
+    "textures": (
+        # Core CC0 particles referenced by Burst_Impact & Slash_Trail compilers
+        "01_RawCC0/kenney_particles/flare_01.png",
+        "01_RawCC0/kenney_particles/spark_01.png",
+        "01_RawCC0/kenney_particles/spark_05.png",
+        # Shared procedural noises & masks
+        "04_Textures/vfx_noise_domain_warp_1k.png",
+        "04_Textures/vfx_noise_perlin_fbm_1k.png",
+        "04_Textures/vfx_noise_voronoi_caustics_1k.png",
+        "04_Textures/vfx_mask_soft_radial_glow_512.png",
+        "04_Textures/vfx_mask_magic_ring_1k.png",
+        "04_Textures/vfx_mask_hex_shield_1k.png",
+        "04_Textures/vfx_mask_slash_streak_1k.png",
+        # Archetype hero masks & circles
+        "04_Textures/archetypes/vfx_slash_gradient_erosion_1k.png",
+        "04_Textures/archetypes_5_6/vfx_pillar_beam_1k.png",
+        "04_Textures/archetypes_5_6/vfx_tornado_swirl_1k.png",
+        "04_Textures/magic_circle/vfx_circle_outer_runes_2k.png",
+        # Ground impact decals
+        "05_Decals/vfx_decal_crater_albedo_alpha_2k.png",
+        "05_Decals/vfx_decal_crater_emissive_2k.png",
+        "05_Decals/vfx_decal_crater_normal_2k.png",
+        # Default 6-Way lit flipbook set (Burst_Impact compiler)
+        "02_Flipbooks_6Way/embergen_ground_exp/embergen_ground_exp_6way_rlt.png",
+        "02_Flipbooks_6Way/embergen_ground_exp/embergen_ground_exp_6way_bbf.png",
+        "02_Flipbooks_6Way/embergen_ground_exp/embergen_ground_exp_fire_alpha.png",
+        "02_Flipbooks_6Way/embergen_ground_exp/embergen_ground_exp_temp.png",
+        "02_Flipbooks_6Way/embergen_ground_exp/embergen_ground_exp_mv.png",
+    ),
+    "meshes": (
+        "03_Meshes/vfx_mesh_shockwave_ring.obj",
+        "03_Meshes/vfx_mesh_slash_arc_180.obj",
+        "03_Meshes/vfx_mesh_slash_arc_240.obj",
+        "03_Meshes/vfx_mesh_shield_dome.obj",
+        "03_Meshes/vfx_mesh_beam_cylinder.obj",
+        "03_Meshes/vfx_mesh_tornado_cone.obj",
+        "03_Meshes/archetypes_5_6/vfx_mesh_pillar_flared.obj",
+        "03_Meshes/debris/vfx_debris_basalt_01.obj",
+        "03_Meshes/debris/vfx_debris_basalt_02.obj",
+        "03_Meshes/debris/vfx_debris_basalt_03.obj",
+        "03_Meshes/debris/vfx_debris_basalt_04.obj",
+    ),
+}
+
+
+def normalize_pool_rel_path(raw_path: str) -> str:
+    """Normalize an AssetPool/PoolAssets relative path into canonical PoolAssets-relative POSIX form."""
+    norm = raw_path.replace("\\", "/").lstrip("/")
+    for prefix in ("AssetPool/", "PoolAssets/"):
+        if norm.startswith(prefix):
+            norm = norm[len(prefix):]
+            break
+    low = norm.lower()
+    if low.startswith("01_rawcc0/kenney_particles/extracted/png (transparent)/"):
+        leaf = norm.split("/")[-1]
+        return f"01_RawCC0/kenney_particles/{leaf}"
+    return norm
 
 MODULE_CATEGORIES: Tuple[str, ...] = (
     "Anticipation_FlashCore",
@@ -141,6 +247,56 @@ QUALITY_PRESET_SPECS: Dict[str, Dict[str, Any]] = {
             "maxBatches": 8,
             "maxTextureVramMB": 24.0,
         },
+        "archetypeBudgets": {
+            "Burst_Impact": {
+                "maxParticles": 180,
+                "maxTris": 2500,
+                "maxBatches": 8,
+                "maxOverdrawLayers": 4.0,
+                "maxVramMB": 24.0,
+                "recommendedTextureSize": 2048,
+            },
+            "Slash_Trail": {
+                "maxParticles": 110,
+                "maxTris": 800,
+                "maxBatches": 6,
+                "maxOverdrawLayers": 3.0,
+                "maxVramMB": 14.0,
+                "recommendedTextureSize": 2048,
+            },
+            "Projectile_Beam": {
+                "maxParticles": 120,
+                "maxTris": 800,
+                "maxBatches": 6,
+                "maxOverdrawLayers": 3.2,
+                "maxVramMB": 14.0,
+                "recommendedTextureSize": 2048,
+            },
+            "Zone_Shield_Aura": {
+                "maxParticles": 130,
+                "maxTris": 800,
+                "maxBatches": 7,
+                "maxOverdrawLayers": 3.5,
+                "maxVramMB": 18.0,
+                "recommendedTextureSize": 2048,
+            },
+            "Continuous_Fluid_Env": {
+                "maxParticles": 160,
+                "maxTris": 2500,
+                "maxBatches": 8,
+                "maxOverdrawLayers": 4.0,
+                "maxVramMB": 24.0,
+                "recommendedTextureSize": 2048,
+            },
+            "Status_Interaction": {
+                "maxParticles": 120,
+                "maxTris": 800,
+                "maxBatches": 6,
+                "maxOverdrawLayers": 3.0,
+                "maxVramMB": 16.0,
+                "recommendedTextureSize": 2048,
+            },
+        },
         "parameterOverrides": {
             "qualityPreset": "PC_Ultra",
             "lodTier": "High",
@@ -170,6 +326,56 @@ QUALITY_PRESET_SPECS: Dict[str, Dict[str, Any]] = {
             "maxActiveParticles": 150,
             "maxBatches": 8,
             "maxTextureVramMB": 18.0,
+        },
+        "archetypeBudgets": {
+            "Burst_Impact": {
+                "maxParticles": 140,
+                "maxTris": 2200,
+                "maxBatches": 7,
+                "maxOverdrawLayers": 3.5,
+                "maxVramMB": 18.0,
+                "recommendedTextureSize": 1024,
+            },
+            "Slash_Trail": {
+                "maxParticles": 85,
+                "maxTris": 720,
+                "maxBatches": 6,
+                "maxOverdrawLayers": 2.6,
+                "maxVramMB": 10.0,
+                "recommendedTextureSize": 1024,
+            },
+            "Projectile_Beam": {
+                "maxParticles": 95,
+                "maxTris": 720,
+                "maxBatches": 6,
+                "maxOverdrawLayers": 2.8,
+                "maxVramMB": 10.0,
+                "recommendedTextureSize": 1024,
+            },
+            "Zone_Shield_Aura": {
+                "maxParticles": 105,
+                "maxTris": 750,
+                "maxBatches": 6,
+                "maxOverdrawLayers": 3.0,
+                "maxVramMB": 14.0,
+                "recommendedTextureSize": 1024,
+            },
+            "Continuous_Fluid_Env": {
+                "maxParticles": 130,
+                "maxTris": 2100,
+                "maxBatches": 7,
+                "maxOverdrawLayers": 3.4,
+                "maxVramMB": 18.0,
+                "recommendedTextureSize": 1024,
+            },
+            "Status_Interaction": {
+                "maxParticles": 90,
+                "maxTris": 720,
+                "maxBatches": 6,
+                "maxOverdrawLayers": 2.5,
+                "maxVramMB": 12.0,
+                "recommendedTextureSize": 1024,
+            },
         },
         "parameterOverrides": {
             "qualityPreset": "Console_High",
@@ -201,6 +407,56 @@ QUALITY_PRESET_SPECS: Dict[str, Dict[str, Any]] = {
             "maxBatches": 6,
             "maxTextureVramMB": 12.0,
         },
+        "archetypeBudgets": {
+            "Burst_Impact": {
+                "maxParticles": 85,
+                "maxTris": 1500,
+                "maxBatches": 6,
+                "maxOverdrawLayers": 2.5,
+                "maxVramMB": 12.0,
+                "recommendedTextureSize": 1024,
+            },
+            "Slash_Trail": {
+                "maxParticles": 55,
+                "maxTris": 520,
+                "maxBatches": 5,
+                "maxOverdrawLayers": 2.0,
+                "maxVramMB": 8.0,
+                "recommendedTextureSize": 1024,
+            },
+            "Projectile_Beam": {
+                "maxParticles": 60,
+                "maxTris": 520,
+                "maxBatches": 5,
+                "maxOverdrawLayers": 2.2,
+                "maxVramMB": 8.0,
+                "recommendedTextureSize": 1024,
+            },
+            "Zone_Shield_Aura": {
+                "maxParticles": 65,
+                "maxTris": 550,
+                "maxBatches": 5,
+                "maxOverdrawLayers": 2.3,
+                "maxVramMB": 9.0,
+                "recommendedTextureSize": 1024,
+            },
+            "Continuous_Fluid_Env": {
+                "maxParticles": 80,
+                "maxTris": 1450,
+                "maxBatches": 6,
+                "maxOverdrawLayers": 2.6,
+                "maxVramMB": 11.0,
+                "recommendedTextureSize": 1024,
+            },
+            "Status_Interaction": {
+                "maxParticles": 55,
+                "maxTris": 520,
+                "maxBatches": 5,
+                "maxOverdrawLayers": 2.0,
+                "maxVramMB": 8.0,
+                "recommendedTextureSize": 1024,
+            },
+        },
         "parameterOverrides": {
             "qualityPreset": "Mobile_Mid",
             "lodTier": "Medium",
@@ -230,6 +486,56 @@ QUALITY_PRESET_SPECS: Dict[str, Dict[str, Any]] = {
             "maxActiveParticles": 60,
             "maxBatches": 4,
             "maxTextureVramMB": 6.0,
+        },
+        "archetypeBudgets": {
+            "Burst_Impact": {
+                "maxParticles": 48,
+                "maxTris": 900,
+                "maxBatches": 4,
+                "maxOverdrawLayers": 2.0,
+                "maxVramMB": 6.0,
+                "recommendedTextureSize": 512,
+            },
+            "Slash_Trail": {
+                "maxParticles": 32,
+                "maxTris": 340,
+                "maxBatches": 4,
+                "maxOverdrawLayers": 1.6,
+                "maxVramMB": 4.5,
+                "recommendedTextureSize": 512,
+            },
+            "Projectile_Beam": {
+                "maxParticles": 36,
+                "maxTris": 340,
+                "maxBatches": 4,
+                "maxOverdrawLayers": 1.8,
+                "maxVramMB": 4.5,
+                "recommendedTextureSize": 512,
+            },
+            "Zone_Shield_Aura": {
+                "maxParticles": 38,
+                "maxTris": 350,
+                "maxBatches": 4,
+                "maxOverdrawLayers": 1.8,
+                "maxVramMB": 5.0,
+                "recommendedTextureSize": 512,
+            },
+            "Continuous_Fluid_Env": {
+                "maxParticles": 45,
+                "maxTris": 850,
+                "maxBatches": 4,
+                "maxOverdrawLayers": 2.0,
+                "maxVramMB": 6.0,
+                "recommendedTextureSize": 512,
+            },
+            "Status_Interaction": {
+                "maxParticles": 32,
+                "maxTris": 340,
+                "maxBatches": 4,
+                "maxOverdrawLayers": 1.6,
+                "maxVramMB": 4.5,
+                "recommendedTextureSize": 512,
+            },
         },
         "parameterOverrides": {
             "qualityPreset": "Mobile_Low",
@@ -261,6 +567,56 @@ QUALITY_PRESET_SPECS: Dict[str, Dict[str, Any]] = {
             "maxBatches": 4,
             "maxTextureVramMB": 6.0,
         },
+        "archetypeBudgets": {
+            "Burst_Impact": {
+                "maxParticles": 40,
+                "maxTris": 800,
+                "maxBatches": 4,
+                "maxOverdrawLayers": 1.8,
+                "maxVramMB": 6.0,
+                "recommendedTextureSize": 512,
+            },
+            "Slash_Trail": {
+                "maxParticles": 28,
+                "maxTris": 300,
+                "maxBatches": 3,
+                "maxOverdrawLayers": 1.5,
+                "maxVramMB": 4.0,
+                "recommendedTextureSize": 512,
+            },
+            "Projectile_Beam": {
+                "maxParticles": 30,
+                "maxTris": 300,
+                "maxBatches": 3,
+                "maxOverdrawLayers": 1.6,
+                "maxVramMB": 4.0,
+                "recommendedTextureSize": 512,
+            },
+            "Zone_Shield_Aura": {
+                "maxParticles": 32,
+                "maxTris": 300,
+                "maxBatches": 4,
+                "maxOverdrawLayers": 1.6,
+                "maxVramMB": 4.5,
+                "recommendedTextureSize": 512,
+            },
+            "Continuous_Fluid_Env": {
+                "maxParticles": 36,
+                "maxTris": 750,
+                "maxBatches": 4,
+                "maxOverdrawLayers": 1.8,
+                "maxVramMB": 5.5,
+                "recommendedTextureSize": 512,
+            },
+            "Status_Interaction": {
+                "maxParticles": 26,
+                "maxTris": 280,
+                "maxBatches": 3,
+                "maxOverdrawLayers": 1.5,
+                "maxVramMB": 4.0,
+                "recommendedTextureSize": 512,
+            },
+        },
         "parameterOverrides": {
             "qualityPreset": "WebGL_Lite",
             "lodTier": "Low",
@@ -274,8 +630,11 @@ QUALITY_PRESET_SPECS: Dict[str, Dict[str, Any]] = {
     },
 }
 
+# Convenience alias exposing all 5 platform quality presets with per-archetype budgets
+QUALITY_PRESETS: Dict[str, Dict[str, Any]] = QUALITY_PRESET_SPECS
+
 # =============================================================================
-# 10 BOUNDED STYLE PRESETS COVERING ALL 4 STYLE FAMILIES
+# 14 BOUNDED STYLE PRESETS COVERING ALL 5 STYLE FAMILIES
 # =============================================================================
 
 STYLE_PRESETS: Dict[str, Dict[str, Any]] = {
@@ -557,6 +916,118 @@ STYLE_PRESETS: Dict[str, Dict[str, Any]] = {
             {"time": 0.42, "color": [0.22, 1.65, 1.02, 1.0]},
             {"time": 0.8, "color": [1.05, 2.85, 1.95, 1.0]},
             {"time": 1.0, "color": [2.6, 3.85, 3.1, 1.0]},
+        ],
+    },
+    "OceanSurvival_SeaSprayFoam": {
+        "schemaVersion": "2.0.0",
+        "presetKey": "OceanSurvival_SeaSprayFoam",
+        "styleId": "ocean_survival_sea_spray_foam",
+        "displayName": "Ocean Survival - Sea Spray & White Foam",
+        "styleFamily": "OceanSurvival",
+        "primaryColorHdr": [0.42, 0.92, 1.08, 1.0],
+        "secondaryColorHdr": [0.16, 0.48, 0.64, 1.0],
+        "coreHotHdrColor": [1.25, 1.38, 1.42, 1.0],
+        "smokeAlbedoTint": [0.84, 0.91, 0.94, 1.0],
+        "smokeShadowTint": [0.24, 0.36, 0.44, 1.0],
+        "decalAlbedoTint": [0.58, 0.72, 0.78, 1.0],
+        "transientLightColor": [0.68, 0.92, 0.98, 1.0],
+        "particleAccentColor": [0.92, 0.97, 0.99, 1.0],
+        "forceTempRampOn6Way": True,
+        "recolorParticles": True,
+        "emissionGain": 0.78,
+        "erosionSharpness": 0.52,
+        "distortionStrength": 0.06,
+        "lightingResponse": 1.45,
+        "tempoScale": 1.05,
+        "tempRampStops": [
+            {"time": 0.0, "color": [0.10, 0.30, 0.42, 1.0]},
+            {"time": 0.38, "color": [0.26, 0.68, 0.82, 1.0]},
+            {"time": 0.75, "color": [0.72, 0.94, 1.00, 1.0]},
+            {"time": 1.0, "color": [1.22, 1.35, 1.40, 1.0]},
+        ],
+    },
+    "OceanSurvival_WoodDebrisImpact": {
+        "schemaVersion": "2.0.0",
+        "presetKey": "OceanSurvival_WoodDebrisImpact",
+        "styleId": "ocean_survival_wood_debris_impact",
+        "displayName": "Ocean Survival - Driftwood & Plank Debris Impact",
+        "styleFamily": "OceanSurvival",
+        "primaryColorHdr": [0.82, 0.56, 0.34, 1.0],
+        "secondaryColorHdr": [0.44, 0.28, 0.16, 1.0],
+        "coreHotHdrColor": [1.12, 0.94, 0.72, 1.0],
+        "smokeAlbedoTint": [0.64, 0.58, 0.50, 1.0],
+        "smokeShadowTint": [0.24, 0.20, 0.16, 1.0],
+        "decalAlbedoTint": [0.38, 0.28, 0.19, 1.0],
+        "transientLightColor": [0.95, 0.80, 0.58, 1.0],
+        "particleAccentColor": [0.76, 0.56, 0.36, 1.0],
+        "forceTempRampOn6Way": True,
+        "recolorParticles": True,
+        "emissionGain": 0.55,
+        "erosionSharpness": 0.85,
+        "distortionStrength": 0.03,
+        "lightingResponse": 1.55,
+        "tempoScale": 1.12,
+        "tempRampStops": [
+            {"time": 0.0, "color": [0.24, 0.16, 0.10, 1.0]},
+            {"time": 0.40, "color": [0.54, 0.38, 0.24, 1.0]},
+            {"time": 0.78, "color": [0.82, 0.64, 0.44, 1.0]},
+            {"time": 1.0, "color": [1.08, 0.92, 0.72, 1.0]},
+        ],
+    },
+    "OceanSurvival_StoneChipImpact": {
+        "schemaVersion": "2.0.0",
+        "presetKey": "OceanSurvival_StoneChipImpact",
+        "styleId": "ocean_survival_stone_chip_impact",
+        "displayName": "Ocean Survival - Reef Stone Chip & Sand Dust",
+        "styleFamily": "OceanSurvival",
+        "primaryColorHdr": [0.66, 0.71, 0.74, 1.0],
+        "secondaryColorHdr": [0.38, 0.42, 0.45, 1.0],
+        "coreHotHdrColor": [1.18, 1.16, 1.08, 1.0],
+        "smokeAlbedoTint": [0.74, 0.72, 0.67, 1.0],
+        "smokeShadowTint": [0.28, 0.30, 0.32, 1.0],
+        "decalAlbedoTint": [0.42, 0.43, 0.41, 1.0],
+        "transientLightColor": [0.92, 0.93, 0.90, 1.0],
+        "particleAccentColor": [0.72, 0.74, 0.71, 1.0],
+        "forceTempRampOn6Way": True,
+        "recolorParticles": True,
+        "emissionGain": 0.52,
+        "erosionSharpness": 1.05,
+        "distortionStrength": 0.025,
+        "lightingResponse": 1.60,
+        "tempoScale": 1.15,
+        "tempRampStops": [
+            {"time": 0.0, "color": [0.22, 0.25, 0.27, 1.0]},
+            {"time": 0.42, "color": [0.48, 0.51, 0.52, 1.0]},
+            {"time": 0.78, "color": [0.78, 0.77, 0.72, 1.0]},
+            {"time": 1.0, "color": [1.12, 1.10, 1.02, 1.0]},
+        ],
+    },
+    "OceanSurvival_LootPickupGlint": {
+        "schemaVersion": "2.0.0",
+        "presetKey": "OceanSurvival_LootPickupGlint",
+        "styleId": "ocean_survival_loot_pickup_glint",
+        "displayName": "Ocean Survival - Pearl & Sunlit Gold Loot Glint",
+        "styleFamily": "OceanSurvival",
+        "primaryColorHdr": [1.45, 1.32, 0.88, 1.0],
+        "secondaryColorHdr": [0.82, 1.06, 1.12, 1.0],
+        "coreHotHdrColor": [1.75, 1.72, 1.56, 1.0],
+        "smokeAlbedoTint": [0.90, 0.94, 0.95, 1.0],
+        "smokeShadowTint": [0.42, 0.50, 0.54, 1.0],
+        "decalAlbedoTint": [0.82, 0.80, 0.68, 1.0],
+        "transientLightColor": [1.0, 0.95, 0.80, 1.0],
+        "particleAccentColor": [1.0, 0.96, 0.82, 1.0],
+        "forceTempRampOn6Way": True,
+        "recolorParticles": True,
+        "emissionGain": 1.18,
+        "erosionSharpness": 0.68,
+        "distortionStrength": 0.03,
+        "lightingResponse": 1.15,
+        "tempoScale": 1.0,
+        "tempRampStops": [
+            {"time": 0.0, "color": [0.46, 0.68, 0.76, 1.0]},
+            {"time": 0.40, "color": [0.92, 0.96, 0.84, 1.0]},
+            {"time": 0.78, "color": [1.42, 1.30, 0.88, 1.0]},
+            {"time": 1.0, "color": [1.75, 1.72, 1.56, 1.0]},
         ],
     },
 }
@@ -1284,9 +1755,10 @@ def get_base_template(template_id_or_archetype: str) -> Optional[Dict[str, Any]]
 
 
 def list_styles_for_family(style_family: Optional[str] = None) -> List[Dict[str, Any]]:
+    target = canonicalize_style_family(style_family) if style_family else ""
     out = []
     for key, prof in STYLE_PRESETS.items():
-        if style_family and prof["styleFamily"].lower() != style_family.strip().lower():
+        if target and prof["styleFamily"].lower() != target.lower():
             continue
         out.append(copy.deepcopy(prof))
     return out

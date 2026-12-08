@@ -136,6 +136,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_cg.add_argument("--recipe", required=True, help="Recipe ID or path to recipe JSON file.")
     p_cg.add_argument("--target", required=True, choices=["unity_csharp", "godot_gdscript", "unreal_json", "cli_command"])
     p_cg.add_argument("--params", dest="params_json", default=None, help="Optional JSON object of parameter overrides.")
+    p_cg.add_argument(
+        "--surface-mode",
+        dest="surface_mode",
+        default="raycast",
+        choices=["raycast", "surface", "play", "projectile", "attached", "all"],
+        help="Playback invocation pattern for unity_csharp codegen.",
+    )
     _add_common_flags(p_cg)
 
     # 10. ingest
@@ -310,6 +317,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             recipe_or_id=recipe_input,
             target=args.target,
             parameter_overrides=overrides,
+            surface_mode=args.surface_mode,
         )
         if "error" in res:
             _emit(res, as_json, [f"Codegen ERROR: {res['error']}"])

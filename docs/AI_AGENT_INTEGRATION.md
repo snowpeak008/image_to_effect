@@ -1,6 +1,6 @@
-# VFX-Forge v2.0 外部 AI 编程助手接入说明书
+# VFX-Forge v2.0.1 外部 AI 编程助手接入说明书
 
-本文档面向通过 **MCP（Model Context Protocol）** 或 **CLI** 接入 `vfx-forge` v2.0.0 的外部 AI 编程助手（Claude Desktop / Cursor / Antigravity (AGY) / Codex / VS Code Copilot / Cline）及自动化 CI/CD 管线。
+本文档面向通过 **MCP（Model Context Protocol）** 或 **CLI** 接入 `vfx-forge` v2.0.1 的外部 AI 编程助手（Claude Desktop / Cursor / Antigravity (AGY) / Codex / VS Code Copilot / Cline）及自动化 CI/CD 管线。
 
 v2.0.0 彻底解耦了 Unity 编辑器依赖：**AI 无需本地安装或启动 Unity**，即可完成 **发现目录 → 检索资产 → 拼装 64 参数配方 → 亚毫秒校验 → 多引擎导出（含纯 Python `.unitypackage` / UPM / Godot / Unreal / Three.js / 15 变体矩阵）→ 生成业务集成代码** 全链路闭环！
 
@@ -34,7 +34,7 @@ v2.0.0 彻底解耦了 Unity 编辑器依赖：**AI 无需本地安装或启动 
 
 ### Step 1：自检与能力发现（零猜测）
 - 调用 `vfx_health_check` 确认代码仓与外置 `VFX_FORGE_ASSET_ROOT` 健康连通；
-- 读取资源 `vfxforge://catalog` 或调用 `vfx_list_catalog` 获取 **6/6 谱系基础模板**、**10 套有界风格预设**（覆盖 4 大画风族）与 **5 档跨平台质量预设**（`PC_Ultra` / `Console_High` / `Mobile_Mid` / `Mobile_Low` / `WebGL_Lite`）；
+- 读取资源 `vfxforge://catalog` 或调用 `vfx_list_catalog` 获取 **6/6 谱系基础模板**、**14 套有界风格预设**（覆盖 5 大画风族，含 `OceanSurvival` 海上生存 4 套预设）与 **5 档跨平台质量预设**（`PC_Ultra` / `Console_High` / `Mobile_Mid` / `Mobile_Low` / `WebGL_Lite`，每档均附全 6 谱系粒子上限与 Overdraw 参考表 `archetypeBudgets`）；
 - 读取资源 `vfxforge://parameters` 或调用 `vfx_describe_parameters` 获取 **8 大域 64 项自描述参数**的精确 ID、类型、范围、默认值与枚举值。
 
 ### Step 2：检索外置商用资产库
@@ -67,13 +67,13 @@ v2.0.0 彻底解耦了 Unity 编辑器依赖：**AI 无需本地安装或启动 
 
 ### Step 4：纯 Python 多引擎导出与业务代码生成
 - 调用 `vfx_export_package` 一键产出 6 种交付形态之一：
-  - `unity6_urp17_upm`（Unity 6000.x URP 17 独立 UPM 包）
-  - `unity2022_urp14_upm`（Unity 2022.3 LTS URP 14 独立 UPM 包）
-  - `unity_builtin_pack`（Unity Built-in RP 兼容包）
+  - `unity6_urp17_upm`（Unity 6000.x URP 17 独立 UPM 包，内置立即可见 `PoolAssets/` 完整编译器闭包、`Recipes/` 及全量 `.meta`）
+  - `unity2022_urp14_upm`（Unity 2022.3 LTS URP 14 独立 UPM 包，同上）
+  - `unity_builtin_pack`（Unity Built-in RP 兼容包，同上）
   - `unitypackage`（纯 Python `tar.gz` 标准 `.unitypackage`，含确定性 32 位 GUID 及 Linear/sRGB 规范 `.meta`）
   - `universal_bundle`（Godot 4 + Unreal 5 + Three.js 跨引擎通用包）
   - `preset_matrix`（多风格 × 多画质批量变体矩阵 + 预算对比表）
-- 调用 `vfx_generate_integration_code` 生成对应目标引擎的直接可运行代码（`unity_csharp` 含 `Physics.Raycast` 地/墙/45°斜坡动态对齐、`godot_gdscript`、`unreal_json` 或 `cli_command`）。
+- 调用 `vfx_generate_integration_code` 生成对应目标引擎的直接可运行代码（`unity_csharp` 与 `VfxForge.cs` / `VfxParameterBlock.cs` / `VfxHandle.cs` 签名 100% 对齐并通过 Roslyn 实编门禁，支持 `raycast` / `play` / `projectile` / `attached` / `all` 模式，以及 `godot_gdscript`、`unreal_json` 或 `cli_command`）。
 
 ---
 

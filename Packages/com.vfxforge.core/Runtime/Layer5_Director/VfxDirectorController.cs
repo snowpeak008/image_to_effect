@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+#if VFXFORGE_HAS_VFXGRAPH
 using UnityEngine.VFX;
+#endif
 using VFXForge.Core.Layer1;
 using VFXForge.Core.Layer2;
 using VFXForge.Core.Layer3;
@@ -278,7 +280,9 @@ namespace VFXForge.Core.Layer5
         private readonly Dictionary<Renderer, RendererBaseline> _rendererBaselines = new Dictionary<Renderer, RendererBaseline>();
 
         private ParticleSystem[] _cachedParticles;
+#if VFXFORGE_HAS_VFXGRAPH
         private VisualEffect[] _cachedVfxGraphs;
+#endif
         private Renderer[] _cachedRenderers;
         private MaterialPropertyBlock _mpb;
         private readonly HashSet<Renderer> _cueDrivenFlipbookRenderers = new HashSet<Renderer>();
@@ -517,7 +521,9 @@ namespace VFXForge.Core.Layer5
         public void RefreshCaches()
         {
             _cachedParticles = GetComponentsInChildren<ParticleSystem>(true);
+#if VFXFORGE_HAS_VFXGRAPH
             _cachedVfxGraphs = GetComponentsInChildren<VisualEffect>(true);
+#endif
             _cachedRenderers = GetComponentsInChildren<Renderer>(true);
             if (_mpb == null) _mpb = new MaterialPropertyBlock();
             CaptureBaselineIfNeeded();
@@ -1550,6 +1556,7 @@ namespace VFXForge.Core.Layer5
                 }
             }
 
+#if VFXFORGE_HAS_VFXGRAPH
             // Reset VFX Graphs
             if (_cachedVfxGraphs != null)
             {
@@ -1561,6 +1568,7 @@ namespace VFXForge.Core.Layer5
                     }
                 }
             }
+#endif
 
             // Clear MaterialPropertyBlocks & restore Renderer states (zero material leak)
             if (_cachedRenderers != null)
@@ -2194,6 +2202,7 @@ namespace VFXForge.Core.Layer5
                 }
             }
 
+#if VFXFORGE_HAS_VFXGRAPH
             // 3. Deterministic VFX Graph simulation
             if (_cachedVfxGraphs != null)
             {
@@ -2211,6 +2220,7 @@ namespace VFXForge.Core.Layer5
                     }
                 }
             }
+#endif
 
             // 4. Deterministic Shader time / flipbook progress override (zero _Time jitter)
             for (int i = 0; i < _cachedRenderers.Length; i++)

@@ -1,8 +1,8 @@
 {
   "name": "com.vfxforge.core",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "displayName": "VFX-Forge Core",
-  "description": "Portable multi-pipeline 8-layer VFX architecture (Unity 2022.3 LTS + Unity 6000.x): 64 self-describing runtime parameters across 8 domains with 128-bit zero-GC sparse masks, 5 platform quality presets, gameplay/audio cues, URP 17 + URP 14 + Built-in RP shaders, and automatic JSON-to-Prefab materialization.",
+  "description": "Portable multi-pipeline 8-layer VFX architecture (Unity 2022.3 LTS + Unity 6000.x, zero VFX Graph hard dependency, DX11/DX12/Vulkan/Metal verified): 64 self-describing runtime parameters across 8 domains with 128-bit zero-GC sparse masks, 5 platform quality presets with per-archetype particle & overdraw budgets, gameplay/audio cues, URP 17 + URP 14 + Built-in RP shaders, and UPM-aware automatic JSON-to-Prefab materialization.",
   "unity": "2022.3",
   "license": "MIT",
   "author": {

@@ -77,7 +77,7 @@ Shader "VFXForge/BuiltIn/ArchetypeMeshErosion"
             Tags { "LightMode" = "ForwardBase" }
 
             CGPROGRAM
-            #pragma target 3.0
+            #pragma target 3.5
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fog
@@ -186,6 +186,7 @@ Shader "VFXForge/BuiltIn/ArchetypeMeshErosion"
             v2f vert(appdata v)
             {
                 v2f o;
+                UNITY_INITIALIZE_OUTPUT(v2f, o);
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_TRANSFER_INSTANCE_ID(v, o);
 
@@ -229,10 +230,10 @@ Shader "VFXForge/BuiltIn/ArchetypeMeshErosion"
                 float verticalMask = 1.0 - smoothstep(_VerticalReveal - revSoft, _VerticalReveal + revSoft, i.localY);
                 float revealBand = smoothstep(_VerticalReveal - revSoft * 1.5, _VerticalReveal, i.localY) * verticalMask;
 
-                float maskField;
-                float3 coreColor;
-                float erosionAlpha;
-                float edgeBand;
+                float maskField = 0.0;
+                float3 coreColor = float3(0.0, 0.0, 0.0);
+                float erosionAlpha = 0.0;
+                float edgeBand = 0.0;
 
                 if (_UseSlashRGBA > 0.5)
                 {
@@ -249,7 +250,7 @@ Shader "VFXForge/BuiltIn/ArchetypeMeshErosion"
 
                     float3 outerCol = _SecondaryColor.rgb * 0.55;
                     float3 midCol = lerp(outerCol, _PrimaryColor.rgb, saturate(wake * 1.3 + bladeCore * 0.5));
-                    coreColor = lerp(midCol, _CoreHotColor.rgb, saturate(pow(bladeCore, 1.6) * 1.35));
+                    coreColor = lerp(midCol, _CoreHotColor.rgb, saturate(pow(max(0.0, bladeCore), 1.6) * 1.35));
                 }
                 else if (_StatusDissolveMode > 0.5)
                 {
@@ -321,7 +322,8 @@ Shader "VFXForge/BuiltIn/ArchetypeMeshErosion"
                     coreColor = lerp(secondaryChoice, primaryChoice, saturate(maskField + 0.25));
                 }
 
-                float3 nWS = normalize(i.worldNormal) * (facing >= 0.0 ? 1.0 : -1.0);
+                float faceSign = (facing >= 0.0) ? 1.0 : -1.0;
+                float3 nWS = normalize(i.worldNormal) * faceSign;
                 float3 vWS = normalize(UnityWorldSpaceViewDir(i.worldPos));
                 float fresnel = pow(1.0 - saturate(dot(nWS, vWS)), max(0.5, _FresnelPower)) * _FresnelIntensity * verticalMask;
 

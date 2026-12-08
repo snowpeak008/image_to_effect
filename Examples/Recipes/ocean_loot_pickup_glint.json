@@ -1,0 +1,144 @@
+{
+  "$schema": "../../Schemas/vfx_recipe.schema.json",
+  "schemaVersion": "2.0.0",
+  "recipeId": "ocean_loot_pickup_glint",
+  "displayName": "Ocean Survival: Floating Loot Pickup Glint & Beacon",
+  "description": "Clean sunlit maritime loot highlight and pickup interaction (Status_Interaction + StartLoopEnd): pearl-white and soft sunlit-gold flared light column, gentle sea-breeze glint motes, and low-overdraw readability on bright daytime oceans.",
+  "archetype": "Status_Interaction",
+  "lifecycleMode": "StartLoopEnd",
+  "styleFamily": "OceanSurvival",
+  "qualityPreset": "Console_High",
+  "styleProfileId": "ocean_survival_loot_pickup_glint",
+  "durations": {
+    "start": 0.35,
+    "loop": 2.4,
+    "end": 0.55
+  },
+  "assetDependencies": {
+    "textures": [
+      "AssetPool/01_RawCC0/kenney_particles/flare_01.png",
+      "AssetPool/01_RawCC0/kenney_particles/spark_01.png",
+      "AssetPool/04_Textures/archetypes_5_6/vfx_pillar_beam_1k.png",
+      "AssetPool/04_Textures/vfx_noise_perlin_fbm_1k.png",
+      "AssetPool/04_Textures/vfx_noise_domain_warp_1k.png",
+      "AssetPool/04_Textures/vfx_mask_soft_radial_glow_512.png"
+    ],
+    "meshes": [
+      "AssetPool/03_Meshes/archetypes_5_6/vfx_mesh_pillar_flared.obj"
+    ]
+  },
+  "styleProfile": {
+    "schemaVersion": "2.0.0",
+    "styleId": "ocean_survival_loot_pickup_glint",
+    "displayName": "Ocean Survival - Pearl & Sunlit Gold Loot Glint",
+    "styleFamily": "OceanSurvival",
+    "primaryColorHdr": [1.45, 1.32, 0.88, 1.0],
+    "secondaryColorHdr": [0.82, 1.06, 1.12, 1.0],
+    "coreHotHdrColor": [1.75, 1.72, 1.56, 1.0],
+    "smokeAlbedoTint": [0.90, 0.94, 0.95, 1.0],
+    "smokeShadowTint": [0.42, 0.50, 0.54, 1.0],
+    "decalAlbedoTint": [0.82, 0.80, 0.68, 1.0],
+    "transientLightColor": [1.0, 0.95, 0.80, 1.0],
+    "particleAccentColor": [1.0, 0.96, 0.82, 1.0],
+    "forceTempRampOn6Way": true,
+    "recolorParticles": true,
+    "emissionGain": 1.18,
+    "erosionSharpness": 0.68,
+    "distortionStrength": 0.03,
+    "lightingResponse": 1.15,
+    "tempoScale": 1.0,
+    "tempRampStops": [
+      { "time": 0.0, "color": [0.46, 0.68, 0.76, 1.0] },
+      { "time": 0.40, "color": [0.92, 0.96, 0.84, 1.0] },
+      { "time": 0.78, "color": [1.42, 1.30, 0.88, 1.0] },
+      { "time": 1.0, "color": [1.75, 1.72, 1.56, 1.0] }
+    ]
+  },
+  "modules": [
+    {
+      "moduleId": "loot_beacon_pillar",
+      "displayName": "Soft Sunlit Loot Beacon Column",
+      "category": "Mesh_Erosion_Scroll",
+      "carrier": "Mesh_Erosion_Scroll",
+      "massRole": "Primary",
+      "styleFamily": "OceanSurvival",
+      "mountSlot": "CharacterCenter",
+      "anchorPolicy": "OriginWorldUp",
+      "nominalRadius": 0.95,
+      "delaySec": 0.0,
+      "durationSec": 3.3,
+      "participatesInLoop": true,
+      "scale": 1.0
+    },
+    {
+      "moduleId": "loot_pearl_glint_core",
+      "displayName": "Pearl Star Glint Core",
+      "category": "Anticipation_FlashCore",
+      "carrier": "Mesh_Erosion_Scroll",
+      "massRole": "Secondary",
+      "styleFamily": "OceanSurvival",
+      "mountSlot": "CharacterCenter",
+      "anchorPolicy": "AttachSocket",
+      "billboardMode": "CameraFacingWorldUp",
+      "nominalRadius": 0.75,
+      "delaySec": 0.05,
+      "durationSec": 3.2,
+      "participatesInLoop": true,
+      "scale": 1.0
+    },
+    {
+      "moduleId": "loot_rising_sparkles",
+      "displayName": "Breezy Ascending Gold & Pearl Motes",
+      "category": "Debris_Embers_Swarm",
+      "carrier": "Decal_Particle_Swarm",
+      "massRole": "Accent",
+      "styleFamily": "OceanSurvival",
+      "mountSlot": "CharacterCenter",
+      "anchorPolicy": "OriginWorldUp",
+      "nominalRadius": 1.15,
+      "delaySec": 0.08,
+      "durationSec": 3.1,
+      "participatesInLoop": true,
+      "scale": 1.0
+    }
+  ],
+  "defaultParameters": {
+    "uniformScale": 0.85,
+    "heightScale": 1.15,
+    "startDuration": 0.35,
+    "loopDuration": 2.4,
+    "endDuration": 0.55,
+    "emissionGain": 1.18,
+    "alphaScale": 0.92,
+    "erosionSoftness": 0.24,
+    "fresnelPower": 2.4,
+    "flowScrollSpeedV": 0.55,
+    "angularSpinSpeed": 36.0,
+    "enableDynamicLight": true,
+    "lightIntensityScale": 0.65,
+    "enableCameraShake": false,
+    "qualityPreset": "Console_High",
+    "lodTier": "High",
+    "particleRateMultiplier": 0.85,
+    "enableDistortionPass": false,
+    "enableDebris": false,
+    "enableDecal": false
+  },
+  "exposedParameters": [
+    "uniformScale",
+    "heightScale",
+    "loopDuration",
+    "primaryColorHdr",
+    "emissionGain",
+    "alphaScale",
+    "flowScrollSpeedV",
+    "qualityPreset",
+    "lodTier"
+  ],
+  "budgetLimits": {
+    "maxTriangles": 520,
+    "maxActiveParticles": 60,
+    "maxBatches": 5,
+    "maxTextureVramMB": 10.0
+  }
+}

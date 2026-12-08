@@ -4,8 +4,7 @@
     "references": [
         "VFXForge.Core",
         "Unity.RenderPipelines.Universal.Runtime",
-        "Unity.RenderPipelines.Core.Runtime",
-        "Unity.VisualEffectGraph.Runtime"
+        "Unity.RenderPipelines.Core.Runtime"
     ],
     "includePlatforms": [
         "Editor"
@@ -16,6 +15,12 @@
     "precompiledReferences": [],
     "autoReferenced": true,
     "defineConstraints": [],
-    "versionDefines": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.visualeffectgraph",
+            "expression": "14.0.0",
+            "define": "VFXFORGE_HAS_VFXGRAPH"
+        }
+    ],
     "noEngineReferences": false
 }
